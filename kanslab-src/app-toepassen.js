@@ -126,7 +126,7 @@
                     {
                         title: "Stap 4: NumWorks & oplossen",
                         body: `${solveTxt} Afgerond: <strong>${U} ≈ ${ans}</strong>.`,
-                        hiddenBody: `${solveTxtHidden} Rond zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf het antwoord op: ${U} ≈ …`,
+                        hiddenBody: `${kind === "grens" ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende. Kies daarna zelf het juiste symbool en vul de kans in.` : `Gegeven: ${kind === "mu" ? "σ = " + pt(sigma) : "μ = " + pt(mu)}, onbekend: ${U}. Los de vergelijking zelf op met je NumWorks.`} Rond zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf het antwoord op: ${U} ≈ …`,
                         rule: "Rond pas aan het eind af, op het gevraagde aantal decimalen."
                     }
                 ];
@@ -140,7 +140,7 @@
                 ];
                 P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
                     `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
-                P.bannersHidden = [null, null, null, [kind === "grens" ? `Tik in op je eigen NumWorks: ${nwPick} = ${pt(p)}, a = ?` : `Los op met je eigen NumWorks: ${eqNumWorks}`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
+                P.bannersHidden = [null, null, null, [kind === "grens" ? `Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende` : `Parameters: μ = ${kind === "mu" ? "?" : pt(mu)}, σ = ${kind === "sigma" ? "?" : pt(sigma)}`, kind === "grens" ? `Kies nu zelf het juiste symbool en vul de kans in` : `Los de vergelijking nu zelf op met je NumWorks`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 return P;
             }
 
@@ -269,6 +269,14 @@
                     return;
                 }
                 // k === 3: NumWorks, daarna pas het antwoord
+                if (ctx.hideAnswer) {
+                    nwParamsOnly(ctx, col, "Normale verdeling", [
+                        { sym: "μ", desc: "Gemiddelde", val: P.kind === "mu" ? "" : pt(P.mu) },
+                        { sym: "σ", desc: "Standaardafwijking", val: P.kind === "sigma" ? "" : pt(P.sigma) }
+                    ], "Laat een veld leeg om de bijbehorende waarde te berekenen.",
+                    P.kind === "grens" ? `<span class="math-var">g</span> ≈ …` : `${P.U} ≈ …`, P.kind === "grens" ? "kies zelf het symbool en vul de kans in" : "los zelf verder op met je NumWorks");
+                    return;
+                }
                 const reveal = ctx.progressive();
                 const leftP = P.side === "lt" ? P.p : roundTo(1 - P.p, 6);
                 let tEnd;

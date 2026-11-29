@@ -131,7 +131,7 @@
                     {
                         title: "Stap 4: NumWorks & antwoord",
                         body: `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende → kies het symbool voor ${ev.type === "lt" ? "P(X ≤ a)" : ev.type === "gt" ? "P(X ≥ a)" : "P(a ≤ X ≤ b)"} en vul ${ev.type === "range" ? nl(ev.a) + " en " + nl(ev.b) : nl(ev.a)} in. De NumWorks geeft ${String(+target.toPrecision(7))}, dus ${not.html} ≈ <strong>${rounded}</strong>. Of in de Rekenen-app: ${normFormula(ev, mu, sigma)}.`,
-                        hiddenBody: `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende → kies het symbool voor ${ev.type === "lt" ? "P(X ≤ a)" : ev.type === "gt" ? "P(X ≥ a)" : "P(a ≤ X ≤ b)"} en vul ${ev.type === "range" ? nl(ev.a) + " en " + nl(ev.b) : nl(ev.a)} in. Lees de uitkomst af, rond zelf af op 3 decimalen en schrijf het antwoord op.`,
+                        hiddenBody: `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende. Kies daarna zelf het juiste symbool, vul de grens of grenzen in, lees de uitkomst af en rond af op 3 decimalen.`,
                         rule: "Schrijf altijd de kansnotatie op en rond af op 3 decimalen."
                     }
                 ];
@@ -143,7 +143,7 @@
                      `<span style="color:var(--text-soft)">of Rekenen-app: ${normFormula(ev, mu, sigma)}</span>`,
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
-                P.bannersHidden = [null, null, null, [`Tik in op je eigen NumWorks: ${nwHtml} = ?`, P.banners[3][1], `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
+                P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = () => true;
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
                 return P;
@@ -287,6 +287,13 @@
                     return;
                 }
                 // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
+                if (ctx.hideAnswer) {
+                    nwParamsOnly(ctx, col, "Normale verdeling", [
+                        { sym: "μ", desc: "Gemiddelde", val: pt(P.mu) },
+                        { sym: "σ", desc: "Standaardafwijking", val: pt(P.sigma) }
+                    ], "Laat een veld leeg om de bijbehorende waarde te berekenen.", `${P.notationHtml} ≈ …`, "kies zelf het symbool en de grens op je NumWorks");
+                    return;
+                }
                 const reveal = ctx.progressive();
                 const ev = P.ev;
                 const kind = ev.type === "lt" ? "le" : ev.type === "gt" ? "ge" : "range";

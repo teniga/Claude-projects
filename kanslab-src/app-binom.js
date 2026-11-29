@@ -162,7 +162,7 @@
                     {
                         title: "Stap 4: NumWorks & antwoord",
                         body: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pNum(pObj)} → Volgende → kies het symbool voor ${nwKindText(nw)} en vul ${nw.kind === "range" ? nw.a + " en " + nw.b : nw.a} in. De NumWorks geeft ${nwValueText(target)}, dus ${not.html} ≈ <strong>${rounded}</strong>. Of in de Rekenen-app: ${nwFormula(nw, n, pObj)}.`,
-                        hiddenBody: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pNum(pObj)} → Volgende → kies het symbool voor ${nwKindText(nw)} en vul ${nw.kind === "range" ? nw.a + " en " + nw.b : nw.a} in. Lees de uitkomst af, rond zelf af op 3 decimalen en schrijf het antwoord op.`,
+                        hiddenBody: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pNum(pObj)} → Volgende. Kies daarna zelf het juiste symbool, vul de grens in, lees de uitkomst af en rond af op 3 decimalen.`,
                         rule: "Schrijf altijd de kansnotatie op en rond af op 3 decimalen."
                     }
                 ];
@@ -209,7 +209,7 @@
                 if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
-                P.bannersHidden = [null, null, null, [`Tik in op je eigen NumWorks: ${nwN.html} = ?`, P.banners[3][1], `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
+                P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pNum(pObj)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
                     if (ast.op !== "prob") return false;
@@ -379,6 +379,13 @@
                     return;
                 }
                 // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
+                if (ctx.hideAnswer) {
+                    nwParamsOnly(ctx, col, "Binomiale verdeling", [
+                        { sym: "n", desc: "Aantal proeven", val: String(P.n) },
+                        { sym: "p", desc: "Kans op succes", val: pNum(P.pObj) }
+                    ], null, `${P.notationHtml} ≈ …`, "kies zelf het symbool en de grens op je NumWorks");
+                    return;
+                }
                 const reveal = ctx.progressive();
                 const nw = P.nw;
                 const ps = nwParamScreen("Binomiale verdeling", [

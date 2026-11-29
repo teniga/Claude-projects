@@ -1086,3 +1086,19 @@
                     }
                 };
             }
+
+            // Oefenmodus: van de NumWorks alleen het parameterscherm tonen; de rest doet de leerling zelf
+            function nwParamsOnly(ctx, col, dist, rows, note, hintHtml, badge) {
+                const reveal = ctx.progressive();
+                const ps = nwParamScreen(dist, rows, note);
+                col.appendChild(ps.el);
+                ps.select(0);
+                ctx.schedule(() => ps.fill(0), 450);
+                ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
+                ctx.schedule(() => { ps.select(2); reveal(); }, 1550);
+                ctx.schedule(() => {
+                    reveal(); reveal();
+                    if (!ctx.silent) ctx.Sound.ping(2);
+                    col.appendChild(ctx.chipBox([{ html: hintHtml, type: "one" }], { badge: badge || "verder op je eigen NumWorks", animCls: "anim-enter" }));
+                }, 2300);
+            }
