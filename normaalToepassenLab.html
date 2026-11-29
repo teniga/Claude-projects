@@ -845,6 +845,16 @@
 
                     <!-- Actieve invoerregel -->
                     <div class="px-4 py-3 bg-blue-50/40 border-t border-slate-200">
+                        <div id="xdef-row" class="hidden mb-3 pb-3 border-b border-blue-100">
+                            <div class="flex items-center gap-3">
+                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Eerst</span>
+                                <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                                    <span class="math-font text-lg text-slate-900"><span class="math-var">X</span> is aantal</span>
+                                    <input id="xdef-input" type="text" autocomplete="off" placeholder="…………" class="flex-1 min-w-[160px] px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                                    <button id="xdef-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer ↵</button>
+                                </div>
+                            </div>
+                        </div>
                         <div class="flex items-center gap-3">
                             <span id="next-step-label" class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">
                                 Stap 1
@@ -2202,6 +2212,44 @@
                 return { status: "step", msg: P.nwNeededMsg || "Goede stap! Schrijf nu de vorm op die je op de NumWorks invult." };
             }
 
+            /* ---------- "X is aantal ...": vrije tekst met tolerantie voor tikfouten ---------- */
+            function levenshtein(a, b) {
+                const m = a.length, n = b.length;
+                const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(new Array(n).fill(0)));
+                for (let j = 1; j <= n; j++) d[0][j] = j;
+                for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+                    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+                }
+                return d[m][n];
+            }
+            // spec: { groups: [[opties], ...], forbid: [woorden], answer: "rode knikkers", success: "..." }
+            function checkXDescription(text, spec) {
+                const norm = String(text).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+                    .replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim()
+                    .replace(/^(x\s+is\s+)?(het\s+)?aantal\s+/, "");
+                const words = norm.split(/[\s-]+/).filter(Boolean);
+                if (!words.length) return { status: "wrong", msg: "Vul in wat X telt: X is aantal …" };
+                const allow = w => (w.length <= 2 ? 0 : w.length <= 5 ? 1 : 2);
+                if ((spec.forbid || []).some(f => words.includes(f))) {
+                    return { status: "wrong", msg: `Let op: X telt het aantal keer dat een "succes" gebeurt. In deze opgave is een succes: ${spec.success}.` };
+                }
+                const fixes = [];
+                for (const group of spec.groups) {
+                    let best = null;
+                    for (const w of words) for (const opt of group) {
+                        const dist = w === opt ? 0 : levenshtein(w, opt);
+                        if (dist <= allow(opt) && (!best || dist < best.dist)) best = { w, opt, dist };
+                    }
+                    if (!best) {
+                        return { status: "wrong", msg: `Dat klopt nog niet. Wat tel je precies? In deze opgave is een succes: ${spec.success}.` };
+                    }
+                    if (best.dist > 0) fixes.push(`"${best.w}" → "${best.opt}"`);
+                }
+                if (fixes.length) return { status: "typo", msg: `Let op de spelling: ${fixes.join(", ")}.` };
+                return { status: "ok" };
+            }
+
             /* =================================================================
                6. OPGAVEN 9.4 — DE NORMALE VERDELING TOEPASSEN
                   onbekende grens g, onbekende μ of onbekende σ
@@ -3018,7 +3066,28 @@
 
                 // Invoerregel en 'opgelost'-balk (vervangt de invoer zodra de opgave is opgelost)
                 const inputRow = formulaInput.closest("div.px-4.py-3");
-                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);
+                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row");
+                const xdefRow = document.getElementById("xdef-row");
+                const xdefInput = document.getElementById("xdef-input");
+                const xdefBtn = document.getElementById("xdef-btn");
+
+                // "X is aantal ...": eerst benoemen wat X telt (tikfouten worden benoemd, niet fout gerekend)
+                function checkXdef() {
+                    const q = questions[currentIndex];
+                    if (!q || !q.problem.xCheck || q.xdef) return;
+                    const txt = (xdefInput.value || "").trim();
+                    if (!txt) { setFeedback("warning", "Vul in wat X telt: X is aantal …"); Sound.error(); return; }
+                    const res = q.problem.xCheck(txt);
+                    if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
+                    q.xdef = { text: txt, note: res.status === "typo" ? res.msg : "" };
+                    Sound.ping(2);
+                    setFeedback("step", res.status === "typo" ? `Goed! ${res.msg} Schrijf nu de kansnotatie op.` : "Goed! Schrijf nu de kansnotatie op.");
+                    renderCurrentQuestion();
+                    formulaInput.focus();
+                }
+                xdefBtn.addEventListener("click", checkXdef);
+                xdefInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkXdef(); } });
+                xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });
                 const solvedBar = document.createElement("div");
                 solvedBar.className = "hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg border bg-emerald-50 border-emerald-400 text-emerald-900";
                 const solvedText = document.createElement("span");
@@ -3317,6 +3386,12 @@
                         } catch (e) {}
                     }
 
+                    if (q.problem.xCheck && !q.xdef) {
+                        setFeedback("warning", "Vul eerst in wat X telt: X is aantal …");
+                        Sound.error();
+                        xdefInput.focus();
+                        return;
+                    }
                     const res = APP.checkStep(raw, q.problem, q);
                     if (res.status === "warning" || res.status === "error") {
                         setFeedback(res.status, res.msg);
@@ -3441,6 +3516,13 @@
                     });
 
                     stepsContainer.innerHTML = "";
+                    if (q.xdef) {
+                        const xr = document.createElement("div");
+                        xr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
+                        xr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">X</span><span class="math-font text-base font-semibold text-slate-900"><span class="math-var">X</span> is aantal ${q.xdef.text.replace(/[<>&]/g, "")}</span></div>` +
+                            `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ X benoemd"}</span>`;
+                        stepsContainer.appendChild(xr);
+                    }
                     q.steps.forEach((step, idx) => {
                         const isLast = idx === q.steps.length - 1;
                         const row = document.createElement("div");
@@ -3511,8 +3593,11 @@
                         solvedNextBtn.textContent = nextBtn.textContent;
                     }
 
+                    const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;
+                    xdefRow.classList.toggle("hidden", !needX);
+                    if (needX) xdefInput.value = q.xdefDraft || "";
                     if (!q.solved && activeScreenMode === "practice") {
-                        formulaInput.focus();
+                        if (needX) xdefInput.focus(); else formulaInput.focus();
                     }
                 }
 

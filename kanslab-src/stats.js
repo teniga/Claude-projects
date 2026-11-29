@@ -1010,3 +1010,41 @@
                 }
                 return { status: "step", msg: P.nwNeededMsg || "Goede stap! Schrijf nu de vorm op die je op de NumWorks invult." };
             }
+
+            /* ---------- "X is aantal ...": vrije tekst met tolerantie voor tikfouten ---------- */
+            function levenshtein(a, b) {
+                const m = a.length, n = b.length;
+                const d = Array.from({ length: m + 1 }, (_, i) => [i].concat(new Array(n).fill(0)));
+                for (let j = 1; j <= n; j++) d[0][j] = j;
+                for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+                    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+                }
+                return d[m][n];
+            }
+            // spec: { groups: [[opties], ...], forbid: [woorden], answer: "rode knikkers", success: "..." }
+            function checkXDescription(text, spec) {
+                const norm = String(text).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+                    .replace(/[^a-z0-9\s-]/g, " ").replace(/\s+/g, " ").trim()
+                    .replace(/^(x\s+is\s+)?(het\s+)?aantal\s+/, "");
+                const words = norm.split(/[\s-]+/).filter(Boolean);
+                if (!words.length) return { status: "wrong", msg: "Vul in wat X telt: X is aantal …" };
+                const allow = w => (w.length <= 2 ? 0 : w.length <= 5 ? 1 : 2);
+                if ((spec.forbid || []).some(f => words.includes(f))) {
+                    return { status: "wrong", msg: `Let op: X telt het aantal keer dat een "succes" gebeurt. In deze opgave is een succes: ${spec.success}.` };
+                }
+                const fixes = [];
+                for (const group of spec.groups) {
+                    let best = null;
+                    for (const w of words) for (const opt of group) {
+                        const dist = w === opt ? 0 : levenshtein(w, opt);
+                        if (dist <= allow(opt) && (!best || dist < best.dist)) best = { w, opt, dist };
+                    }
+                    if (!best) {
+                        return { status: "wrong", msg: `Dat klopt nog niet. Wat tel je precies? In deze opgave is een succes: ${spec.success}.` };
+                    }
+                    if (best.dist > 0) fixes.push(`"${best.w}" → "${best.opt}"`);
+                }
+                if (fixes.length) return { status: "typo", msg: `Let op de spelling: ${fixes.join(", ")}.` };
+                return { status: "ok" };
+            }

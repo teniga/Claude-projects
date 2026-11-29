@@ -95,6 +95,20 @@ def build_head(c):
     ex_start = '<div class="flex flex-wrap items-center gap-1">\n'
     old_ex = between(h, ex_start, "\n                    </div>", include_start=False)
     h = rep(h, old_ex, buttons(c["toolbar"], explore=True))
+    # regel "X is aantal ..." boven de invoerregel
+    h = rep(h, """                    <div class="px-4 py-3 bg-blue-50/40 border-t border-slate-200">
+                        <div class="flex items-center gap-3">""", """                    <div class="px-4 py-3 bg-blue-50/40 border-t border-slate-200">
+                        <div id="xdef-row" class="hidden mb-3 pb-3 border-b border-blue-100">
+                            <div class="flex items-center gap-3">
+                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Eerst</span>
+                                <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                                    <span class="math-font text-lg text-slate-900"><span class="math-var">X</span> is aantal</span>
+                                    <input id="xdef-input" type="text" autocomplete="off" placeholder="…………" class="flex-1 min-w-[160px] px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                                    <button id="xdef-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer ↵</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3">""")
     # stappenbalk
     for old, new in zip(["Opgave", "Regel herkennen", "Delen differentiëren", "Samenvoegen"], c["steps"]):
         h = rep(h, f'<span class="step-tab-label">{old}</span>', f'<span class="step-tab-label">{new}</span>')
@@ -215,6 +229,12 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         } catch (e) {}
                     }
 
+                    if (q.problem.xCheck && !q.xdef) {
+                        setFeedback("warning", "Vul eerst in wat X telt: X is aantal …");
+                        Sound.error();
+                        xdefInput.focus();
+                        return;
+                    }
                     const res = APP.checkStep(raw, q.problem, q);
                     if (res.status === "warning" || res.status === "error") {
                         setFeedback(res.status, res.msg);
@@ -245,6 +265,28 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
 '''
 
 ui = part_ui
+ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row");
+                const xdefRow = document.getElementById("xdef-row");
+                const xdefInput = document.getElementById("xdef-input");
+                const xdefBtn = document.getElementById("xdef-btn");
+
+                // "X is aantal ...": eerst benoemen wat X telt (tikfouten worden benoemd, niet fout gerekend)
+                function checkXdef() {
+                    const q = questions[currentIndex];
+                    if (!q || !q.problem.xCheck || q.xdef) return;
+                    const txt = (xdefInput.value || "").trim();
+                    if (!txt) { setFeedback("warning", "Vul in wat X telt: X is aantal …"); Sound.error(); return; }
+                    const res = q.problem.xCheck(txt);
+                    if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
+                    q.xdef = { text: txt, note: res.status === "typo" ? res.msg : "" };
+                    Sound.ping(2);
+                    setFeedback("step", res.status === "typo" ? `Goed! ${res.msg} Schrijf nu de kansnotatie op.` : "Goed! Schrijf nu de kansnotatie op.");
+                    renderCurrentQuestion();
+                    formulaInput.focus();
+                }
+                xdefBtn.addEventListener("click", checkXdef);
+                xdefInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkXdef(); } });
+                xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });""")
 ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)", 2)
 ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
@@ -271,6 +313,24 @@ ui = rep(ui, "                    currentEquationDisplay.value = q.problem.equat
                         currentEquationDisplay.value = q.problem.equationLatex;
                     }
 """)
+ui = rep(ui, """                    if (!q.solved && activeScreenMode === "practice") {
+                        formulaInput.focus();
+                    }""", """                    const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;
+                    xdefRow.classList.toggle("hidden", !needX);
+                    if (needX) xdefInput.value = q.xdefDraft || "";
+                    if (!q.solved && activeScreenMode === "practice") {
+                        if (needX) xdefInput.focus(); else formulaInput.focus();
+                    }""")
+ui = rep(ui, """                    stepsContainer.innerHTML = "";
+                    q.steps.forEach((step, idx) => {""", """                    stepsContainer.innerHTML = "";
+                    if (q.xdef) {
+                        const xr = document.createElement("div");
+                        xr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
+                        xr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">X</span><span class="math-font text-base font-semibold text-slate-900"><span class="math-var">X</span> is aantal ${q.xdef.text.replace(/[<>&]/g, "")}</span></div>` +
+                            `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ X benoemd"}</span>`;
+                        stepsContainer.appendChild(xr);
+                    }
+                    q.steps.forEach((step, idx) => {""")
 ui = rep(ui, "stappen\"}! Dit is de vereenvoudigde afgeleide.`;", "stappen\"}! ${APP.solvedSuffix}`;")
 ui = rep(ui, '                const restartNewBtn = document.getElementById("restart-new-btn");\n',
          '                const restartNewBtn = document.getElementById("restart-new-btn");\n'

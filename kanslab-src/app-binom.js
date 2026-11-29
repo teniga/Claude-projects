@@ -58,21 +58,27 @@
 
             const BINOM_STORIES = [
                 { icon: "🏀", unit: "keer raak", xdesc: "het aantal keer raak", success: "raak gooien",
+                  xspec: { groups: [["raak", "rake", "treffer", "treffers", "gescoord", "scoort", "scores", "score", "erin", "goed", "goede"]], forbid: ["niet", "mis", "gemist", "missers"] },
                   ps: [0.6, 0.65, 0.7, 0.75, 0.8], ns: [10, 20],
                   text: (n, p) => `Een basketballer gooit bij een vrije worp met een kans van ${Math.round(p.value * 100)}% raak. Hij neemt ${n} vrije worpen.` },
                 { icon: "📝", unit: "vragen goed", xdesc: "het aantal goede antwoorden", success: "een vraag goed gokken",
+                  xspec: { groups: [["goed", "goede", "juist", "juiste", "correct", "correcte", "goedgegokte", "goedgegokt"]], forbid: ["niet", "fout", "foute", "verkeerd", "verkeerde"] },
                   ps: [0.25], ns: [10, 20],
                   text: (n) => `Sanne gokt bij een toets met ${n} meerkeuzevragen. Elke vraag heeft 4 antwoorden, waarvan er precies één goed is.` },
                 { icon: "🎲", unit: "zessen", xdesc: "het aantal zessen", success: "een zes gooien", frac: "1/6",
+                  xspec: { groups: [["zes", "zessen", "6"]], forbid: ["niet", "geen"] },
                   ps: [1 / 6], ns: [8, 20],
                   text: (n) => `Je gooit ${n} keer met een zuivere dobbelsteen.` },
                 { icon: "🌷", unit: "bollen die niet opkomen", xdesc: "het aantal bollen dat niet opkomt", success: "een bol komt niet op",
+                  xspec: { groups: [["niet"], ["opkomen", "opkomt", "opgekomen", "opkomende", "op", "uitkomen", "uitkomt", "ontkiemen"]] },
                   ps: [0.05, 0.08, 0.1, 0.12, 0.15], ns: [15, 30],
                   text: (n, p) => `Van een grote partij tulpenbollen komt ${Math.round(p.value * 100)}% niet op. Een tuinier plant ${n} bollen.` },
                 { icon: "✈️", unit: "passagiers die niet komen opdagen", xdesc: "het aantal passagiers dat niet komt opdagen", success: "een passagier komt niet opdagen",
+                  xspec: { groups: [["niet"], ["opdagen", "opdaagt", "opgedaagd", "komen", "komt", "verschijnen", "verschijnt", "verschenen", "gekomen"]] },
                   ps: [0.04, 0.05, 0.06, 0.08], ns: [25, 40],
                   text: (n, p) => `Van alle passagiers met een ticket komt ${Math.round(p.value * 100)}% niet opdagen. Voor een vlucht zijn ${n} tickets verkocht.` },
                 { icon: "🔴", unit: "rode knikkers", xdesc: "het aantal rode knikkers", success: "een rode knikker pakken",
+                  xspec: { groups: [["rode", "rood"], ["knikkers", "knikker"]], forbid: ["niet", "geen", "blauwe", "witte", "groene", "gele", "zwarte"] },
                   ps: [0.2, 0.3, 0.4], ns: [8, 15],
                   text: (n, p) => `In een grote vaas is ${Math.round(p.value * 100)}% van de knikkers rood. Je pakt ${n} keer een knikker, steeds met terugleggen.` }
             ];
@@ -170,6 +176,7 @@
                      `<span style="color:var(--text-soft)">of Rekenen-app: ${nwFormula(nw, n, pObj)}</span>`,
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
+                if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
                 P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
