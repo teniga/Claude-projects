@@ -145,6 +145,8 @@
                 ];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = () => true;
+                P.explanations[3].valueBody = `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
+                P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
                 return P;
             }
@@ -287,7 +289,7 @@
                     return;
                 }
                 // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
-                if (ctx.hideAnswer) {
+                if (ctx.hideCalc) {
                     nwParamsOnly(ctx, col, "Normale verdeling", [
                         { sym: "μ", desc: "Gemiddelde", val: pt(P.mu) },
                         { sym: "σ", desc: "Standaardafwijking", val: pt(P.sigma) }
@@ -317,7 +319,7 @@
                 }, 2150);
                 ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(ev.a), ev.type === "range" ? pt(ev.b) : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                 ctx.schedule(() => {
-                    cs.setResult(ctx.hideAnswer ? "?" : String(+P.target.toPrecision(7)));
+                    cs.setResult(ctx.hideCalc ? "?" : String(+P.target.toPrecision(7)));
                     if (ev.type === "lt") chart.fill(-1e9, ev.a); else if (ev.type === "gt") chart.fill(ev.a, 1e9); else chart.fill(ev.a, ev.b);
                     if (!ctx.silent) ctx.Sound.ping(4);
                     reveal(); reveal();
@@ -325,7 +327,7 @@
                 ctx.schedule(() => {
                     reveal();
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));

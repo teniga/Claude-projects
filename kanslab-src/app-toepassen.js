@@ -138,6 +138,8 @@
                     [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Vergelijking): x = ${String(+trueU.toPrecision(7))}`,
                      `<strong style="color: var(--emerald-dark);">${U} ≈ ${ans}</strong>`]
                 ];
+                P.explanations[3].valueBody = `${solveTxt} Rond dit zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf op: ${U} ≈ …`;
+                P.bannersValue = [null, null, null, [P.banners[3][0], `Rond nu zelf af en schrijf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
                     `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
                 P.bannersHidden = [null, null, null, [kind === "grens" ? `Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende` : `Parameters: μ = ${kind === "mu" ? "?" : pt(mu)}, σ = ${kind === "sigma" ? "?" : pt(sigma)}`, kind === "grens" ? `Kies nu zelf het juiste symbool en vul de kans in` : `Los de vergelijking nu zelf op met je NumWorks`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
@@ -269,7 +271,7 @@
                     return;
                 }
                 // k === 3: NumWorks, daarna pas het antwoord
-                if (ctx.hideAnswer) {
+                if (ctx.hideCalc) {
                     nwParamsOnly(ctx, col, "Normale verdeling", [
                         { sym: "μ", desc: "Gemiddelde", val: P.kind === "mu" ? "" : pt(P.mu) },
                         { sym: "σ", desc: "Standaardafwijking", val: P.kind === "sigma" ? "" : pt(P.sigma) }
@@ -301,7 +303,7 @@
                     }, 2150);
                     ctx.schedule(() => { cs.setOpen(false); cs.setResult(pt(P.p)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                     ctx.schedule(() => {
-                        cs.fillInputs(ctx.hideAnswer ? "?" : String(+P.bound.toPrecision(7)));
+                        cs.fillInputs(ctx.hideCalc ? "?" : String(+P.bound.toPrecision(7)));
                         if (P.side === "lt") chart.fill(-1e9, P.bound); else chart.fill(P.bound, 1e9);
                         if (!ctx.silent) ctx.Sound.ping(4);
                         reveal();
@@ -313,14 +315,14 @@
                     col.appendChild(es.el);
                     ctx.schedule(() => { es.setEquation(eq); if (!ctx.silent) ctx.Sound.step(); }, 900);
                     ctx.schedule(() => { es.pressSolve(); if (!ctx.silent) ctx.Sound.step(); }, 1900);
-                    ctx.schedule(() => { es.showSolution("x", ctx.hideAnswer ? "?" : String(+P.trueU.toPrecision(7))); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 2900);
+                    ctx.schedule(() => { es.showSolution("x", ctx.hideCalc ? "?" : String(+P.trueU.toPrecision(7))); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 2900);
                     tEnd = 3800;
                 }
                 ctx.schedule(() => {
                     reveal();
                     const name = P.U === "g" ? '<span class="math-var">g</span>' : P.U;
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${name} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${name} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${name} ≈ ${P.ans}`, type: "var1" }], { badge: `antwoord (${P.D} ${P.D === 1 ? "decimaal" : "decimalen"})`, animCls: "anim-enter" }));

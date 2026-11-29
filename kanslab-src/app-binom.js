@@ -207,6 +207,8 @@
                     }
                 };
                 if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
+                P.explanations[3].valueBody = `De NumWorks geeft ${nwValueText(target)}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
+                P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pNum(pObj)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
@@ -379,7 +381,7 @@
                     return;
                 }
                 // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
-                if (ctx.hideAnswer) {
+                if (ctx.hideCalc) {
                     nwParamsOnly(ctx, col, "Binomiale verdeling", [
                         { sym: "n", desc: "Aantal proeven", val: String(P.n) },
                         { sym: "p", desc: "Kans op succes", val: pNum(P.pObj) }
@@ -407,11 +409,11 @@
                     col.appendChild(cs.el);
                 }, 2150);
                 ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(nw.a, nw.kind === "range" ? nw.b : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
-                ctx.schedule(() => { cs.setResult(ctx.hideAnswer ? "?" : nwValueText(P.target)); chart.highlight(nw.lo, nw.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); reveal(); }, 3700);
+                ctx.schedule(() => { cs.setResult(ctx.hideCalc ? "?" : nwValueText(P.target)); chart.highlight(nw.lo, nw.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); reveal(); }, 3700);
                 ctx.schedule(() => {
                     reveal();
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));

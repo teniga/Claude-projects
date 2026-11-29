@@ -674,7 +674,7 @@
                 if (lastLit) {
                     if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
                     if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 return { status: "step", msg: `Goede tussenstap! Bereken de kans nu met de NumWorks en rond af op ${D} decimalen.` };
             }
@@ -728,7 +728,7 @@
                     const lit = literalInfo(parts[1].ast);
                     if (lit.decimals <= D && Math.abs(lit.value - roundTo(trueU, D)) < 1e-9) return { status: "solved" };
                     if (lit.decimals < D) return { status: "warning", msg: `Rond af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
                 }
                 if (q && !q.calcShown && parts[0].ast.op === "prob") {
                     return { status: "step", calc: true, note: "Klaar voor de NumWorks", msg: `Goed opgeschreven! Bekijk in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).` };
@@ -1002,7 +1002,7 @@
                     if (!q.calcShown) return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
                     if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
                     if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 if (q.calcShown) return { status: "warning", msg: `Je hebt de notatie al opgeschreven. Schrijf nu het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
                 if (parts.some(pp => P.isNwReady(pp.ast))) {

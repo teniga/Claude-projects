@@ -1883,7 +1883,7 @@
                 if (lastLit) {
                     if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
                     if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 return { status: "step", msg: `Goede tussenstap! Bereken de kans nu met de NumWorks en rond af op ${D} decimalen.` };
             }
@@ -1937,7 +1937,7 @@
                     const lit = literalInfo(parts[1].ast);
                     if (lit.decimals <= D && Math.abs(lit.value - roundTo(trueU, D)) < 1e-9) return { status: "solved" };
                     if (lit.decimals < D) return { status: "warning", msg: `Rond af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
                 }
                 if (q && !q.calcShown && parts[0].ast.op === "prob") {
                     return { status: "step", calc: true, note: "Klaar voor de NumWorks", msg: `Goed opgeschreven! Bekijk in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).` };
@@ -2211,7 +2211,7 @@
                     if (!q.calcShown) return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
                     if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
                     if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
-                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
+                    return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 if (q.calcShown) return { status: "warning", msg: `Je hebt de notatie al opgeschreven. Schrijf nu het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
                 if (parts.some(pp => P.isNwReady(pp.ast))) {
@@ -2459,6 +2459,8 @@
                 ];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = () => true;
+                P.explanations[3].valueBody = `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
+                P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
                 return P;
             }
@@ -2601,7 +2603,7 @@
                     return;
                 }
                 // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
-                if (ctx.hideAnswer) {
+                if (ctx.hideCalc) {
                     nwParamsOnly(ctx, col, "Normale verdeling", [
                         { sym: "μ", desc: "Gemiddelde", val: pt(P.mu) },
                         { sym: "σ", desc: "Standaardafwijking", val: pt(P.sigma) }
@@ -2631,7 +2633,7 @@
                 }, 2150);
                 ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(ev.a), ev.type === "range" ? pt(ev.b) : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                 ctx.schedule(() => {
-                    cs.setResult(ctx.hideAnswer ? "?" : String(+P.target.toPrecision(7)));
+                    cs.setResult(ctx.hideCalc ? "?" : String(+P.target.toPrecision(7)));
                     if (ev.type === "lt") chart.fill(-1e9, ev.a); else if (ev.type === "gt") chart.fill(ev.a, 1e9); else chart.fill(ev.a, ev.b);
                     if (!ctx.silent) ctx.Sound.ping(4);
                     reveal(); reveal();
@@ -2639,7 +2641,7 @@
                 ctx.schedule(() => {
                     reveal();
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
@@ -3023,9 +3025,12 @@
 
                 // In de oefenmodus blijven het afgeronde antwoord en nog niet ingevulde parameters verborgen
                 const hideAnswer = Boolean(practiceQ);
+                const hideCalc = Boolean(practiceQ) && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
                 const hideParams = Boolean(practiceQ) && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
                 const exp0 = activeAnimProblem.explanations[animStep];
-                let exp = (hideAnswer && exp0.hiddenBody) ? Object.assign({}, exp0, { body: exp0.hiddenBody }) : exp0;
+                let exp = exp0;
+                if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
+                else if (hideAnswer && (exp0.valueBody || exp0.hiddenBody)) exp = Object.assign({}, exp0, { body: exp0.valueBody || exp0.hiddenBody });
                 if (hideParams && exp0.noParamsBody) exp = Object.assign({}, exp, { body: exp0.noParamsBody });
                 document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
                 document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
@@ -3033,6 +3038,8 @@
                 document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
 
                 const bannerLines = (hideParams && activeAnimProblem.bannersNoParams && activeAnimProblem.bannersNoParams[animStep])
+                    || (hideCalc && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep])
+                    || (hideAnswer && activeAnimProblem.bannersValue && activeAnimProblem.bannersValue[animStep])
                     || (hideAnswer && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep])
                     || activeAnimProblem.banners[animStep] || [];
                 currentBannerLines = bannerLines;
@@ -3048,7 +3055,7 @@
                 elStageRow.style.gap = "";
 
                 const ctx = {
-                    silent, Sound, speed: speedMult, hideAnswer, hideParams,
+                    silent, Sound, speed: speedMult, hideAnswer, hideCalc, hideParams,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -3579,7 +3586,8 @@
                         loadProblemIntoAnimation(q.problem, 3, false);
                         renderCurrentQuestion();
                     } else {
-                        q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc) });
+                        q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc), valueFound: Boolean(res.valueFound) });
+                        if (res.valueFound) q.valueFound = true;
                         if (res.calc && !q.problem.paramSpec) q.calcShown = true;
                         q.currentInput = "";
                         Sound.ping(2);
@@ -3736,6 +3744,7 @@
                                 q.steps.pop();
                                 q.solved = q.steps.some(s => s.isSolution);
                                 if (!q.steps.some(s => s.calc)) q.params = null;
+                                q.valueFound = q.steps.some(s => s.valueFound);
                                 q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);

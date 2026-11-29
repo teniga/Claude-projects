@@ -221,9 +221,12 @@ RENDER_INNER = r'''            let currentBannerLines = [];
 
                 // In de oefenmodus blijven het afgeronde antwoord en nog niet ingevulde parameters verborgen
                 const hideAnswer = Boolean(practiceQ);
+                const hideCalc = Boolean(practiceQ) && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
                 const hideParams = Boolean(practiceQ) && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
                 const exp0 = activeAnimProblem.explanations[animStep];
-                let exp = (hideAnswer && exp0.hiddenBody) ? Object.assign({}, exp0, { body: exp0.hiddenBody }) : exp0;
+                let exp = exp0;
+                if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
+                else if (hideAnswer && (exp0.valueBody || exp0.hiddenBody)) exp = Object.assign({}, exp0, { body: exp0.valueBody || exp0.hiddenBody });
                 if (hideParams && exp0.noParamsBody) exp = Object.assign({}, exp, { body: exp0.noParamsBody });
                 document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
                 document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
@@ -231,6 +234,8 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
 
                 const bannerLines = (hideParams && activeAnimProblem.bannersNoParams && activeAnimProblem.bannersNoParams[animStep])
+                    || (hideCalc && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep])
+                    || (hideAnswer && activeAnimProblem.bannersValue && activeAnimProblem.bannersValue[animStep])
                     || (hideAnswer && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep])
                     || activeAnimProblem.banners[animStep] || [];
                 currentBannerLines = bannerLines;
@@ -246,7 +251,7 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 elStageRow.style.gap = "";
 
                 const ctx = {
-                    silent, Sound, speed: speedMult, hideAnswer, hideParams,
+                    silent, Sound, speed: speedMult, hideAnswer, hideCalc, hideParams,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -319,7 +324,8 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         loadProblemIntoAnimation(q.problem, 3, false);
                         renderCurrentQuestion();
                     } else {
-                        q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc) });
+                        q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc), valueFound: Boolean(res.valueFound) });
+                        if (res.valueFound) q.valueFound = true;
                         if (res.calc && !q.problem.paramSpec) q.calcShown = true;
                         q.currentInput = "";
                         Sound.ping(2);
@@ -394,6 +400,7 @@ ui = rep(ui, """                                q.solved = q.steps.some(s => s.i
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), true);""", """                                q.solved = q.steps.some(s => s.isSolution);
                                 if (!q.steps.some(s => s.calc)) q.params = null;
+                                q.valueFound = q.steps.some(s => s.valueFound);
                                 q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);""")
