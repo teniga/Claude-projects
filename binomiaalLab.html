@@ -2507,7 +2507,7 @@
                 if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
-                P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
+                P.bannersHidden = [null, null, null, [`Tik in op je eigen NumWorks: ${nwN.html} = ?`, P.banners[3][1], `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
                     if (ast.op !== "prob") return false;
@@ -2698,11 +2698,11 @@
                     col.appendChild(cs.el);
                 }, 2150);
                 ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(nw.a, nw.kind === "range" ? nw.b : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
-                ctx.schedule(() => { cs.setResult(nwValueText(P.target)); chart.highlight(nw.lo, nw.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); reveal(); }, 3700);
+                ctx.schedule(() => { cs.setResult(ctx.hideAnswer ? "?" : nwValueText(P.target)); chart.highlight(nw.lo, nw.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); reveal(); }, 3700);
                 ctx.schedule(() => {
                     reveal();
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "schrijf nu zelf het antwoord op", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
@@ -3307,7 +3307,7 @@
                     if (!txt) { setFeedback("warning", "Vul in wat X telt: X is aantal …"); Sound.error(); return; }
                     const res = q.problem.xCheck(txt);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
-                    q.xdef = { text: txt, note: res.status === "typo" ? res.msg : "" };
+                    q.xdef = { text: txt.replace(/^\s*(x\s+is\s+)?(het\s+)?aantal\s+/i, ""), note: res.status === "typo" ? res.msg : "" };
                     Sound.ping(2);
                     setFeedback("step", res.status === "typo" ? `Goed! ${res.msg} Schrijf nu de kansnotatie op.` : "Goed! Schrijf nu de kansnotatie op.");
                     renderCurrentQuestion();

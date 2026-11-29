@@ -143,7 +143,7 @@
                      `<span style="color:var(--text-soft)">of Rekenen-app: ${normFormula(ev, mu, sigma)}</span>`,
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
-                P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
+                P.bannersHidden = [null, null, null, [`Tik in op je eigen NumWorks: ${nwHtml} = ?`, P.banners[3][1], `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = () => true;
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
                 return P;
@@ -310,7 +310,7 @@
                 }, 2150);
                 ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(ev.a), ev.type === "range" ? pt(ev.b) : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                 ctx.schedule(() => {
-                    cs.setResult(String(+P.target.toPrecision(7)));
+                    cs.setResult(ctx.hideAnswer ? "?" : String(+P.target.toPrecision(7)));
                     if (ev.type === "lt") chart.fill(-1e9, ev.a); else if (ev.type === "gt") chart.fill(ev.a, 1e9); else chart.fill(ev.a, ev.b);
                     if (!ctx.silent) ctx.Sound.ping(4);
                     reveal(); reveal();
@@ -318,7 +318,7 @@
                 ctx.schedule(() => {
                     reveal();
                     if (ctx.hideAnswer) {
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "schrijf nu zelf het antwoord op", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "doe dit nu op je eigen NumWorks", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));

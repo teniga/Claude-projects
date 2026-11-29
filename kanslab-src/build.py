@@ -377,7 +377,7 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                     if (!txt) { setFeedback("warning", "Vul in wat X telt: X is aantal …"); Sound.error(); return; }
                     const res = q.problem.xCheck(txt);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
-                    q.xdef = { text: txt, note: res.status === "typo" ? res.msg : "" };
+                    q.xdef = { text: txt.replace(/^\\s*(x\\s+is\\s+)?(het\\s+)?aantal\\s+/i, ""), note: res.status === "typo" ? res.msg : "" };
                     Sound.ping(2);
                     setFeedback("step", res.status === "typo" ? `Goed! ${res.msg} Schrijf nu de kansnotatie op.` : "Goed! Schrijf nu de kansnotatie op.");
                     renderCurrentQuestion();
