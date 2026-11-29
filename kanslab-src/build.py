@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Bouwt binomiaalLab.html, normaalLab.html en normaalToepassenLab.html.
+
+De opmaak en de oefen-/animatie-engine komen uit ../eLab.html; de wiskunde
+en de animaties per paragraaf staan in stats.js en app-*.js.
+Gebruik:  python3 kanslab-src/build.py
+"""
+import html
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SRC = open(os.path.join(ROOT, "eLab.html"), encoding="utf-8").read()
+
+
+def read(name):
+    return open(os.path.join(HERE, name), encoding="utf-8").read()
+
+
+def between(s, start, end, include_start=True):
+    i = s.index(start)
+    j = s.index(end, i + len(start))
+    return s[i if include_start else i + len(start):j]
+
+
+def rep(s, old, new, count=1):
+    n = s.count(old)
+    assert n == count, (old[:80], n)
+    return s.replace(old, new)
+
+
+BTN_CLS = "quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800"
+EBTN_CLS = "explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800"
+
+
+def buttons(spec, explore=False):
+    out = []
+    for insert, label, title in spec:
+        ins = html.escape(insert, quote=True)
+        if explore:
+            out.append(f'                        <button type="button" data-explore-insert="{ins}" title="{title}" class="{EBTN_CLS}">{label}</button>')
+        else:
+            out.append(f'                                <button type="button" data-insert="{ins}" title="{title}" class="{BTN_CLS}">{label}</button>')
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------------
+# HTML-kop (opmaak blijft gelijk, alleen teksten / knoppen per paragraaf)
+# ---------------------------------------------------------------------------
+HEAD_END = "    <script>\n        (function () {"
+head_src = SRC[:SRC.index(HEAD_END)]
+
+
+def build_head(c):
+    h = head_src
+    h = rep(h, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>", f"<title>{c['title']}</title>")
+    h = rep(h, "(<span class=\"math-var\">e</span><sup>x</sup>)′", c["logo"])
+    h = rep(h, ">e-Lab</span>", f">{c['brand']}</span>")
+    h = rep(h, "                            Kettingregel &amp; Productregel\n", f"                            {c['badge']}\n")
+    h = rep(h, "Stap-voor-stap regel herkennen, differentiëren en samenvoegen met live animatiehulp", c["subtitle"])
+    h = rep(h, "                    Differentiëren van e-machten: Kettingregel &amp; Productregel\n", f"                    {c['h1']}\n")
+    h = rep(h, "Stel het aantal vragen en het niveau in en werk stap voor stap toe naar de vereenvoudigde afgeleide f′(x). Rechts staat het animatiescherm klaar om je bij elke stap te helpen.", c["intro"])
+    # niveaus
+    sel_start = '<option value="mixed" selected>Gemengd (alle niveaus door elkaar)</option>'
+    old_opts = between(h, sel_start, "                    </select>")
+    new_opts = sel_start + "\n" + "\n".join(f'                        <option value="{v}">{html.escape(l)}</option>' for v, l in c["options"]) + "\n"
+    h = rep(h, old_opts, new_opts)
+    # keuze kaal / verhaaltjes
+    h = rep(h, "                    </select>\n                </div>\n", """                    </select>
+                </div>
+
+                <!-- Soort opgaven -->
+                <div>
+                    <label for="story-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">
+                        Soort opgaven
+                    </label>
+                    <select
+                        id="story-select"
+                        class="w-full sm:w-[40rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    >
+                        <option value="kaal" selected>Kale opgaven (alleen gegevens en kansnotatie)</option>
+                        <option value="verhaal">Met verhaaltjes (contextopgaven)</option>
+                        <option value="mixed">Gemengd (kaal en verhaaltjes door elkaar)</option>
+                    </select>
+                </div>
+""")
+    # verhaaltje in de opgaveregel
+    h = rep(h, '<math-field id="current-equation-display" read-only class="math-display font-bold text-slate-900"></math-field>',
+            '<math-field id="current-equation-display" read-only class="math-display font-bold text-slate-900"></math-field>\n'
+            '                            <div id="opgave-story" class="hidden flex-1 text-sm text-slate-800 leading-snug"></div>')
+    # snelknoppen
+    tb_start = 'role="toolbar" aria-label="Wiskundige snelknoppen">\n'
+    old_tb = between(h, tb_start, "\n                            </div>", include_start=False)
+    h = rep(h, old_tb, buttons(c["toolbar"]))
+    ex_start = '<div class="flex flex-wrap items-center gap-1">\n'
+    old_ex = between(h, ex_start, "\n                    </div>", include_start=False)
+    h = rep(h, old_ex, buttons(c["toolbar"], explore=True))
+    # stappenbalk
+    for old, new in zip(["Opgave", "Regel herkennen", "Delen differentiëren", "Samenvoegen"], c["steps"]):
+        h = rep(h, f'<span class="step-tab-label">{old}</span>', f'<span class="step-tab-label">{new}</span>')
+    h = rep(h, "                                Stap 1: De functie\n", "                                Stap 1: De opgave\n")
+    h = rep(h, "Bekijk de functie en herken uit welke delen hij bestaat.", c["explain_body"])
+    h = rep(h, between(h, '<span id="explain-rule">', "</span>\n", include_start=False), c["explain_rule"])
+    # verkenmodus
+    h = rep(h, "Uitleg &amp; Eigen Functie", "Uitleg &amp; Eigen Opgave")
+    h = rep(h, "Voorbeelden per niveau &amp; Eigen Functie", "Voorbeelden per niveau &amp; Eigen Opgave")
+    h = rep(h, "Kies een voorbeeld uit een niveau of voer een eigen functie in van de vorm (veelterm) · e-macht.", c["explore_text"])
+    h = rep(h, "🎲 Willekeurige functie", "🎲 Willekeurige opgave")
+    h = rep(h, "Eigen functie invoeren (Formule Editor)", "Eigen opgave invoeren (Formule Editor)")
+    h = rep(h, between(h, "Bijv. <code", "\n", include_start=True), c["explore_hint"])
+    h = rep(h, "                            x\\cdot e^{2x}\n", f"                            {c['explore_default']}\n")
+    h = rep(h, "Of bekijk voorbeelden / voer eigen functie in →", "Of bekijk voorbeelden / voer een eigen opgave in →")
+    return h
+
+
+# ---------------------------------------------------------------------------
+# Script: generieke engine uit eLab + wiskunde/animaties per paragraaf
+# ---------------------------------------------------------------------------
+script = SRC[SRC.index(HEAD_END):]
+part_sound = between(script, HEAD_END, "            /* =================================================================\n               2. WISKUNDIGE HULPFUNCTIES")
+part_fmt = between(script, "            function formatMathText(str) {", "            function polyTrim(c) {")
+part_engine = between(script, "            /* =================================================================\n               6. ANIMATIEPODIUM ENGINE", "            function polyChip(c, type, extra) {")
+part_zoom = between(script, "            /* ---------- Vergrootglas", "            function renderAnimStepInner(silent) {")
+part_play = between(script, "            function loadProblemIntoAnimation(problem, targetStep, silent) {", "            /* =================================================================\n               7. PARSER")
+part_ui = script[script.index("            /* =================================================================\n               8. OEFENSTATUS"):]
+
+part_engine = rep(part_engine, "6. ANIMATIEPODIUM ENGINE (4 STAPPEN: KETTINGREGEL & PRODUCTREGEL)", "7. ANIMATIEPODIUM ENGINE (4 STAPPEN)")
+part_play = rep(part_play, "const extra = animStep === 2 ? 1300 : animStep === 3 ? 5000 : 300;", "const extra = APP.autoplayExtra(activeAnimProblem, animStep);")
+
+RENDER_INNER = r'''            function renderAnimStepInner(silent) {
+                clearAnimTimers();
+                clearSvgLines();
+                arcIds = [];
+
+                for (let i = 0; i < 4; i++) {
+                    const tab = document.getElementById(`step-tab-${i}`);
+                    tab.classList.remove("active", "done");
+                    if (i === animStep) tab.classList.add("active");
+                    else if (i < animStep) tab.classList.add("done");
+                }
+
+                document.getElementById("btn-prev").disabled = animStep === 0;
+                document.getElementById("btn-next").disabled = animStep === 3;
+                document.getElementById("anim-current-label").innerHTML =
+                    `Opgave: <strong class="math-font">${activeAnimProblem.label}</strong>`;
+
+                const exp = activeAnimProblem.explanations[animStep];
+                document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
+                document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
+                document.getElementById("explain-body").innerHTML = formatMathText(exp.body);
+                document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
+
+                const bannerLines = activeAnimProblem.banners[animStep] || [];
+                if (bannerLines.length > 0) {
+                    elDecompLines.innerHTML = bannerLines.map(l => `<div>${formatMathText(l)}</div>`).join("");
+                    elDecompBanner.classList.remove("hidden");
+                } else {
+                    elDecompBanner.classList.add("hidden");
+                }
+
+                elStage.querySelectorAll(".prev-stage-row, .stage-arrow").forEach(n => n.remove());
+                elStageRow.innerHTML = "";
+                elStageRow.style.gap = "";
+
+                const ctx = {
+                    silent, Sound, speed: speedMult,
+                    row: elStageRow,
+                    schedule: scheduleAnim,
+                    chipBox: buildChipBox,
+                    dot: createDot,
+                    op: opBadge,
+                    push: pushStageRow,
+                    // Tussenstappen regel voor regel tonen (alle regels eerst verborgen)
+                    progressive: () => {
+                        const lines = Array.from(elDecompLines.children);
+                        lines.forEach(l => { l.style.display = "none"; });
+                        let idx = 0;
+                        return () => { const l = lines[idx++]; if (l) { l.style.display = ""; l.classList.add("anim-enter"); } };
+                    }
+                };
+
+                // Eindbeeld van de vorige stap blijft (vervaagd) bovenaan zichtbaar
+                if (animStep > 0 && APP.renderPrev) {
+                    APP.renderPrev(activeAnimProblem, animStep - 1, ctx);
+                    pushStageRow();
+                }
+                APP.renderStep(activeAnimProblem, animStep, ctx);
+            }
+
+'''
+
+EVAL_STEP = r'''                function evaluateStudentStep() {
+                    const q = questions[currentIndex];
+                    if (!q || q.solved) return;
+
+                    const raw = (formulaInput.value || "").trim();
+                    if (!raw) {
+                        setFeedback("error", APP.emptyMsg);
+                        Sound.error();
+                        return;
+                    }
+                    if (q.steps.length > 0) {
+                        try {
+                            if (normalizeFormulaLatex(raw) === normalizeFormulaLatex(q.steps[q.steps.length - 1].latex)) {
+                                setFeedback("warning", "Dit is exact dezelfde stap als de vorige. Zet nu een volgende stap.");
+                                return;
+                            }
+                        } catch (e) {}
+                    }
+
+                    const res = APP.checkStep(raw, q.problem, q);
+                    if (res.status === "warning" || res.status === "error") {
+                        setFeedback(res.status, res.msg);
+                        Sound.error();
+                        return;
+                    }
+
+                    if (res.status === "solved") {
+                        q.steps.push({ latex: raw, isSolution: true, note: "Juist!" });
+                        q.solved = true;
+                        q.currentInput = "";
+                        Sound.success();
+                        setFeedback("solved", "Uitstekend! Dit is het juiste antwoord.");
+                        loadProblemIntoAnimation(q.problem, 3, false);
+                        renderCurrentQuestion();
+                    } else {
+                        q.steps.push({ latex: raw, isSolution: false, note: "Goede tussenstap!" });
+                        q.currentInput = "";
+                        Sound.ping(2);
+                        setFeedback("step", res.msg);
+                        const nextAnimStep = Math.min(2, q.steps.length);
+                        loadProblemIntoAnimation(q.problem, nextAnimStep, false);
+                        renderCurrentQuestion();
+                    }
+                }
+
+'''
+
+ui = part_ui
+cats_block = between(ui, "                    const cats = [", "                    cats.forEach(cat => {")
+ui = rep(ui, cats_block, "                    const cats = APP.categories;\n\n")
+ui = rep(ui, "btn.innerHTML = `<span>${ex.fHtml}</span>`;", "btn.innerHTML = `<span>${ex.btnHtml}</span>`;")
+ui = rep(ui, "const prob = generatePracticeProblem(diff);", "const prob = APP.generate(diff, storySelect.value);")
+ui = rep(ui, 'const prob = generatePracticeProblem("mixed");', 'const prob = APP.generate("mixed", storySelect.value);')
+ui = rep(ui, 'const rnd = generatePracticeProblem("mixed");', 'const rnd = APP.generate("mixed", "mixed");')
+ui = rep(ui, "const customProb = parseCustomEFunction(exploreFormulaInput.value || \"\");", "const customProb = APP.parseCustom(exploreFormulaInput.value || \"\");")
+ui = rep(ui, between(ui, "exploreError.textContent = ", ";\n", include_start=True), "exploreError.textContent = APP.customError")
+ui = rep(ui, between(ui, "                function evaluateStudentStep() {", "                function setFeedback(type, message) {"), EVAL_STEP)
+ui = rep(ui, "                    currentEquationDisplay.value = q.problem.equationLatex;\n", """                    if (q.problem.storyHtml) {
+                        currentEquationDisplay.style.display = "none";
+                        storyEl.innerHTML = formatMathText(q.problem.storyHtml);
+                        storyEl.classList.remove("hidden");
+                    } else {
+                        storyEl.classList.add("hidden");
+                        currentEquationDisplay.style.display = "";
+                        currentEquationDisplay.value = q.problem.equationLatex;
+                    }
+""")
+ui = rep(ui, "stappen\"}! Dit is de vereenvoudigde afgeleide.`;", "stappen\"}! ${APP.solvedSuffix}`;")
+ui = rep(ui, '                const restartNewBtn = document.getElementById("restart-new-btn");\n',
+         '                const restartNewBtn = document.getElementById("restart-new-btn");\n'
+         '                const storySelect = document.getElementById("story-select");\n'
+         '                const storyEl = document.getElementById("opgave-story");\n')
+
+
+def build_script(app_js):
+    return (part_sound
+            + "            /* =================================================================\n"
+            + "               1b. TEKSTOPMAAK\n"
+            + "               ================================================================= */\n"
+            + part_fmt
+            + read("stats.js") + "\n"
+            + app_js + "\n"
+            + "            const EXAMPLES = APP.EXAMPLES;\n\n"
+            + part_engine
+            + part_zoom
+            + RENDER_INNER
+            + part_play
+            + ui)
+
+
+TB_COMMON = [
+    ("P\\left(#?\\right)", "P( )", "Kansnotatie P( )"),
+    ("\\le", "≤", "Kleiner dan of gelijk aan"),
+    ("\\ge", "≥", "Groter dan of gelijk aan"),
+    ("<", "&lt;", "Kleiner dan"),
+    (">", "&gt;", "Groter dan"),
+    ("\\approx", "≈", "Afgerond gelijk aan"),
+]
+
+APPS = [
+    {
+        "file": "binomiaalLab.html", "js": "app-binom.js",
+        "title": "BinomiaalLab — 9.2 De binomiale verdeling",
+        "logo": "B(<span class=\"math-var\">n</span>,<span class=\"math-var\">p</span>)",
+        "brand": "BinomiaalLab", "badge": "9.2 De binomiale verdeling",
+        "subtitle": "Stap voor stap: binomiaal herkennen, kansnotatie en de NumWorks",
+        "h1": "9.2 De binomiale verdeling",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op met de kansnotatie, bijvoorbeeld P(X ≥ 4) = 1 − P(X ≤ 3), en rond je antwoord af op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "options": [
+            ("P(X = k)", "Niveau 1: P(X = k) – precies k successen (bijv. P(X = 3))"),
+            ("P(X ≤ k)", "Niveau 2: P(X ≤ k) – hoogstens k successen (bijv. P(X ≤ 3))"),
+            ("Omzetten", "Niveau 3: Omzetten – P(X < k), P(X ≥ k) en P(X > k)"),
+            ("Tussen twee grenzen", "Niveau 4: Tussen twee grenzen – bijv. P(3 ≤ X ≤ 7) of P(2 < X < 8)"),
+            ("In woorden", "Niveau 5: In woorden – hoogstens, minstens, meer dan, minder dan, precies"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\operatorname{binompdf}\\left(#?\\right)", "binompdf(", "binompdf(m, n, p) = P(X = m)"),
+            ("\\operatorname{binomcdf}\\left(#?\\right)", "binomcdf(", "binomcdf(m, n, p) = P(X ≤ m)"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Binomiaal herkennen", "Kansnotatie", "NumWorks &amp; antwoord"],
+        "explain_body": "Lees de opgave en zoek uit wat n, p en de gevraagde kans zijn.",
+        "explain_rule": "Binomiaal: n keer hetzelfde experiment, steeds succes of mislukking, met vaste kans p.",
+        "explore_text": "Kies een voorbeeld uit een niveau of voer zelf n, p en een kans in.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">n=10, p=0.3, P(X≥4)</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">n=12, p=1/6, P(2≤X≤5)</code>',
+        "explore_default": "n=10,\\ p=0.3,\\ P(X\\ge4)",
+    },
+    {
+        "file": "normaalLab.html", "js": "app-normaal.js",
+        "title": "NormaalLab — 9.3 De normale verdeling",
+        "logo": "N(<span class=\"math-var\">μ</span>,<span class=\"math-var\">σ</span>)",
+        "brand": "NormaalLab", "badge": "9.3 De normale verdeling",
+        "subtitle": "Stap voor stap: schetsen, kansnotatie en de NumWorks",
+        "h1": "9.3 De normale verdeling",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op met de kansnotatie, bijvoorbeeld P(X < 45) = normcdf(45, 50, 4), en rond je antwoord af op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "options": [
+            ("Links van een grens", "Niveau 1: Links van een grens – P(X < g)"),
+            ("Rechts van een grens", "Niveau 2: Rechts van een grens – P(X > g)"),
+            ("Tussen twee grenzen", "Niveau 3: Tussen twee grenzen – P(a < X < b)"),
+            ("In woorden", "Niveau 4: In woorden – minder dan, meer dan, tussen"),
+            ("Gemengd+", "Niveau 5: Uitdaging – grenzen ver van μ en kommagetallen"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
+            ("\\operatorname{normcdfrange}\\left(#?\\right)", "normcdfrange(", "normcdfrange(a, b, μ, σ) = P(a ≤ X ≤ b)"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Schets", "Kansnotatie", "NumWorks &amp; antwoord"],
+        "explain_body": "Lees de opgave en zoek uit wat μ, σ en de grens of grenzen zijn.",
+        "explain_rule": "Bij een normale verdeling is de kans de oppervlakte onder de kromme. P(X < g) = P(X ≤ g).",
+        "explore_text": "Kies een voorbeeld uit een niveau of voer zelf μ, σ en een kans in.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=50, σ=4, P(X&lt;45)</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=182, σ=7, P(175&lt;X&lt;190)</code>',
+        "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<45)",
+    },
+    {
+        "file": "normaalToepassenLab.html", "js": "app-toepassen.js",
+        "title": "NormaalLab+ — 9.4 De normale verdeling toepassen",
+        "logo": "<span class=\"math-var\">g</span>=?",
+        "brand": "NormaalLab+", "badge": "9.4 De normale verdeling toepassen",
+        "subtitle": "Stap voor stap: onbekende grens, μ of σ met de NumWorks",
+        "h1": "9.4 De normale verdeling toepassen",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05, los die op met de NumWorks en rond af zoals gevraagd. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "options": [
+            ("Grens links", "Niveau 1: Onbekende grens links – P(X < g) = p"),
+            ("Grens rechts", "Niveau 2: Onbekende grens rechts – P(X > g) = p"),
+            ("Onbekende μ", "Niveau 3: Onbekende μ – σ en een kans zijn gegeven"),
+            ("Onbekende σ", "Niveau 4: Onbekende σ – μ en een kans zijn gegeven"),
+            ("Gemengd+", "Niveau 5: Gemengd – grens, μ of σ door elkaar"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
+            ("\\operatorname{invnorm}\\left(#?\\right)", "invnorm(", "invnorm(p, μ, σ): grens bij linkerkans p"),
+            ("\\mu", "μ", "Gemiddelde μ"),
+            ("\\sigma", "σ", "Standaardafwijking σ"),
+            ("g", "<span class=\"math-var\">g</span>", "Onbekende grens g"),
+        ],
+        "steps": ["Opgave", "Schets", "Vergelijking", "NumWorks &amp; oplossen"],
+        "explain_body": "Lees de opgave: wat is gegeven en wat is onbekend (een grens g, μ of σ)?",
+        "explain_rule": "Maak een schets, stel de kansvergelijking op en los die op met de NumWorks.",
+        "explore_text": "Kies een voorbeeld uit een niveau of voer zelf een kansvergelijking in.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=50, σ=4, P(X&lt;g)=0.05</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">σ=4, P(X&lt;1000)=0.02</code>',
+        "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<g)=0.05",
+    },
+]
+
+if __name__ == "__main__":
+    import sys
+    only = sys.argv[1:]
+    for c in APPS:
+        if only and c["file"] not in only:
+            continue
+        if not os.path.exists(os.path.join(HERE, c["js"])):
+            print("overslaan (nog niet gebouwd):", c["file"])
+            continue
+        out = build_head(c) + build_script(read(c["js"]))
+        with open(os.path.join(ROOT, c["file"]), "w", encoding="utf-8") as f:
+            f.write(out)
+        print("gebouwd:", c["file"], len(out), "tekens")
