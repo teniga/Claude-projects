@@ -2642,6 +2642,19 @@
                 const backToQuestionsBtn = document.getElementById("back-to-questions-btn");
                 const restartNewBtn = document.getElementById("restart-new-btn");
 
+                // Invoerregel en 'opgelost'-balk (vervangt de invoer zodra de opgave is opgelost)
+                const inputRow = formulaInput.closest("div.px-4.py-3");
+                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);
+                const solvedBar = document.createElement("div");
+                solvedBar.className = "hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg border bg-emerald-50 border-emerald-400 text-emerald-900";
+                const solvedText = document.createElement("span");
+                solvedText.className = "font-extrabold text-sm";
+                const solvedNextBtn = document.createElement("button");
+                solvedNextBtn.type = "button";
+                solvedNextBtn.className = "px-3.5 py-1 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition-colors";
+                solvedBar.append(solvedText, solvedNextBtn);
+                inputRow.insertBefore(solvedBar, inputRow.firstChild);
+
                 // Exponenten als 2x of x²+1 moeten volledig in de macht blijven staan
                 [formulaInput, exploreFormulaInput].forEach(f => { f.smartSuperscript = false; });
 
@@ -2844,6 +2857,7 @@
                 }, true);
 
                 checkStepBtn.addEventListener("click", evaluateStudentStep);
+                solvedNextBtn.addEventListener("click", () => nextBtn.click());
 
                 clearInputBtn.addEventListener("click", () => {
                     formulaInput.value = "";
@@ -2918,11 +2932,25 @@
 
                 function evaluateStudentStep() {
                     const q = questions[currentIndex];
-                    if (!q) return;
+                    if (!q || q.solved) return;
 
                     const raw = (formulaInput.value || "").trim();
                     if (!raw) {
                         setFeedback("error", "Voer eerst een tussenstap of het eindantwoord voor f′(x) in via de formule-editor.");
+                        Sound.error();
+                        return;
+                    }
+
+                    // Notatie: elke stap begint met f′(x) =
+                    const lhsRaw = raw.includes("=") ? raw.split("=")[0] : "";
+                    const lhs = lhsRaw
+                        .replace(/\\left|\\right|\s|\{|\}|\\mathrm|\\mathit/g, "")
+                        .replace(/\^\\prime|\\prime|’|′/g, "'")
+                        .replace(/\^'/g, "'");
+                    if (lhs !== "f'(x)") {
+                        setFeedback("warning", lhs === "f(x)"
+                            ? "Je berekent hier de afgeleide: schrijf f′(x) = in plaats van f(x) =."
+                            : "Schrijf vóór je stap f′(x) = , anders is je uitwerking niet volledig.");
                         Sound.error();
                         return;
                     }
@@ -3142,6 +3170,15 @@
 
                     prevBtn.disabled = currentIndex === 0;
                     nextBtn.textContent = currentIndex === total - 1 ? "Eindoverzicht →" : "Volgende vraag →";
+
+                    // Opgelost: geen nieuwe stap meer vragen
+                    inputParts.forEach(el => el.classList.toggle("hidden", q.solved));
+                    solvedBar.classList.toggle("hidden", !q.solved);
+                    if (q.solved) {
+                        feedbackBox.classList.add("hidden");
+                        solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"}! Dit is de vereenvoudigde afgeleide.`;
+                        solvedNextBtn.textContent = nextBtn.textContent;
+                    }
 
                     if (!q.solved && activeScreenMode === "practice") {
                         formulaInput.focus();
