@@ -176,6 +176,36 @@
                      `<span style="color:var(--text-soft)">of Rekenen-app: ${nwFormula(nw, n, pObj)}</span>`,
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
+                // Parameters die de leerling na de kansnotatie invult (n = …, p = …)
+                const parseNum = (str) => {
+                    let t = String(str).replace(/\s+/g, "").replace(",", ".");
+                    const pctSign = t.endsWith("%"); if (pctSign) t = t.slice(0, -1);
+                    let v;
+                    if (/^\d+\/\d+$/.test(t)) { const [x, y] = t.split("/").map(Number); v = y ? x / y : NaN; }
+                    else v = /^-?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN;
+                    return { v: pctSign ? v / 100 : v, pctSign, raw: v };
+                };
+                P.paramSpec = {
+                    fields: [{ label: "n", labelHtml: '<span class="math-var">n</span>' }, { label: "p", labelHtml: '<span class="math-var">p</span>' }],
+                    askMsg: "Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt: n = … en p = …",
+                    nextMsg: `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`,
+                    check: (vals) => {
+                        const nv = parseNum(vals[0]), pv = parseNum(vals[1]);
+                        if (!Number.isFinite(nv.v)) return { status: "wrong", msg: "Vul bij n een getal in: het aantal herhalingen." };
+                        if (!Number.isFinite(pv.v)) return { status: "wrong", msg: "Vul bij p een getal in, bijvoorbeeld 0,3 of 1/6." };
+                        if (Math.abs(nv.v - p) < 1e-9 && Math.abs(pv.v - n) < 1e-9) return { status: "wrong", msg: "Je hebt n en p omgewisseld: n is het aantal herhalingen, p de kans op succes." };
+                        if (Math.abs(nv.v - n) > 1e-9) return { status: "wrong", msg: "n klopt niet. n is het aantal keer dat het experiment wordt herhaald. Kijk nog eens in de opgave." };
+                        if (pv.pctSign || pv.v > 1) {
+                            const asP = pv.pctSign ? pv.v : pv.v / 100;
+                            if (Math.abs(asP - p) < 1e-9) return { status: "wrong", msg: `p is een kans: schrijf ${pText(pObj)} in plaats van een percentage.` };
+                            return { status: "wrong", msg: "p is een kans en ligt dus tussen 0 en 1." };
+                        }
+                        if (Math.abs(pv.v - p) < 1e-9) return { status: "ok" };
+                        if (pObj.frac && Math.abs(pv.v - p) < 0.0006) return { status: "typo", msg: `Let op: p = ${pObj.frac} is exact. Met het afgeronde getal ${nl(pv.v)} wordt de uitkomst iets minder nauwkeurig.` };
+                        if (Math.abs(pv.v - (1 - p)) < 1e-9) return { status: "wrong", msg: `Dat is de kans op een mislukking. p is de kans op succes (${success}).` };
+                        return { status: "wrong", msg: `p klopt niet. p is de kans op succes (${success}) bij één keer.` };
+                    }
+                };
                 if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
                 P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.isNwReady = (ast) => {

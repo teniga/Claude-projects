@@ -108,6 +108,18 @@ def build_head(c):
                                 </div>
                             </div>
                         </div>
+                        <div id="param-row" class="hidden mb-3 pb-3 border-b border-blue-100">
+                            <div class="flex items-center gap-3">
+                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
+                                <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
+                                    <span id="param-lab-0" class="math-font text-lg text-slate-900"><span class="math-var">n</span> =</span>
+                                    <input id="param-in-0" type="text" autocomplete="off" placeholder="…" class="w-24 px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                                    <span id="param-lab-1" class="math-font text-lg text-slate-900 ml-2"><span class="math-var">p</span> =</span>
+                                    <input id="param-in-1" type="text" autocomplete="off" placeholder="…" class="w-24 px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                                    <button id="param-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer ↵</button>
+                                </div>
+                            </div>
+                        </div>
                         <div class="flex items-center gap-3">""")
     # stappenbalk
     for old, new in zip(["Opgave", "Regel herkennen", "Delen differentiëren", "Samenvoegen"], c["steps"]):
@@ -235,6 +247,12 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         xdefInput.focus();
                         return;
                     }
+                    if (awaitingParams(q)) {
+                        setFeedback("warning", "Vul eerst de parameters in: " + q.problem.paramSpec.fields.map(f => f.label + " = …").join(" en "));
+                        Sound.error();
+                        paramIns[0].focus();
+                        return;
+                    }
                     const res = APP.checkStep(raw, q.problem, q);
                     if (res.status === "warning" || res.status === "error") {
                         setFeedback(res.status, res.msg);
@@ -252,10 +270,10 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         renderCurrentQuestion();
                     } else {
                         q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc) });
-                        if (res.calc) q.calcShown = true;
+                        if (res.calc && !q.problem.paramSpec) q.calcShown = true;
                         q.currentInput = "";
                         Sound.ping(2);
-                        setFeedback("step", res.msg);
+                        setFeedback("step", (res.calc && q.problem.paramSpec) ? q.problem.paramSpec.askMsg : res.msg);
                         const nextAnimStep = q.calcShown ? 3 : Math.min(2, q.steps.length);
                         loadProblemIntoAnimation(q.problem, nextAnimStep, false);
                         renderCurrentQuestion();
@@ -265,7 +283,38 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
 '''
 
 ui = part_ui
-ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row");
+ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row");
+                const paramRow = document.getElementById("param-row");
+                const paramIns = [document.getElementById("param-in-0"), document.getElementById("param-in-1")];
+                const paramLabs = [document.getElementById("param-lab-0"), document.getElementById("param-lab-1")];
+                const paramBtn = document.getElementById("param-btn");
+                const awaitingParams = q => Boolean(q.problem.paramSpec) && !q.solved && !q.params && q.steps.some(st => st.calc);
+
+                // "n = …  p = …": de parameters die je op de NumWorks invult
+                function checkParams() {
+                    const q = questions[currentIndex];
+                    if (!q || !awaitingParams(q)) return;
+                    const vals = paramIns.map(inp => (inp.value || "").trim());
+                    if (vals.some(v => !v)) { setFeedback("warning", "Vul beide parameters in."); Sound.error(); return; }
+                    const res = q.problem.paramSpec.check(vals);
+                    if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
+                    q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i]}`).join(", "), note: res.msg || "" };
+                    q.calcShown = true;
+                    Sound.ping(3);
+                    setFeedback("step", (res.msg ? res.msg + " " : "Goed! ") + q.problem.paramSpec.nextMsg);
+                    loadProblemIntoAnimation(q.problem, 3, false);
+                    renderCurrentQuestion();
+                    formulaInput.focus();
+                }
+                paramBtn.addEventListener("click", checkParams);
+                paramIns.forEach((inp, i) => {
+                    inp.addEventListener("keydown", (e) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault();
+                        if (i === 0 && !paramIns[1].value.trim()) paramIns[1].focus(); else checkParams();
+                    });
+                    inp.addEventListener("input", () => { const q = questions[currentIndex]; if (q) { q.paramDraft = q.paramDraft || ["", ""]; q.paramDraft[i] = inp.value; } });
+                });
                 const xdefRow = document.getElementById("xdef-row");
                 const xdefInput = document.getElementById("xdef-input");
                 const xdefBtn = document.getElementById("xdef-btn");
@@ -291,7 +340,8 @@ ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcS
 ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), true);""", """                                q.solved = q.steps.some(s => s.isSolution);
-                                q.calcShown = q.steps.some(s => s.calc);
+                                if (!q.steps.some(s => s.calc)) q.params = null;
+                                q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);""")
 cats_block = between(ui, "                    const cats = [", "                    cats.forEach(cat => {")
@@ -318,8 +368,13 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                     }""", """                    const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;
                     xdefRow.classList.toggle("hidden", !needX);
                     if (needX) xdefInput.value = q.xdefDraft || "";
+                    const needP = awaitingParams(q);
+                    paramRow.classList.toggle("hidden", !needP);
+                    if (needP) {
+                        q.problem.paramSpec.fields.forEach((f, i) => { paramLabs[i].innerHTML = f.labelHtml + " ="; paramIns[i].value = (q.paramDraft && q.paramDraft[i]) || ""; });
+                    }
                     if (!q.solved && activeScreenMode === "practice") {
-                        if (needX) xdefInput.focus(); else formulaInput.focus();
+                        if (needX) xdefInput.focus(); else if (needP) paramIns[0].focus(); else formulaInput.focus();
                     }""")
 ui = rep(ui, """                    stepsContainer.innerHTML = "";
                     q.steps.forEach((step, idx) => {""", """                    stepsContainer.innerHTML = "";
@@ -336,6 +391,19 @@ ui = rep(ui, '                const restartNewBtn = document.getElementById("res
          '                const restartNewBtn = document.getElementById("restart-new-btn");\n'
          '                const storySelect = document.getElementById("story-select");\n'
          '                const storyEl = document.getElementById("opgave-story");\n')
+
+ui = rep(ui, """                        row.appendChild(leftSide);
+                        row.appendChild(rightSide);
+                        stepsContainer.appendChild(row);""", """                        row.appendChild(leftSide);
+                        row.appendChild(rightSide);
+                        stepsContainer.appendChild(row);
+                        if (step.calc && q.params) {
+                            const pr = document.createElement("div");
+                            pr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
+                            pr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">n en p</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div>` +
+                                `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.params.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.params.note.replace(/"/g, "")}">✓ parameters</span>`;
+                            stepsContainer.appendChild(pr);
+                        }""")
 
 
 def build_script(app_js):
