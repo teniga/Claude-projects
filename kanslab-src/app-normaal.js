@@ -341,6 +341,9 @@
                 renderPrev: renderNormPrev,
                 autoplayExtra: (P, k) => k === 1 ? 900 : k === 2 ? 1700 : k === 3 ? 4300 : 300,
                 checkStep: (raw, P, q) => checkNotationStep(raw, P, q),
+                maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : 1,
+                lockHint: (P, q, k) => k === 2 ? "Schrijf eerst zelf de kansnotatie op, zonder antwoord."
+                    : (q.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansnotatie op en vul daarna μ en σ in."),
                 emptyMsg: "Schrijf eerst de kansnotatie op zonder antwoord, bijvoorbeeld P(X < 45) =",
                 solvedSuffix: "Dit is de juiste kans, afgerond op 3 decimalen."
             };

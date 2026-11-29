@@ -155,16 +155,61 @@ part_engine = rep(part_engine, "6. ANIMATIEPODIUM ENGINE (4 STAPPEN: KETTINGREGE
 part_play = rep(part_play, "const extra = animStep === 2 ? 1300 : animStep === 3 ? 5000 : 300;", "const extra = APP.autoplayExtra(activeAnimProblem, animStep);")
 
 RENDER_INNER = r'''            let currentBannerLines = [];
+
+            // Gesloten stap: eerst zelf proberen, met een hulpknop voor wie echt vastzit
+            function renderLockedStep(q) {
+                if (autoPlayTimer) stopAutoPlay();
+                const P = activeAnimProblem;
+                document.getElementById("explain-cat-badge").textContent = P.category;
+                document.getElementById("explain-title").innerHTML = `Stap ${animStep + 1}: nog op slot 🔒`;
+                document.getElementById("explain-body").innerHTML = formatMathText(APP.lockHint ? APP.lockHint(P, q, animStep) : "Probeer deze stap eerst zelf.");
+                document.getElementById("explain-rule").innerHTML = "Probeer het eerst zelf. Lukt het echt niet? Gebruik dan de hulpknop.";
+                elDecompBanner.classList.add("hidden");
+                currentBannerLines = [];
+                elStage.querySelectorAll(".prev-stage-row, .stage-arrow").forEach(n => n.remove());
+                elStageRow.innerHTML = "";
+                elStageRow.style.gap = "";
+                const box = document.createElement("div");
+                box.className = "anim-enter";
+                Object.assign(box.style, { maxWidth: "340px", textAlign: "center", padding: "16px 18px", borderRadius: "14px", border: "1.5px dashed var(--border-medium)", background: "#ffffff" });
+                box.innerHTML = `<div style="font-size:1.6rem; line-height:1;">🔒</div>
+                    <div style="font-weight:800; margin-top:6px; color:var(--text-main);">Probeer dit eerst zelf</div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">${formatMathText(APP.lockHint ? APP.lockHint(P, q, animStep) : "")}</div>`;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "mt-3 px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition-colors";
+                btn.textContent = "Toch laten zien (hulp)";
+                btn.addEventListener("click", () => {
+                    q.helpSteps = (q.helpSteps || []).concat([animStep]);
+                    q.usedHelp = true;
+                    Sound.step();
+                    renderAnimStep(false);
+                });
+                box.appendChild(btn);
+                elStageRow.appendChild(box);
+            }
+
             function renderAnimStepInner(silent) {
                 clearAnimTimers();
                 clearSvgLines();
                 arcIds = [];
 
+                // Oefenmodus: een stap gaat pas open als de leerling dat deel zelf goed heeft gedaan
+                const curQ = questions[currentIndex];
+                const practiceQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved) ? curQ : null;
+                const maxOpen = (practiceQ && APP.maxUnlocked) ? APP.maxUnlocked(activeAnimProblem, practiceQ) : 3;
+                const isOpen = i => i <= maxOpen || Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(i));
+
                 for (let i = 0; i < 4; i++) {
                     const tab = document.getElementById(`step-tab-${i}`);
                     tab.classList.remove("active", "done");
                     if (i === animStep) tab.classList.add("active");
-                    else if (i < animStep) tab.classList.add("done");
+                    else if (i < animStep && isOpen(i)) tab.classList.add("done");
+                    const num = tab.querySelector(".step-tab-num");
+                    if (!num.dataset.base) num.dataset.base = num.textContent;
+                    num.textContent = (isOpen(i) ? "" : "🔒 ") + num.dataset.base;
+                    tab.style.opacity = isOpen(i) ? "" : "0.55";
+                    tab.title = isOpen(i) ? "" : "Op slot: probeer dit eerst zelf";
                 }
 
                 document.getElementById("btn-prev").disabled = animStep === 0;
@@ -172,17 +217,22 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 document.getElementById("anim-current-label").innerHTML =
                     `Opgave: <strong class="math-font">${activeAnimProblem.label}</strong>`;
 
-                // In de oefenmodus blijft het afgeronde antwoord verborgen tot de leerling het zelf heeft opgeschreven
-                const curQ = questions[currentIndex];
-                const hideAnswer = activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved;
+                if (!isOpen(animStep)) { renderLockedStep(practiceQ); return; }
+
+                // In de oefenmodus blijven het afgeronde antwoord en nog niet ingevulde parameters verborgen
+                const hideAnswer = Boolean(practiceQ);
+                const hideParams = Boolean(practiceQ) && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
                 const exp0 = activeAnimProblem.explanations[animStep];
-                const exp = (hideAnswer && exp0.hiddenBody) ? Object.assign({}, exp0, { body: exp0.hiddenBody }) : exp0;
+                let exp = (hideAnswer && exp0.hiddenBody) ? Object.assign({}, exp0, { body: exp0.hiddenBody }) : exp0;
+                if (hideParams && exp0.noParamsBody) exp = Object.assign({}, exp, { body: exp0.noParamsBody });
                 document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
                 document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
                 document.getElementById("explain-body").innerHTML = formatMathText(exp.body);
                 document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
 
-                const bannerLines = (hideAnswer && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep]) || activeAnimProblem.banners[animStep] || [];
+                const bannerLines = (hideParams && activeAnimProblem.bannersNoParams && activeAnimProblem.bannersNoParams[animStep])
+                    || (hideAnswer && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep])
+                    || activeAnimProblem.banners[animStep] || [];
                 currentBannerLines = bannerLines;
                 if (bannerLines.length > 0) {
                     elDecompLines.innerHTML = bannerLines.map(l => `<div>${formatMathText(l)}</div>`).join("");
@@ -196,7 +246,7 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 elStageRow.style.gap = "";
 
                 const ctx = {
-                    silent, Sound, speed: speedMult, hideAnswer,
+                    silent, Sound, speed: speedMult, hideAnswer, hideParams,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -331,11 +381,14 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                     Sound.ping(2);
                     setFeedback("step", res.status === "typo" ? `Goed! ${res.msg} Schrijf nu de kansnotatie op.` : "Goed! Schrijf nu de kansnotatie op.");
                     renderCurrentQuestion();
+                    renderAnimStep(true);
                     formulaInput.focus();
                 }
                 xdefBtn.addEventListener("click", checkXdef);
                 xdefInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkXdef(); } });
                 xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });""")
+ui = rep(ui, 'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})`;',
+         'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})${q.usedHelp ? " · met hulp" : ""}`;')
 ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)", 2)
 ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };

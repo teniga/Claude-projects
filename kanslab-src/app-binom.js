@@ -207,6 +207,8 @@
                     }
                 };
                 if (story && story.xspec) P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: story.success }, story.xspec));
+                P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
+                P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
                 P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
@@ -319,8 +321,8 @@
                 const a = anim ? "anim-enter" : "none";
                 return [
                     ctx.chipBox([{ html: `<span class="math-var">X</span> = ${P.story ? P.story.xdesc : "aantal successen"}`, type: "var1" }], { animCls: a }),
-                    ctx.chipBox([{ html: `n = ${P.n}`, type: "num" }], { animCls: a }),
-                    ctx.chipBox([{ html: `p = ${pText(P.pObj)}`, type: "num" }], { animCls: a })
+                    ctx.chipBox([{ html: `n = ${ctx.hideParams ? "?" : P.n}`, type: "num" }], { animCls: a }),
+                    ctx.chipBox([{ html: `p = ${ctx.hideParams ? "?" : pText(P.pObj)}`, type: "num" }], { animCls: a })
                 ];
             }
             function colorBars(chart, lo, hi, P, animate, ctx, startMs) {
@@ -425,6 +427,10 @@
                 renderPrev: renderBinomPrev,
                 autoplayExtra: (P, k) => k === 1 ? 1200 : k === 2 ? 900 + (P.nw.hi - P.nw.lo + 1) * 55 : k === 3 ? 4300 : 300,
                 checkStep: (raw, P, q) => checkNotationStep(raw, P, q),
+                maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : (!P.xCheck || q.xdef) ? 1 : 0,
+                lockHint: (P, q, k) => k === 1 ? "Vul eerst zelf in wat X telt: X is aantal …"
+                    : k === 2 ? "Schrijf eerst zelf de kansnotatie op, zonder antwoord."
+                    : (q.steps.length ? "Vul eerst zelf n en p in." : "Schrijf eerst de kansnotatie op en vul daarna n en p in."),
                 emptyMsg: "Schrijf eerst de kansnotatie op zonder antwoord, bijvoorbeeld P(X < 4) = P(X ≤ 3) =",
                 solvedSuffix: "Dit is de juiste kans, afgerond op 3 decimalen."
             };

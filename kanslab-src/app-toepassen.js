@@ -332,6 +332,9 @@
                 renderPrev: renderApplPrev,
                 autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 4400 : 300,
                 checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0, q),
+                maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : 1,
+                lockHint: (P, q, k) => k === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
+                    : (q.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansvergelijking op en vul daarna μ en σ in."),
                 emptyMsg: "Voer eerst een stap in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05.",
                 solvedSuffix: "Dit is het juiste antwoord, afgerond zoals gevraagd."
             };
