@@ -2468,14 +2468,16 @@
                         : randChoice(["eq", "le", "lt", "ge", "gt", "range"]);
                     if (typ === "range") {
                         const a = pickK(n, p, 1, n - 3);
-                        const b = Math.min(n - 1, a + randInt(2, Math.max(2, Math.round(Math.sqrt(n * p * (1 - p)) * 2))));
+                        const b = Math.min(n - 1, a + randInt(4, Math.max(5, Math.round(Math.sqrt(n * p * (1 - p)) * 2.5))));
                         ev = { type: "range", a, b, aIncl: Math.random() < 0.5, bIncl: Math.random() < 0.5 };
-                        if (b - a < 2) continue;
+                        // Na het omzetten moeten er minstens 3 staven overblijven (dus niet P(4 ≤ X ≤ 4))
+                        const lo = ev.aIncl ? a : a + 1, hi = ev.bIncl ? b : b - 1;
+                        if (hi - lo < 2) continue;
                     } else {
                         ev = { type: typ, a: pickK(n, p, 2, n - 2) };
                     }
                     const P = buildBinomProblem(cat, n, pObj, ev, story);
-                    if (P.target > 0.02 && P.target < 0.98 && P.nw.lo <= P.nw.hi) return P;
+                    if (P.target > 0.02 && P.target < 0.98 && P.nw.lo <= P.nw.hi && (typ !== "range" || P.nw.hi - P.nw.lo >= 2)) return P;
                 }
                 return buildBinomProblem(cat, 10, { value: 0.3 }, { type: "le", a: 3 }, null);
             }
