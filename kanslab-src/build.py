@@ -592,3 +592,148 @@ if __name__ == "__main__":
         with open(os.path.join(ROOT, c["file"]), "w", encoding="utf-8") as f:
             f.write(out)
         print("gebouwd:", c["file"], len(out), "tekens")
+
+
+# ---------------------------------------------------------------------------
+# Diagnostische toets (toetsH9.html)
+# ---------------------------------------------------------------------------
+TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
+    <div class="max-w-5xl w-full space-y-3">
+        <header class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 no-print">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0" aria-hidden="true">✓?</div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">ToetsLab</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Eerst alles maken, dan feedback, verbeteren en een scoreoverzicht</p>
+                </div>
+            </div>
+            <span id="timer" class="hidden text-lg font-extrabold text-slate-800 tabular-nums"></span>
+        </header>
+
+        <!-- INSTELLINGEN -->
+        <section id="setup-screen" class="lab-card p-6 sm:p-8 max-w-3xl mx-auto w-full">
+            <div class="mb-5">
+                <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 mb-2 tracking-wide uppercase">Getal &amp; Ruimte · 5 vwo</div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Diagnostische toets</h1>
+                <p class="text-slate-600 mt-1 text-sm sm:text-base">Maak eerst de hele toets, zonder feedback. Daarna zie je per onderdeel wat goed en fout is, zonder het antwoord. Je mag de foute onderdelen verbeteren en opnieuw inleveren. Een verbeterd onderdeel telt voor ¾ punt. Aan het eind krijg je een scoreoverzicht dat je kunt afdrukken of als pdf kunt opslaan. Gebruik je NumWorks.</p>
+            </div>
+            <div class="space-y-5">
+                <div>
+                    <label for="name-input" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Naam</label>
+                    <input id="name-input" type="text" autocomplete="off" class="w-full sm:w-96 px-4 py-2 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" placeholder="Voor- en achternaam">
+                </div>
+                <div>
+                    <label for="section-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Hoofdstuk / onderdeel</label>
+                    <select id="section-select" class="w-full sm:w-[30rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
+                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.2 t/m 9.4)</option>
+                        <option value="9.2">9.2 De binomiale verdeling</option>
+                        <option value="9.3">9.3 De normale verdeling</option>
+                        <option value="9.4">9.4 De normale verdeling toepassen</option>
+                    </select>
+                </div>
+                <div>
+                    <div class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Soort toets</div>
+                    <div class="flex flex-col gap-2 text-slate-800">
+                        <label class="flex flex-wrap items-center gap-2"><input type="radio" name="mode" id="mode-aantal" checked> Vast aantal vragen:
+                            <input id="count-input" type="number" min="3" max="30" value="8" class="w-20 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg"> vragen</label>
+                        <label class="flex flex-wrap items-center gap-2"><input type="radio" name="mode" id="mode-tijd"> Op tijd: zoveel vragen als je kunt in
+                            <input id="minutes-input" type="number" min="5" max="120" value="20" class="w-20 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg"> minuten</label>
+                    </div>
+                </div>
+                <div>
+                    <div class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Vragen</div>
+                    <div class="flex flex-col gap-2 text-slate-800">
+                        <label class="flex items-center gap-2"><input type="radio" name="seed" id="seed-random" checked> Andere getallen voor iedere leerling</label>
+                        <label class="flex flex-wrap items-center gap-2"><input type="radio" name="seed" id="seed-code"> Zelfde toets voor iedereen met toetscode:
+                            <input id="code-input" type="text" autocomplete="off" placeholder="bijv. H9-A3" class="w-36 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg uppercase"></label>
+                    </div>
+                </div>
+                <div id="setup-error" class="hidden px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm font-semibold"></div>
+                <button id="start-btn" type="button" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors text-base">Start toets</button>
+            </div>
+        </section>
+
+        <!-- RONDE 1: MAKEN -->
+        <section id="exam-screen" class="hidden space-y-2.5">
+            <div class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="exam-name" class="text-sm font-extrabold text-slate-900"></span>
+                    <span id="exam-phase" class="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md"></span>
+                    <div id="exam-pills" class="flex flex-wrap gap-1"></div>
+                </div>
+                <button id="submit-1" type="button" class="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold rounded-lg shadow-sm transition-colors">Toets inleveren</button>
+            </div>
+            <div id="exam-card" class="lab-card overflow-hidden"></div>
+            <div class="flex items-center justify-between">
+                <button id="prev-q" type="button" class="px-4 py-1.5 text-sm bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-800 font-semibold rounded-lg border border-slate-300 shadow-sm">← Vorige vraag</button>
+                <button id="next-q" type="button" class="px-4 py-1.5 text-sm bg-slate-900 hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-white font-semibold rounded-lg shadow-sm">Volgende vraag →</button>
+            </div>
+        </section>
+
+        <!-- FEEDBACK RONDE 1 + VERBETEREN -->
+        <section id="review-screen" class="hidden space-y-3">
+            <div class="lab-card p-4 sm:p-5 space-y-3">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Feedback ronde 1 · verbeteren</div>
+                <div id="review-intro" class="text-sm sm:text-base text-slate-700"></div>
+                <div id="review-skills" class="p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+            </div>
+            <div id="review-list" class="space-y-3"></div>
+            <div class="lab-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky bottom-2">
+                <span id="review-status" class="text-sm font-semibold text-slate-700"></span>
+                <button id="submit-2" type="button" class="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold rounded-lg shadow-sm">Verbeteringen inleveren</button>
+            </div>
+        </section>
+
+        <!-- SCOREOVERZICHT -->
+        <section id="result-screen" class="hidden space-y-3">
+            <div class="lab-card p-4 sm:p-5 space-y-4">
+                <div id="result-head"></div>
+                <div id="result-skills" class="p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
+                <div id="result-advice"></div>
+                <div class="flex flex-wrap gap-2 no-print">
+                    <button id="print-btn" type="button" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm">🖨 Afdrukken / opslaan als pdf</button>
+                    <button id="restart-btn" type="button" class="px-4 py-2 text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl">Nieuwe toets</button>
+                </div>
+            </div>
+            <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Uitwerking per vraag</div>
+            <div id="result-list" class="space-y-3"></div>
+        </section>
+    </div>
+'''
+
+PRINT_CSS = '''
+        /* Afdrukken / pdf */
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; padding: 0 !important; }
+            .lab-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+            .print-avoid-break { break-inside: avoid; page-break-inside: avoid; }
+            #result-screen { display: block !important; }
+        }
+'''
+
+
+def build_toets():
+    head = SRC[:SRC.index("<body")]
+    head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
+               "<title>ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen</title>")
+    head = rep(head, "    </style>", PRINT_CSS + "    </style>")
+    mods = ""
+    for name, js, gen in [("MOD92", "app-binom.js", "generateBinom"), ("MOD93", "app-normaal.js", "generateNorm"), ("MOD94", "app-toepassen.js", "generateAppl")]:
+        mods += f"            const {name} = (function () {{\n{read(js)}\n                return {{ generate: {gen} }};\n            }})();\n\n"
+    script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
+              + part_fmt + read("stats.js") + "\n" + mods + read("toets.js")
+              + "        })();\n    </script>\n</body>\n</html>\n")
+    out = head + TOETS_BODY + script
+    with open(os.path.join(ROOT, "toetsH9.html"), "w", encoding="utf-8") as f:
+        f.write(out)
+    print("gebouwd: toetsH9.html", len(out), "tekens")
+
+
+if __name__ == "__main__":
+    import sys as _sys
+    if not _sys.argv[1:] or "toetsH9.html" in _sys.argv[1:]:
+        build_toets()
