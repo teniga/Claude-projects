@@ -3023,9 +3023,11 @@
                 if (!isOpen(animStep)) { renderLockedStep(practiceQ); return; }
 
                 // In de oefenmodus blijven het afgeronde antwoord en nog niet ingevulde parameters verborgen
-                const hideAnswer = Boolean(practiceQ);
-                const hideCalc = Boolean(practiceQ) && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
-                const hideParams = Boolean(practiceQ) && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
+                // Met de hulpknop geopend: die stap volledig tonen (geforceerde uitleg)
+                const helped = Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(animStep));
+                const hideAnswer = Boolean(practiceQ) && !helped;
+                const hideCalc = hideAnswer && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
+                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
                 const exp0 = activeAnimProblem.explanations[animStep];
                 let exp = exp0;
                 if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
