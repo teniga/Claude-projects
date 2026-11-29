@@ -121,13 +121,15 @@ part_sound = between(script, HEAD_END, "            /* =========================
 part_fmt = between(script, "            function formatMathText(str) {", "            function polyTrim(c) {")
 part_engine = between(script, "            /* =================================================================\n               6. ANIMATIEPODIUM ENGINE", "            function polyChip(c, type, extra) {")
 part_zoom = between(script, "            /* ---------- Vergrootglas", "            function renderAnimStepInner(silent) {")
+part_zoom = rep(part_zoom, "const lines = p.banners[animStep] || [];", "const lines = currentBannerLines || [];")
 part_play = between(script, "            function loadProblemIntoAnimation(problem, targetStep, silent) {", "            /* =================================================================\n               7. PARSER")
 part_ui = script[script.index("            /* =================================================================\n               8. OEFENSTATUS"):]
 
 part_engine = rep(part_engine, "6. ANIMATIEPODIUM ENGINE (4 STAPPEN: KETTINGREGEL & PRODUCTREGEL)", "7. ANIMATIEPODIUM ENGINE (4 STAPPEN)")
 part_play = rep(part_play, "const extra = animStep === 2 ? 1300 : animStep === 3 ? 5000 : 300;", "const extra = APP.autoplayExtra(activeAnimProblem, animStep);")
 
-RENDER_INNER = r'''            function renderAnimStepInner(silent) {
+RENDER_INNER = r'''            let currentBannerLines = [];
+            function renderAnimStepInner(silent) {
                 clearAnimTimers();
                 clearSvgLines();
                 arcIds = [];
@@ -144,13 +146,18 @@ RENDER_INNER = r'''            function renderAnimStepInner(silent) {
                 document.getElementById("anim-current-label").innerHTML =
                     `Opgave: <strong class="math-font">${activeAnimProblem.label}</strong>`;
 
-                const exp = activeAnimProblem.explanations[animStep];
+                // In de oefenmodus blijft het afgeronde antwoord verborgen tot de leerling het zelf heeft opgeschreven
+                const curQ = questions[currentIndex];
+                const hideAnswer = activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved;
+                const exp0 = activeAnimProblem.explanations[animStep];
+                const exp = (hideAnswer && exp0.hiddenBody) ? Object.assign({}, exp0, { body: exp0.hiddenBody }) : exp0;
                 document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
                 document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
                 document.getElementById("explain-body").innerHTML = formatMathText(exp.body);
                 document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
 
-                const bannerLines = activeAnimProblem.banners[animStep] || [];
+                const bannerLines = (hideAnswer && activeAnimProblem.bannersHidden && activeAnimProblem.bannersHidden[animStep]) || activeAnimProblem.banners[animStep] || [];
+                currentBannerLines = bannerLines;
                 if (bannerLines.length > 0) {
                     elDecompLines.innerHTML = bannerLines.map(l => `<div>${formatMathText(l)}</div>`).join("");
                     elDecompBanner.classList.remove("hidden");
@@ -163,7 +170,7 @@ RENDER_INNER = r'''            function renderAnimStepInner(silent) {
                 elStageRow.style.gap = "";
 
                 const ctx = {
-                    silent, Sound, speed: speedMult,
+                    silent, Sound, speed: speedMult, hideAnswer,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -224,11 +231,12 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         loadProblemIntoAnimation(q.problem, 3, false);
                         renderCurrentQuestion();
                     } else {
-                        q.steps.push({ latex: raw, isSolution: false, note: "Goede tussenstap!" });
+                        q.steps.push({ latex: raw, isSolution: false, note: res.note || "Goede tussenstap!", calc: Boolean(res.calc) });
+                        if (res.calc) q.calcShown = true;
                         q.currentInput = "";
                         Sound.ping(2);
                         setFeedback("step", res.msg);
-                        const nextAnimStep = Math.min(2, q.steps.length);
+                        const nextAnimStep = q.calcShown ? 3 : Math.min(2, q.steps.length);
                         loadProblemIntoAnimation(q.problem, nextAnimStep, false);
                         renderCurrentQuestion();
                     }
@@ -237,6 +245,13 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
 '''
 
 ui = part_ui
+ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)", 2)
+ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
+                                q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
+                                loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), true);""", """                                q.solved = q.steps.some(s => s.isSolution);
+                                q.calcShown = q.steps.some(s => s.calc);
+                                q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
+                                loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);""")
 cats_block = between(ui, "                    const cats = [", "                    cats.forEach(cat => {")
 ui = rep(ui, cats_block, "                    const cats = APP.categories;\n\n")
 ui = rep(ui, "btn.innerHTML = `<span>${ex.fHtml}</span>`;", "btn.innerHTML = `<span>${ex.btnHtml}</span>`;")
@@ -296,7 +311,7 @@ APPS = [
         "brand": "BinomiaalLab", "badge": "9.2 De binomiale verdeling",
         "subtitle": "Stap voor stap: binomiaal herkennen, kansnotatie en de NumWorks",
         "h1": "9.2 De binomiale verdeling",
-        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op met de kansnotatie, bijvoorbeeld P(X ≥ 4) = 1 − P(X ≤ 3), en rond je antwoord af op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf eerst de kansnotatie op zonder antwoord, bijvoorbeeld P(X < 4) = P(X ≤ 3) =. Reken het daarna uit met de NumWorks en schrijf dan het antwoord op, afgerond op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
         "options": [
             ("P(X = k)", "Niveau 1: P(X = k) – precies k successen (bijv. P(X = 3))"),
             ("P(X ≤ k)", "Niveau 2: P(X ≤ k) – hoogstens k successen (bijv. P(X ≤ 3))"),
@@ -323,7 +338,7 @@ APPS = [
         "brand": "NormaalLab", "badge": "9.3 De normale verdeling",
         "subtitle": "Stap voor stap: schetsen, kansnotatie en de NumWorks",
         "h1": "9.3 De normale verdeling",
-        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op met de kansnotatie, bijvoorbeeld P(X < 45) = normcdf(45, 50, 4), en rond je antwoord af op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf eerst de kansnotatie op zonder antwoord, bijvoorbeeld P(X < 45) =. Reken het daarna uit met de NumWorks en schrijf dan het antwoord op, afgerond op 3 decimalen. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
         "options": [
             ("Links van een grens", "Niveau 1: Links van een grens – P(X < g)"),
             ("Rechts van een grens", "Niveau 2: Rechts van een grens – P(X > g)"),
@@ -350,7 +365,7 @@ APPS = [
         "brand": "NormaalLab+", "badge": "9.4 De normale verdeling toepassen",
         "subtitle": "Stap voor stap: onbekende grens, μ of σ met de NumWorks",
         "h1": "9.4 De normale verdeling toepassen",
-        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05, los die op met de NumWorks en rond af zoals gevraagd. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf eerst de kansvergelijking op, bijvoorbeeld P(X < g) = 0,05. Los die daarna op met de NumWorks en schrijf dan het antwoord op, afgerond zoals gevraagd. Rechts staat het animatiescherm klaar, inclusief de stappen op de NumWorks.",
         "options": [
             ("Grens links", "Niveau 1: Onbekende grens links – P(X < g) = p"),
             ("Grens rechts", "Niveau 2: Onbekende grens rechts – P(X > g) = p"),

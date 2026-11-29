@@ -680,7 +680,7 @@
             }
 
             // 9.4: vergelijkingen met een onbekende (g, μ of σ)
-            function checkEqStep(raw, P, isFirst) {
+            function checkEqStep(raw, P, isFirst, q) {
                 let parts;
                 try { parts = parseChain(raw); } catch (e) { return { status: "error", msg: e.message }; }
                 if (parts.length < 2) return { status: "warning", msg: `Schrijf je stap als vergelijking, bijvoorbeeld ${P.exampleEqHtml}.` };
@@ -721,11 +721,17 @@
                     if (still && !isFinalShape) return { status: "warning", msg: `Deze vergelijking klopt altijd en helpt niet om ${U} te vinden. Gebruik de gegeven kans.` };
                 } catch (e) {}
 
+                if (isFinalShape && q && !q.calcShown) {
+                    return { status: "warning", msg: `Schrijf eerst de kansvergelijking op, bijvoorbeeld ${P.exampleEqHtml}. Los die daarna op met de NumWorks.` };
+                }
                 if (isFinalShape) {
                     const lit = literalInfo(parts[1].ast);
                     if (lit.decimals <= D && Math.abs(lit.value - roundTo(trueU, D)) < 1e-9) return { status: "solved" };
                     if (lit.decimals < D) return { status: "warning", msg: `Rond af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
                     return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} ${D === 1 ? "decimaal" : "decimalen"}.` };
+                }
+                if (q && !q.calcShown && parts[0].ast.op === "prob") {
+                    return { status: "step", calc: true, note: "Klaar voor de NumWorks", msg: `Goed opgeschreven! Bekijk in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).` };
                 }
                 return { status: "step", msg: `Goede tussenstap! Los de vergelijking op met de NumWorks en schrijf ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).` };
             }
@@ -741,4 +747,266 @@
                 Object.assign(r.style, { display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: "8px" });
                 boxes.forEach(b => r.appendChild(b));
                 return r;
+            }
+
+            /* ---------- Realistische NumWorks-schermen (Kansrekenen-app) ---------- */
+            const NW_FONT = "ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace";
+            function nwDevice(dist, subText, bodyEl, appName) {
+                const dev = document.createElement("div");
+                dev.className = "anim-enter";
+                Object.assign(dev.style, {
+                    width: "272px", flexShrink: "0", background: "#ffffff", borderRadius: "22px", padding: "10px 12px 14px",
+                    boxShadow: "0 6px 18px rgba(15,23,42,0.16)", border: "1px solid #e2e8f0", fontFamily: NW_FONT
+                });
+                const brand = document.createElement("div");
+                Object.assign(brand.style, { textAlign: "center", fontFamily: "-apple-system, Segoe UI, sans-serif", fontWeight: "700", fontSize: "11px", letterSpacing: "0.12em", color: "#1f2937", marginBottom: "7px" });
+                brand.textContent = "NUMWORKS";
+                const scr = document.createElement("div");
+                Object.assign(scr.style, { border: "3px solid #2b2b2b", borderRadius: "6px", overflow: "hidden", background: "#f7f9fd", position: "relative" });
+                const status = document.createElement("div");
+                Object.assign(status.style, { background: "#FFB531", color: "#fff", fontSize: "9.5px", display: "flex", justifyContent: "space-between", alignItems: "center", padding: "1px 5px" });
+                status.innerHTML = `<span>rad</span><span style="letter-spacing:0.04em">${appName || "KANSREKENEN"}</span><span style="display:inline-block;width:13px;height:7px;border:1.5px solid #fff;border-radius:1px;background:#fff;"></span>`;
+                const title = document.createElement("div");
+                Object.assign(title.style, { background: "#666a70", color: "#fff", fontSize: "10.5px", textAlign: "center", padding: "2px 0" });
+                title.textContent = dist;
+                scr.appendChild(status);
+                if (dist) scr.appendChild(title);
+                if (subText !== null && subText !== undefined) {
+                    const sub = document.createElement("div");
+                    Object.assign(sub.style, { background: "#b3b3b3", color: "#fff", fontSize: "10px", textAlign: "center", padding: "2px 0" });
+                    sub.textContent = subText;
+                    scr.appendChild(sub);
+                }
+                scr.appendChild(bodyEl);
+                dev.append(brand, scr);
+                return dev;
+            }
+
+            // Parameterscherm: rows = [{ sym, desc, val }], sel = geselecteerde regel (rows.length = knop Volgende)
+            function nwParamScreen(dist, rows, note) {
+                const body = document.createElement("div");
+                Object.assign(body.style, { padding: "6px 7px 10px", minHeight: "150px" });
+                body.innerHTML = `<div style="text-align:center; color:#9aa0a6; font-size:10px; margin:2px 0 6px;">Bepaal de parameters</div>`;
+                const box = document.createElement("div");
+                Object.assign(box.style, { border: "1px solid #d6d9e0", background: "#fff" });
+                const rowEls = rows.map((r, i) => {
+                    const el = document.createElement("div");
+                    Object.assign(el.style, { display: "flex", alignItems: "center", gap: "6px", padding: "6px 6px", borderTop: i ? "1px solid #e3e5ea" : "none", transition: "background 0.2s" });
+                    el.innerHTML = `<span style="font-size:15px; color:#222; width:12px;">${r.sym}</span><span style="flex:1; color:#a3a8b0; font-size:9px;">${r.desc}</span><span class="nw-val" style="font-size:12px; color:#222;"></span>`;
+                    box.appendChild(el);
+                    return el;
+                });
+                const btn = document.createElement("div");
+                Object.assign(btn.style, { marginTop: "8px", border: "1px solid #d6d9e0", background: "#fff", textAlign: "center", fontSize: "12px", padding: "5px 0", color: "#222", transition: "background 0.2s" });
+                btn.textContent = "Volgende";
+                body.append(box, btn);
+                if (note) {
+                    const nt = document.createElement("div");
+                    Object.assign(nt.style, { textAlign: "center", color: "#9aa0a6", fontSize: "9px", marginTop: "8px", lineHeight: "1.3" });
+                    nt.textContent = note;
+                    body.appendChild(nt);
+                }
+                const el = nwDevice(dist, null, body);
+                return {
+                    el,
+                    select(i) {
+                        rowEls.forEach((r, k) => { r.style.background = k === i ? "#d5d8e6" : "#fff"; });
+                        btn.style.background = i === rows.length ? "#d5d8e6" : "#fff";
+                    },
+                    fill(i) { rowEls[i].querySelector(".nw-val").textContent = rows[i].val; }
+                };
+            }
+
+            function nwIcon(kind, w, h) {
+                w = w || 24; h = h || 15;
+                const N = 28, pts = [];
+                for (let i = 0; i <= N; i++) { const x = i / N; pts.push([x * w, h - 1 - (h - 3) * Math.exp(-Math.pow((x - 0.5) / 0.17, 2) / 2)]); }
+                const line = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+                const fillRange = (a, b) => {
+                    const sel = pts.filter(p => p[0] >= a * w - 0.01 && p[0] <= b * w + 0.01);
+                    if (!sel.length) return "";
+                    return `M ${sel[0][0].toFixed(1)} ${h - 1} ` + sel.map(p => `L ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ") + ` L ${sel[sel.length - 1][0].toFixed(1)} ${h - 1} Z`;
+                };
+                const fill = kind === "le" ? fillRange(0, 0.42) : kind === "ge" ? fillRange(0.58, 1) : kind === "range" ? fillRange(0.36, 0.64) : "";
+                const eqLine = kind === "eq" ? `<line x1="${w * 0.55}" y1="${h - 1}" x2="${w * 0.55}" y2="${(h - 1 - (h - 3) * Math.exp(-Math.pow(0.05 / 0.17, 2) / 2)).toFixed(1)}" stroke="#FFB531" stroke-width="2"/>` : "";
+                return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block"><path d="${fill}" fill="#FFB531"/><path d="${line}" fill="none" stroke="#FFB531" stroke-width="1.3"/>${eqLine}<line x1="0" y1="${h - 1}" x2="${w}" y2="${h - 1}" stroke="#FFB531" stroke-width="1"/></svg>`;
+            }
+
+            // Rekenscherm met keuzemenu (4 symbolen), invoervakken en grafiek
+            function nwCalcScreen(dist, sub, kind, chartSvg, kinds) {
+                const body = document.createElement("div");
+                Object.assign(body.style, { position: "relative", minHeight: "170px" });
+                const row = document.createElement("div");
+                Object.assign(row.style, { display: "flex", alignItems: "center", gap: "4px", padding: "5px 5px 4px", fontSize: kind === "range" ? "10.5px" : "12.5px", color: "#222", background: "#fff", borderBottom: "1px solid #e3e5ea" });
+                const dd = document.createElement("div");
+                Object.assign(dd.style, { display: "flex", alignItems: "center", gap: "2px", padding: "2px 3px", border: "1px solid #b9bdd0", background: "#d5d8e6", borderRadius: "2px" });
+                dd.innerHTML = nwIcon(kind) + `<span style="font-size:8px; color:#555;">▾</span>`;
+                const boxS = `display:inline-block; min-width:${kind === "range" ? 20 : 30}px; padding:0 ${kind === "range" ? 2 : 4}px; border:1px solid #c4c7cf; background:#fff; text-align:left;`;
+                const txt = document.createElement("div");
+                Object.assign(txt.style, { display: "flex", alignItems: "center", gap: "2px", whiteSpace: "nowrap" });
+                if (kind === "range") txt.innerHTML = `P(<span class="nw-a" style="${boxS}"> </span>≤X≤<span class="nw-b" style="${boxS}"> </span>)=<span class="nw-r" style="${boxS} min-width:44px;"> </span>`;
+                else txt.innerHTML = `P(X${kind === "le" ? "≤" : kind === "ge" ? "≥" : "="}<span class="nw-a" style="${boxS}"> </span>)=<span class="nw-r" style="${boxS} min-width:56px;"> </span>`;
+                row.append(dd, txt);
+                const menu = document.createElement("div");
+                Object.assign(menu.style, { position: "absolute", left: "5px", top: "29px", background: "#fff", border: "1px solid #c4c7cf", zIndex: "3", display: "none" });
+                (kinds || ["le", "range", "ge", "eq"]).forEach(k => {
+                    const it = document.createElement("div");
+                    Object.assign(it.style, { padding: "3px 5px", background: k === kind ? "#d5d8e6" : "#fff", borderTop: "1px solid #eef0f3" });
+                    it.innerHTML = nwIcon(k);
+                    menu.appendChild(it);
+                });
+                const chartWrap = document.createElement("div");
+                Object.assign(chartWrap.style, { padding: "4px 4px 2px" });
+                chartWrap.appendChild(chartSvg);
+                body.append(row, menu, chartWrap);
+                const el = nwDevice(dist, sub, body);
+                const setBox = (cls, v, hl) => {
+                    const b = body.querySelector(cls);
+                    if (!b) return;
+                    b.textContent = v;
+                    if (hl) { b.style.borderColor = "#FFB531"; b.style.boxShadow = "0 0 0 1.5px #FFB531"; }
+                };
+                return {
+                    el,
+                    setOpen(open) { menu.style.display = open ? "block" : "none"; },
+                    fillInputs(a, b) { setBox(".nw-a", a, true); if (b !== undefined) setBox(".nw-b", b, true); },
+                    setResult(v) { setBox(".nw-r", v, true); }
+                };
+            }
+
+            // Staafdiagram in NumWorks-stijl
+            function nwBinomChart(n, p) {
+                const W = 236, H = 104, padL = 6, padR = 6, padT = 6, padB = 18;
+                const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block" });
+                const vals = []; for (let k = 0; k <= n; k++) vals.push(binomPmf(k, n, p));
+                const maxV = Math.max(...vals);
+                const slot = (W - padL - padR) / (n + 1);
+                const bw = Math.max(1.6, Math.min(4, slot * 0.4));
+                const bars = vals.map((v, k) => {
+                    const h = (H - padT - padB) * v / maxV;
+                    const x = padL + k * slot + slot / 2 - bw / 2;
+                    const r = svgEl("rect", { x, y: H - padB - h, width: bw, height: Math.max(0.6, h), fill: "#cfcfd4" }, svg);
+                    r.style.transition = "fill 0.25s ease";
+                    return r;
+                });
+                svgEl("rect", { x: 0, y: H - padB, width: W, height: padB, fill: "#ffffff" }, svg);
+                svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#222", "stroke-width": 1 }, svg);
+                const step = n <= 10 ? 2 : n <= 25 ? 4 : n <= 50 ? 10 : 20;
+                for (let k = 0; k <= n; k += step) {
+                    const x = padL + k * slot + slot / 2;
+                    svgEl("line", { x1: x, y1: H - padB, x2: x, y2: H - padB + 3, stroke: "#222", "stroke-width": 1 }, svg);
+                    const t = svgEl("text", { x, y: H - 4, "text-anchor": "middle", "font-size": 9, fill: "#222", "font-family": NW_FONT }, svg);
+                    t.textContent = k;
+                }
+                return {
+                    svg,
+                    highlight(lo, hi) { bars.forEach((b, k) => b.setAttribute("fill", k >= lo && k <= hi ? "#FFB531" : "#cfcfd4")); }
+                };
+            }
+
+            // Normaalkromme in NumWorks-stijl (oranje), schaal μ ± 4,5σ
+            function nwNormChart(mu, sigma) {
+                const W = 236, H = 104, padL = 4, padR = 4, padT = 6, padB = 18;
+                const xmin = mu - 4.5 * sigma, xmax = mu + 4.5 * sigma;
+                const X = v => padL + (Math.max(xmin, Math.min(xmax, v)) - xmin) / (xmax - xmin) * (W - padL - padR);
+                const ymax = normPdf(mu, mu, sigma);
+                const Y = v => H - padB - (H - padT - padB) * v / ymax;
+                const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "display:block" });
+                const fillLayer = svgEl("g", {}, svg);
+                let d = "";
+                for (let i = 0; i <= 140; i++) { const v = xmin + (xmax - xmin) * i / 140; d += (i ? " L " : "M ") + X(v).toFixed(1) + " " + Y(normPdf(v, mu, sigma)).toFixed(1); }
+                svgEl("path", { d, fill: "none", stroke: "#FFB531", "stroke-width": 1.8 }, svg);
+                svgEl("rect", { x: 0, y: H - padB, width: W, height: padB, fill: "#ffffff" }, svg);
+                svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#222", "stroke-width": 1 }, svg);
+                [-4, -2, 0, 2, 4].forEach(k => {
+                    const v = mu + k * sigma, x = X(v);
+                    svgEl("line", { x1: x, y1: H - padB, x2: x, y2: H - padB + 3, stroke: "#222", "stroke-width": 1 }, svg);
+                    const t = svgEl("text", { x, y: H - 4, "text-anchor": "middle", "font-size": 8.5, fill: "#222", "font-family": NW_FONT }, svg);
+                    t.textContent = String(+v.toFixed(4));
+                });
+                return {
+                    svg,
+                    fill(a, b) {
+                        fillLayer.innerHTML = "";
+                        const lo = Math.max(xmin, a), hi = Math.min(xmax, b);
+                        if (hi <= lo) return;
+                        let p = `M ${X(lo).toFixed(1)} ${H - padB} `;
+                        for (let i = 0; i <= 80; i++) { const v = lo + (hi - lo) * i / 80; p += `L ${X(v).toFixed(1)} ${Y(normPdf(v, mu, sigma)).toFixed(1)} `; }
+                        svgEl("path", { d: p + `L ${X(hi).toFixed(1)} ${H - padB} Z`, fill: "#FFB531" }, fillLayer);
+                    }
+                };
+            }
+
+            // Vergelijkingen-app: lijst met vergelijkingen en de knop "Vergelijking oplossen"
+            function nwEquationScreen() {
+                const body = document.createElement("div");
+                Object.assign(body.style, { minHeight: "170px", display: "flex", flexDirection: "column" });
+                const list = document.createElement("div");
+                Object.assign(list.style, { flex: "1" });
+                const row = document.createElement("div");
+                Object.assign(row.style, { background: "#d5d8e6", padding: "12px 8px", fontSize: "11.5px", color: "#222", borderBottom: "1px solid #c9ccd8", whiteSpace: "nowrap", overflow: "hidden" });
+                row.textContent = "Vergelijking toevoegen";
+                list.appendChild(row);
+                const foot = document.createElement("div");
+                Object.assign(foot.style, { borderTop: "1px solid #d6d9e0", padding: "6px 0", textAlign: "center", background: "#f7f9fd" });
+                const btn = document.createElement("span");
+                Object.assign(btn.style, { display: "inline-block", border: "1px solid #c4c7cf", background: "#fff", padding: "3px 10px", fontSize: "11px", color: "#555", transition: "background 0.2s" });
+                btn.textContent = "Vergelijking oplossen";
+                foot.appendChild(btn);
+                body.append(list, foot);
+                const el = nwDevice(null, null, body, "VERGELIJKING");
+                return {
+                    el,
+                    setEquation(t) { row.textContent = t; row.style.background = "#fff"; },
+                    pressSolve() { btn.style.background = "#d5d8e6"; btn.style.color = "#222"; },
+                    showSolution(name, val) {
+                        list.innerHTML = "";
+                        const r = document.createElement("div");
+                        Object.assign(r.style, { display: "flex", justifyContent: "space-between", padding: "10px 10px", fontSize: "12px", background: "#fff", borderBottom: "1px solid #e3e5ea" });
+                        r.innerHTML = `<span>${name}</span><span style="border:1px solid #FFB531; box-shadow:0 0 0 1.5px #FFB531; padding:0 4px;">${val}</span>`;
+                        list.appendChild(r);
+                        foot.style.display = "none";
+                    }
+                };
+            }
+
+            /* ---------- Notatie eerst, dan de NumWorks, dan het antwoord (9.2 en 9.3) ---------- */
+            function checkNotationStep(raw, P, q) {
+                let src = (raw || "").trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
+                if (!src) return { status: "warning", msg: `Begin met de kansnotatie, bijvoorbeeld ${P.notationHtml} =` };
+                let parts;
+                try { parts = parseChain(src); } catch (e) { return { status: "error", msg: e.message }; }
+                if (parts[0].ast.op !== "prob") {
+                    return { status: "warning", msg: `Begin elke stap met de kansnotatie, bijvoorbeeld ${P.notationHtml} = … Anders is je uitwerking niet volledig.` };
+                }
+                let vals;
+                try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
+                if (vals.some(v => !Number.isFinite(v))) return { status: "error", msg: "Deze uitdrukking kan niet worden uitgerekend. Controleer de getallen." };
+                const T = P.target, D = P.decimals;
+                if (Math.abs(vals[0] - T) > 1e-9) return { status: "error", msg: "Je kansnotatie past niet bij de vraag. " + (P.eventHint ? P.eventHint(vals[0]) : "") };
+                if (literalInfo(parts[parts.length - 1].ast) && !q.calcShown) {
+                    return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
+                }
+                for (let i = 1; i < parts.length; i++) {
+                    const tol = partTolerance(parts[i].ast, 1e-7);
+                    if (Math.abs(vals[i] - T) > tol) {
+                        const lit = literalInfo(parts[i].ast);
+                        let hint = P.valueHint ? P.valueHint(vals[i], tol) : "";
+                        if (!hint && lit) hint = `Klopt het getal? Lees de uitkomst nog eens af op de NumWorks.`;
+                        if (!hint) hint = "Deze uitdrukking heeft niet dezelfde waarde als de gevraagde kans. Controleer de notatie en de grens.";
+                        return { status: "error", msg: hint };
+                    }
+                }
+                const lastLit = literalInfo(parts[parts.length - 1].ast);
+                if (lastLit) {
+                    if (!q.calcShown) return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
+                    if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
+                    if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
+                    return { status: "step", msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
+                }
+                if (q.calcShown) return { status: "warning", msg: `Je hebt de notatie al opgeschreven. Schrijf nu het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
+                if (parts.some(pp => P.isNwReady(pp.ast))) {
+                    return { status: "step", calc: true, note: "Klaar voor de NumWorks", msg: `Goed opgeschreven! Bekijk in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
+                }
+                return { status: "step", msg: P.nwNeededMsg || "Goede stap! Schrijf nu de vorm op die je op de NumWorks invult." };
             }

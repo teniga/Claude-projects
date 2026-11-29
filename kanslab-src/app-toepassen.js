@@ -92,8 +92,8 @@
                 };
 
                 const solveTxt = kind === "grens"
-                    ? `Kansen-app → Normaal → μ = ${pt(mu)}, σ = ${pt(sigma)} → kies ${nwPick} en vul rechts de kans ${pt(p)} in: a = ${String(+bound.toPrecision(7))}.`
-                    : `Vergelijkingen-app: ${kind === "mu" ? `normcdf(${pt(bound)}, x, ${pt(sigma)})` : `normcdf(${pt(bound)}, ${pt(mu)}, x)`} = ${pt(leftP)} → Oplossen → x = ${String(+trueU.toPrecision(7))}.`;
+                    ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende → kies het symbool voor ${nwPick} en vul rechts de kans ${pt(p)} in. De NumWorks berekent de grens: ${String(+bound.toPrecision(7))}.`
+                    : `Vergelijking-app: Vergelijking toevoegen → ${kind === "mu" ? `normcdf(${pt(bound)}, x, ${pt(sigma)})` : `normcdf(${pt(bound)}, ${pt(mu)}, x)`} = ${pt(leftP)} → Vergelijking oplossen → x = ${String(+trueU.toPrecision(7))}.`;
                 const eqNumWorks = kind === "grens" ? `g = invnorm(${pt(leftP)}, ${pt(mu)}, ${pt(sigma)})`
                     : kind === "mu" ? `normcdf(${pt(bound)}, μ, ${pt(sigma)}) = ${pt(leftP)}` : `normcdf(${pt(bound)}, ${pt(mu)}, σ) = ${pt(leftP)}`;
                 const zAlt = kind === "grens" ? "" : `of met z: z = invnorm(${pt(leftP)}) ≈ ${nl(roundTo(zL, 3), 3)} en ${kind === "mu" ? `(${nl(bound)} − μ) / ${nl(sigma)}` : `(${nl(bound)} − ${nl(mu)}) / σ`} = z`;
@@ -123,6 +123,7 @@
                     {
                         title: "Stap 4: NumWorks & oplossen",
                         body: `${solveTxt} Afgerond: <strong>${U} ≈ ${ans}</strong>.`,
+                        hiddenBody: `${solveTxt} Rond zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf het antwoord op: ${U} ≈ …`,
                         rule: "Rond pas aan het eind af, op het gevraagde aantal decimalen."
                     }
                 ];
@@ -131,9 +132,10 @@
                     [`Bekend: ${givenHtml}${kind === "grens" ? "" : ", grens " + nl(bound)}`, `Gebied ${sideTxt} van de grens: ${pct(p)}`, `<strong>Onbekend: ${U}</strong>`],
                     [`<strong>${eqHtml}</strong>`].concat(side === "gt" ? [`kans links van de grens: ${nl(roundTo(leftP, 6))}`] : [])
                         .concat([`NumWorks: ${eqNumWorks}`]).concat(zAlt ? [`<span style="color:var(--text-soft)">${zAlt}</span>`] : []),
-                    [kind === "grens" ? `Kansen-app: ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `Vergelijkingen-app: x = ${String(+trueU.toPrecision(7))}`,
+                    [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Vergelijking): x = ${String(+trueU.toPrecision(7))}`,
                      `<strong style="color: var(--emerald-dark);">${U} ≈ ${ans}</strong>`]
                 ];
+                P.bannersHidden = [null, null, null, [P.banners[3][0], `Schrijf nu zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 return P;
             }
 
@@ -261,55 +263,56 @@
                     }, 900);
                     return;
                 }
-                // k === 3: NumWorks
+                // k === 3: NumWorks, daarna pas het antwoord
                 const reveal = ctx.progressive();
                 const leftP = P.side === "lt" ? P.p : roundTo(1 - P.p, 6);
-                const box = nwBox;
+                let tEnd;
                 if (P.kind === "grens") {
-                    col.appendChild(nwFrame("KANSEN", nwListHtml(NW_DISTS, 3)));
+                    const ps = nwParamScreen("Normale verdeling", [
+                        { sym: "μ", desc: "Gemiddelde", val: pt(P.mu) },
+                        { sym: "σ", desc: "Standaardafwijking", val: pt(P.sigma) }
+                    ], "Laat een veld leeg om de bijbehorende waarde te berekenen.");
+                    col.appendChild(ps.el);
+                    ps.select(0);
+                    ctx.schedule(() => ps.fill(0), 450);
+                    ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
+                    ctx.schedule(() => { ps.select(2); }, 1550);
+                    let cs = null, chart = null;
                     ctx.schedule(() => {
                         if (!ctx.silent) ctx.Sound.step();
                         col.innerHTML = "";
-                        col.appendChild(nwFrame("NORMAAL", nwParamsHtml([["μ", pt(P.mu)], ["σ", pt(P.sigma)]])));
-                    }, 1300);
+                        chart = nwNormChart(P.mu, P.sigma);
+                        cs = nwCalcScreen("Normale verdeling", `μ = ${pt(P.mu)} σ = ${pt(P.sigma)}`, P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
+                        cs.setOpen(true);
+                        col.appendChild(cs.el);
+                    }, 2150);
+                    ctx.schedule(() => { cs.setOpen(false); cs.setResult(pt(P.p)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                     ctx.schedule(() => {
-                        if (!ctx.silent) ctx.Sound.step();
-                        col.innerHTML = "";
-                        const op = P.side === "lt" ? "≤" : "≥";
-                        const fr = nwFrame("NORMAAL", `<div class="nw-graph"></div><div class="nw-line" style="margin-top:6px; text-align:center; font-family:Georgia,serif;">P(X ${op} ${box("?", true)}) = ${box(pt(P.p))}</div>`);
-                        const mini = buildNormalChart(P.mu, P.sigma, { width: 220, height: 80, labels: [] });
-                        applShade(P, mini, 0);
-                        fr.querySelector(".nw-graph").appendChild(mini.svg);
-                        col.appendChild(fr);
-                        ctx.schedule(() => {
-                            const first = fr.querySelector(".nw-line span");
-                            if (first) first.textContent = String(+P.bound.toPrecision(7));
-                            reveal();
-                        }, 1000);
-                    }, 2600);
+                        cs.fillInputs(String(+P.bound.toPrecision(7)));
+                        if (P.side === "lt") chart.fill(-1e9, P.bound); else chart.fill(P.bound, 1e9);
+                        if (!ctx.silent) ctx.Sound.ping(4);
+                        reveal();
+                    }, 3800);
+                    tEnd = 4600;
                 } else {
                     const eq = P.kind === "mu" ? `normcdf(${pt(P.bound)},x,${pt(P.sigma)})=${pt(leftP)}` : `normcdf(${pt(P.bound)},${pt(P.mu)},x)=${pt(leftP)}`;
-                    const lo = P.kind === "mu" ? Math.floor(P.bound - 10 * P.sigma) : 0;
-                    const hi = P.kind === "mu" ? Math.ceil(P.bound + 10 * P.sigma) : Math.ceil(10 * Math.abs(P.bound - P.mu));
-                    const line = t => `<div style="padding:5px 6px; border-bottom:1px solid #e2e8f0; font-family:Georgia,serif;">${t}</div>`;
-                    col.appendChild(nwFrame("VERGELIJKINGEN", line(eq) + `<div style="margin:8px auto 2px; width:70%; text-align:center; background:#FFB734; color:#fff; border-radius:4px; padding:3px; font-weight:800; font-size:10.5px;">Oplossen</div>`));
-                    ctx.schedule(() => {
-                        if (!ctx.silent) ctx.Sound.step();
-                        col.innerHTML = "";
-                        col.appendChild(nwFrame("VERGELIJKINGEN", line(eq) + line(`Interval: ${box(lo)} ≤ x ≤ ${box(hi)}`) + `<div style="margin:8px auto 2px; width:70%; text-align:center; background:#FFB734; color:#fff; border-radius:4px; padding:3px; font-weight:800; font-size:10.5px;">Oplossen</div>`));
-                    }, 1500);
-                    ctx.schedule(() => {
-                        if (!ctx.silent) ctx.Sound.step();
-                        col.innerHTML = "";
-                        col.appendChild(nwFrame("OPLOSSINGEN", line(eq) + line(`x = ${box(String(+P.trueU.toPrecision(7)), true)}`)));
-                        reveal();
-                    }, 3000);
+                    const es = nwEquationScreen();
+                    col.appendChild(es.el);
+                    ctx.schedule(() => { es.setEquation(eq); if (!ctx.silent) ctx.Sound.step(); }, 900);
+                    ctx.schedule(() => { es.pressSolve(); if (!ctx.silent) ctx.Sound.step(); }, 1900);
+                    ctx.schedule(() => { es.showSolution("x", String(+P.trueU.toPrecision(7))); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 2900);
+                    tEnd = 3800;
                 }
                 ctx.schedule(() => {
-                    if (!ctx.silent) ctx.Sound.success();
                     reveal();
-                    col.appendChild(ctx.chipBox([{ html: `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈ ${P.ans}`, type: "var1" }], { badge: `antwoord (${P.D} ${P.D === 1 ? "decimaal" : "decimalen"})`, animCls: "anim-enter" }));
-                }, 4500);
+                    const name = P.U === "g" ? '<span class="math-var">g</span>' : P.U;
+                    if (ctx.hideAnswer) {
+                        col.appendChild(ctx.chipBox([{ html: `${name} ≈ …`, type: "one" }], { badge: "schrijf nu zelf het antwoord op", animCls: "anim-enter" }));
+                    } else {
+                        if (!ctx.silent) ctx.Sound.success();
+                        col.appendChild(ctx.chipBox([{ html: `${name} ≈ ${P.ans}`, type: "var1" }], { badge: `antwoord (${P.D} ${P.D === 1 ? "decimaal" : "decimalen"})`, animCls: "anim-enter" }));
+                    }
+                }, tEnd);
             }
 
             const APP = {
@@ -325,8 +328,8 @@
                 customError: "Voer een kansvergelijking in, bijvoorbeeld μ = 50, σ = 4, P(X < g) = 0.05 (grens), σ = 4, P(X < 1000) = 0.02 (μ onbekend) of μ = 1510, P(X < 1500) = 0.04 (σ onbekend).",
                 renderStep: renderApplStep,
                 renderPrev: renderApplPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 4000 : 300,
-                checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0),
+                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 4400 : 300,
+                checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0, q),
                 emptyMsg: "Voer eerst een stap in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05.",
                 solvedSuffix: "Dit is het juiste antwoord, afgerond zoals gevraagd."
             };

@@ -112,7 +112,7 @@
                     addC(nw.lo - 1, nw.hi, grensMsg(nw.lo - 1));
                     addC(nw.lo, nw.hi + 1, grensMsg(nw.hi + 1));
                     addC(nw.lo, nw.hi - 1, grensMsg(nw.hi));
-                    if (nw.kind === "ge") cands.push({ value: binomCdf(nw.a, n, p), msg: `Je hebt de verkeerde kant berekend: binomcdf geeft P(X ≤ …). Voor P(X ≥ ${nw.a}) gebruik je 1 − binomcdf(${nw.a - 1}, ${n}, ${pNum(pObj)}) of de knop P(X ≥ a) in de Kansen-app.` });
+                    if (nw.kind === "ge") cands.push({ value: binomCdf(nw.a, n, p), msg: `Je hebt de verkeerde kant berekend: binomcdf geeft P(X ≤ …). Voor P(X ≥ ${nw.a}) gebruik je 1 − binomcdf(${nw.a - 1}, ${n}, ${pNum(pObj)}) of de knop P(X ≥ a) in de Kansrekenen-app.` });
                     if (nw.kind === "ge") cands.push({ value: 1 - binomCdf(nw.a, n, p), msg: grensMsg(nw.a) + ` 1 − P(X ≤ ${nw.a}) is P(X ≥ ${nw.a + 1}).` });
                 }
                 cands.push({ value: 1 - target, msg: "Je hebt de andere kant (het complement) berekend. Kijk welke staven bij de vraag horen." });
@@ -155,7 +155,8 @@
                     },
                     {
                         title: "Stap 4: NumWorks & antwoord",
-                        body: `Kansen-app → Binomiaal → n = ${n}, p = ${pNum(pObj)} → kies ${nwN.html.replace(/\d+/g, m => m === String(nw.a) ? "a" : m === String(nw.b) ? "b" : m)} en vul ${nw.kind === "range" ? nw.a + " en " + nw.b : nw.a} in. Je krijgt ${nwValueText(target)}, dus ${not.html} ≈ <strong>${rounded}</strong>. Of in de Rekenen-app: ${nwFormula(nw, n, pObj)}.`,
+                        body: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pNum(pObj)} → Volgende → kies het symbool voor ${nwKindText(nw)} en vul ${nw.kind === "range" ? nw.a + " en " + nw.b : nw.a} in. De NumWorks geeft ${nwValueText(target)}, dus ${not.html} ≈ <strong>${rounded}</strong>. Of in de Rekenen-app: ${nwFormula(nw, n, pObj)}.`,
+                        hiddenBody: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pNum(pObj)} → Volgende → kies het symbool voor ${nwKindText(nw)} en vul ${nw.kind === "range" ? nw.a + " en " + nw.b : nw.a} in. Lees de uitkomst af, rond zelf af op 3 decimalen en schrijf het antwoord op.`,
                         rule: "Schrijf altijd de kansnotatie op en rond af op 3 decimalen."
                     }
                 ];
@@ -165,11 +166,23 @@
                     (useWords ? [`"${words}" → <strong>${not.html}</strong>`] : [`Gevraagd: <strong>${not.html}</strong>`])
                         .concat(strictChange ? [`NumWorks-vorm: ${not.html} = <strong>${nwN.html}</strong>`] : [])
                         .concat([nw.kind === "eq" ? `Staaf ${nw.a}` : `Staven ${nw.lo} t/m ${nw.hi}`]),
-                    [`Kansen-app: ${nwN.html} = ${nwValueText(target)}`,
+                    [`NumWorks (Kansrekenen): ${nwN.html} = ${nwValueText(target)}`,
                      `<span style="color:var(--text-soft)">of Rekenen-app: ${nwFormula(nw, n, pObj)}</span>`,
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
+                P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
+                P.isNwReady = (ast) => {
+                    if (containsNode(ast, nd => nd.op === "func")) return true;
+                    if (ast.op !== "prob") return false;
+                    const e = ast.event;
+                    return Boolean(e.eq) || ((!e.lo || e.loIncl) && (!e.hi || e.hiIncl));
+                };
+                P.nwNeededMsg = `Goed! De NumWorks kent alleen ≤ en ≥. Schrijf er nu de vorm achter die je op de NumWorks invult: ${not.html} = ${nwN.html} =`;
                 return P;
+            }
+
+            function nwKindText(nw) {
+                return nw.kind === "eq" ? "P(X = a)" : nw.kind === "le" ? "P(X ≤ a)" : nw.kind === "ge" ? "P(X ≥ a)" : "P(a ≤ X ≤ b)";
             }
 
             function pickK(n, p, lo, hi) {
@@ -324,43 +337,38 @@
                     }
                     return;
                 }
-                // k === 3: NumWorks
+                // k === 3: NumWorks (Kansrekenen-app), daarna pas het antwoord
                 const reveal = ctx.progressive();
-                const nwN = P.nw;
-                const frameList = nwFrame("KANSEN", nwListHtml(NW_DISTS, 0));
-                col.appendChild(frameList);
+                const nw = P.nw;
+                const ps = nwParamScreen("Binomiale verdeling", [
+                    { sym: "n", desc: "Aantal proeven", val: String(P.n) },
+                    { sym: "p", desc: "Kans op succes", val: pNum(P.pObj) }
+                ]);
+                col.appendChild(ps.el);
+                ps.select(0);
+                ctx.schedule(() => ps.fill(0), 450);
+                ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
+                ctx.schedule(() => { ps.select(2); }, 1550);
+                let cs = null, chart = null;
                 ctx.schedule(() => {
                     if (!ctx.silent) ctx.Sound.step();
                     col.innerHTML = "";
-                    col.appendChild(nwFrame("BINOMIAAL", nwParamsHtml([["n", P.n], ["p", pNum(P.pObj)]])));
-                }, 1300);
+                    chart = nwBinomChart(P.n, P.pObj.value);
+                    cs = nwCalcScreen("Binomiale verdeling", `n = ${P.n} p = ${pNum(P.pObj)}`, nw.kind, chart.svg, ["le", "range", "ge", "eq"]);
+                    cs.setOpen(true);
+                    col.appendChild(cs.el);
+                }, 2150);
+                ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(nw.a, nw.kind === "range" ? nw.b : undefined); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
+                ctx.schedule(() => { cs.setResult(nwValueText(P.target)); chart.highlight(nw.lo, nw.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); reveal(); }, 3700);
                 ctx.schedule(() => {
-                    if (!ctx.silent) ctx.Sound.step();
-                    col.innerHTML = "";
-                    const box = nwBox;
-                    let line;
-                    if (nwN.kind === "eq") line = `P(X = ${box(nwN.a)}) = ${box("…")}`;
-                    else if (nwN.kind === "le") line = `P(X ≤ ${box(nwN.a)}) = ${box("…")}`;
-                    else if (nwN.kind === "ge") line = `P(X ≥ ${box(nwN.a)}) = ${box("…")}`;
-                    else line = `P(${box(nwN.a)} ≤ X ≤ ${box(nwN.b)}) = ${box("…")}`;
-                    const fr = nwFrame("BINOMIAAL", `<div class="nw-graph"></div><div class="nw-line" style="margin-top:6px; text-align:center; font-family:Georgia,serif;">${line}</div>`);
-                    const mini = buildBinomChart(P.n, P.pObj.value, { width: 220, height: 80 });
-                    colorBars(mini, nwN.lo, nwN.hi, P, false, ctx, 0);
-                    fr.querySelector(".nw-graph").appendChild(mini.svg);
-                    col.appendChild(fr);
-                    ctx.schedule(() => {
-                        const boxes = fr.querySelectorAll(".nw-line span");
-                        const last = boxes[boxes.length - 1];
-                        if (last) { last.textContent = nwValueText(P.target); last.style.borderColor = "#d97706"; last.style.background = "#fff7e6"; }
-                        reveal();
-                    }, 900);
-                }, 2600);
-                ctx.schedule(() => {
-                    if (!ctx.silent) ctx.Sound.success();
-                    reveal(); reveal();
-                    const res = ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" });
-                    col.appendChild(res);
-                }, 4300);
+                    reveal();
+                    if (ctx.hideAnswer) {
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "schrijf nu zelf het antwoord op", animCls: "anim-enter" }));
+                    } else {
+                        if (!ctx.silent) ctx.Sound.success();
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
+                    }
+                }, 4500);
             }
 
             const APP = {
@@ -376,9 +384,9 @@
                 customError: "Voer n, p en een kans in, bijvoorbeeld n = 10, p = 0.3, P(X ≥ 4) of n = 12, p = 1/6, P(2 ≤ X ≤ 5).",
                 renderStep: renderBinomStep,
                 renderPrev: renderBinomPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1200 : k === 2 ? 900 + (P.nw.hi - P.nw.lo + 1) * 55 : k === 3 ? 3800 : 300,
-                checkStep: (raw, P) => checkProbStep(raw, P),
-                emptyMsg: "Voer eerst een stap in, bijvoorbeeld P(X ≤ 3) = binomcdf(3, 10, 0.3).",
+                autoplayExtra: (P, k) => k === 1 ? 1200 : k === 2 ? 900 + (P.nw.hi - P.nw.lo + 1) * 55 : k === 3 ? 4300 : 300,
+                checkStep: (raw, P, q) => checkNotationStep(raw, P, q),
+                emptyMsg: "Schrijf eerst de kansnotatie op zonder antwoord, bijvoorbeeld P(X < 4) = P(X ≤ 3) =",
                 solvedSuffix: "Dit is de juiste kans, afgerond op 3 decimalen."
             };
             APP.EXAMPLES = [
