@@ -145,6 +145,7 @@
                 ];
                 P.bannersHidden = [null, null, null, P.banners[3].slice(0, 2).concat([`Schrijf nu zelf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.isNwReady = () => true;
+                P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
                 return P;
             }
 

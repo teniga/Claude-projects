@@ -295,10 +295,10 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                     const q = questions[currentIndex];
                     if (!q || !awaitingParams(q)) return;
                     const vals = paramIns.map(inp => (inp.value || "").trim());
-                    if (vals.some(v => !v)) { setFeedback("warning", "Vul beide parameters in."); Sound.error(); return; }
+                    if (!q.problem.paramSpec.allowEmpty && vals.some(v => !v)) { setFeedback("warning", "Vul beide parameters in."); Sound.error(); return; }
                     const res = q.problem.paramSpec.check(vals);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
-                    q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i]}`).join(", "), note: res.msg || "" };
+                    q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i] || "?"}`).join(", "), note: res.msg || "" };
                     q.calcShown = true;
                     Sound.ping(3);
                     setFeedback("step", (res.msg ? res.msg + " " : "Goed! ") + q.problem.paramSpec.nextMsg);
@@ -400,7 +400,7 @@ ui = rep(ui, """                        row.appendChild(leftSide);
                         if (step.calc && q.params) {
                             const pr = document.createElement("div");
                             pr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
-                            pr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">n en p</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div>` +
+                            pr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">${q.problem.paramSpec.fields.map(f => f.label).join(" en ")}</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div>` +
                                 `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.params.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.params.note.replace(/"/g, "")}">✓ parameters</span>`;
                             stepsContainer.appendChild(pr);
                         }""")

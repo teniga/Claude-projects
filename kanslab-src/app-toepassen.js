@@ -135,6 +135,8 @@
                     [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Vergelijking): x = ${String(+trueU.toPrecision(7))}`,
                      `<strong style="color: var(--emerald-dark);">${U} ≈ ${ans}</strong>`]
                 ];
+                P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
+                    `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
                 P.bannersHidden = [null, null, null, [P.banners[3][0], `Schrijf nu zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 return P;
             }

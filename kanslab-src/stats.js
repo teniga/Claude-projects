@@ -1048,3 +1048,41 @@
                 if (fixes.length) return { status: "typo", msg: `Let op de spelling: ${fixes.join(", ")}.` };
                 return { status: "ok" };
             }
+
+            /* ---------- Parameters μ en σ invullen (9.3 en 9.4) ---------- */
+            function parseParamNum(str) {
+                const t = String(str).replace(/\s+/g, "").replace(",", ".");
+                return /^-?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN;
+            }
+            // unknown: null (beide bekend), "μ" of "σ" (dat veld blijft leeg of krijgt een ?)
+            function normalParamSpec(mu, sigma, unknown, nextMsg) {
+                const isBlank = v => !v || /^(\?|onbekend|leeg)$/i.test(v.trim());
+                return {
+                    allowEmpty: Boolean(unknown),
+                    fields: [{ label: "μ", labelHtml: "μ" }, { label: "σ", labelHtml: "σ" }],
+                    askMsg: unknown
+                        ? `Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt. ${unknown} is onbekend: laat dat veld leeg of zet er een ? in.`
+                        : "Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt: μ = … en σ = …",
+                    nextMsg,
+                    check: (vals) => {
+                        const known = { "μ": mu, "σ": sigma };
+                        const names = ["μ", "σ"];
+                        for (let i = 0; i < 2; i++) {
+                            const nm = names[i];
+                            if (nm === unknown) {
+                                if (!isBlank(vals[i])) return { status: "wrong", msg: `${nm} is nog onbekend. Laat dat veld leeg of zet er een ? in; die waarde ga je juist berekenen.` };
+                                continue;
+                            }
+                            if (isBlank(vals[i])) return { status: "wrong", msg: `${nm} is gegeven in de opgave. Vul die waarde in.` };
+                            const v = parseParamNum(vals[i]);
+                            if (!Number.isFinite(v)) return { status: "wrong", msg: `Vul bij ${nm} een getal in.` };
+                            if (Math.abs(v - known[nm]) < 1e-9) continue;
+                            const other = names[1 - i];
+                            if (other !== unknown && Math.abs(v - known[other]) < 1e-9) return { status: "wrong", msg: "Je hebt μ en σ omgewisseld: μ is het gemiddelde, σ de standaardafwijking." };
+                            if (nm === "σ" && Math.abs(v - sigma * sigma) < 1e-9 && sigma !== 1) return { status: "wrong", msg: "σ is de standaardafwijking, niet de variantie (σ²)." };
+                            return { status: "wrong", msg: nm === "μ" ? "μ klopt niet. μ is het gemiddelde; kijk nog eens in de opgave." : "σ klopt niet. σ is de standaardafwijking; kijk nog eens in de opgave." };
+                        }
+                        return { status: "ok" };
+                    }
+                };
+            }

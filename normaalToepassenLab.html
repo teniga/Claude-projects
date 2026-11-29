@@ -2262,6 +2262,44 @@
                 return { status: "ok" };
             }
 
+            /* ---------- Parameters μ en σ invullen (9.3 en 9.4) ---------- */
+            function parseParamNum(str) {
+                const t = String(str).replace(/\s+/g, "").replace(",", ".");
+                return /^-?\d*\.?\d+$/.test(t) ? parseFloat(t) : NaN;
+            }
+            // unknown: null (beide bekend), "μ" of "σ" (dat veld blijft leeg of krijgt een ?)
+            function normalParamSpec(mu, sigma, unknown, nextMsg) {
+                const isBlank = v => !v || /^(\?|onbekend|leeg)$/i.test(v.trim());
+                return {
+                    allowEmpty: Boolean(unknown),
+                    fields: [{ label: "μ", labelHtml: "μ" }, { label: "σ", labelHtml: "σ" }],
+                    askMsg: unknown
+                        ? `Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt. ${unknown} is onbekend: laat dat veld leeg of zet er een ? in.`
+                        : "Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt: μ = … en σ = …",
+                    nextMsg,
+                    check: (vals) => {
+                        const known = { "μ": mu, "σ": sigma };
+                        const names = ["μ", "σ"];
+                        for (let i = 0; i < 2; i++) {
+                            const nm = names[i];
+                            if (nm === unknown) {
+                                if (!isBlank(vals[i])) return { status: "wrong", msg: `${nm} is nog onbekend. Laat dat veld leeg of zet er een ? in; die waarde ga je juist berekenen.` };
+                                continue;
+                            }
+                            if (isBlank(vals[i])) return { status: "wrong", msg: `${nm} is gegeven in de opgave. Vul die waarde in.` };
+                            const v = parseParamNum(vals[i]);
+                            if (!Number.isFinite(v)) return { status: "wrong", msg: `Vul bij ${nm} een getal in.` };
+                            if (Math.abs(v - known[nm]) < 1e-9) continue;
+                            const other = names[1 - i];
+                            if (other !== unknown && Math.abs(v - known[other]) < 1e-9) return { status: "wrong", msg: "Je hebt μ en σ omgewisseld: μ is het gemiddelde, σ de standaardafwijking." };
+                            if (nm === "σ" && Math.abs(v - sigma * sigma) < 1e-9 && sigma !== 1) return { status: "wrong", msg: "σ is de standaardafwijking, niet de variantie (σ²)." };
+                            return { status: "wrong", msg: nm === "μ" ? "μ klopt niet. μ is het gemiddelde; kijk nog eens in de opgave." : "σ klopt niet. σ is de standaardafwijking; kijk nog eens in de opgave." };
+                        }
+                        return { status: "ok" };
+                    }
+                };
+            }
+
             /* =================================================================
                6. OPGAVEN 9.4 — DE NORMALE VERDELING TOEPASSEN
                   onbekende grens g, onbekende μ of onbekende σ
@@ -2399,6 +2437,8 @@
                     [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Vergelijking): x = ${String(+trueU.toPrecision(7))}`,
                      `<strong style="color: var(--emerald-dark);">${U} ≈ ${ans}</strong>`]
                 ];
+                P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
+                    `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
                 P.bannersHidden = [null, null, null, [P.banners[3][0], `Schrijf nu zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 return P;
             }
@@ -3090,10 +3130,10 @@
                     const q = questions[currentIndex];
                     if (!q || !awaitingParams(q)) return;
                     const vals = paramIns.map(inp => (inp.value || "").trim());
-                    if (vals.some(v => !v)) { setFeedback("warning", "Vul beide parameters in."); Sound.error(); return; }
+                    if (!q.problem.paramSpec.allowEmpty && vals.some(v => !v)) { setFeedback("warning", "Vul beide parameters in."); Sound.error(); return; }
                     const res = q.problem.paramSpec.check(vals);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
-                    q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i]}`).join(", "), note: res.msg || "" };
+                    q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i] || "?"}`).join(", "), note: res.msg || "" };
                     q.calcShown = true;
                     Sound.ping(3);
                     setFeedback("step", (res.msg ? res.msg + " " : "Goed! ") + q.problem.paramSpec.nextMsg);
@@ -3628,7 +3668,7 @@
                         if (step.calc && q.params) {
                             const pr = document.createElement("div");
                             pr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
-                            pr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">n en p</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div>` +
+                            pr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">${q.problem.paramSpec.fields.map(f => f.label).join(" en ")}</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div>` +
                                 `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.params.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.params.note.replace(/"/g, "")}">✓ parameters</span>`;
                             stepsContainer.appendChild(pr);
                         }
