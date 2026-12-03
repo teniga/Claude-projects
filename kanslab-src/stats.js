@@ -774,6 +774,7 @@
                 if (subText !== null && subText !== undefined) {
                     const sub = document.createElement("div");
                     Object.assign(sub.style, { background: "#b3b3b3", color: "#fff", fontSize: "10px", textAlign: "center", padding: "2px 0" });
+                    sub.className = "nw-sub";
                     sub.textContent = subText;
                     scr.appendChild(sub);
                 }
@@ -922,7 +923,7 @@
                     const v = mu + k * sigma, x = X(v);
                     svgEl("line", { x1: x, y1: H - padB, x2: x, y2: H - padB + 3, stroke: "#222", "stroke-width": 1 }, svg);
                     const t = svgEl("text", { x, y: H - 4, "text-anchor": "middle", "font-size": 8.5, fill: "#222", "font-family": NW_FONT }, svg);
-                    t.textContent = String(+v.toFixed(4));
+                    t.textContent = String(+v.toPrecision(4));
                 });
                 return {
                     svg,

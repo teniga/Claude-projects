@@ -1987,6 +1987,7 @@
                 if (subText !== null && subText !== undefined) {
                     const sub = document.createElement("div");
                     Object.assign(sub.style, { background: "#b3b3b3", color: "#fff", fontSize: "10px", textAlign: "center", padding: "2px 0" });
+                    sub.className = "nw-sub";
                     sub.textContent = subText;
                     scr.appendChild(sub);
                 }
@@ -2135,7 +2136,7 @@
                     const v = mu + k * sigma, x = X(v);
                     svgEl("line", { x1: x, y1: H - padB, x2: x, y2: H - padB + 3, stroke: "#222", "stroke-width": 1 }, svg);
                     const t = svgEl("text", { x, y: H - 4, "text-anchor": "middle", "font-size": 8.5, fill: "#222", "font-family": NW_FONT }, svg);
-                    t.textContent = String(+v.toFixed(4));
+                    t.textContent = String(+v.toPrecision(4));
                 });
                 return {
                     svg,
@@ -2411,10 +2412,10 @@
 
                 const solveTxt = kind === "grens"
                     ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende → kies het symbool voor ${nwPick} en vul rechts de kans ${pt(p)} in. De NumWorks berekent de grens: ${String(+bound.toPrecision(7))}.`
-                    : `Vergelijking-app: Vergelijking toevoegen → ${kind === "mu" ? `normcdf(${pt(bound)}, x, ${pt(sigma)})` : `normcdf(${pt(bound)}, ${pt(mu)}, x)`} = ${pt(leftP)} → Vergelijking oplossen → x = ${String(+trueU.toPrecision(7))}.`;
+                    : `Kansrekenen-app → Normale verdeling → vul ${kind === "mu" ? "σ = " + pt(sigma) : "μ = " + pt(mu)} in en laat ${U} leeg → Volgende → kies het symbool voor ${nwPick} en vul de grens ${pt(bound)} én de kans ${pt(p)} in. De NumWorks berekent ${U} = ${String(+trueU.toPrecision(7))}.`;
                 const solveTxtHidden = kind === "grens"
                     ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende → kies het symbool voor ${nwPick} en vul rechts de kans ${pt(p)} in. De NumWorks berekent dan de grens.`
-                    : `Vergelijking-app: Vergelijking toevoegen → ${kind === "mu" ? `normcdf(${pt(bound)}, x, ${pt(sigma)})` : `normcdf(${pt(bound)}, ${pt(mu)}, x)`} = ${pt(leftP)} → Vergelijking oplossen → lees x af.`;
+                    : `Kansrekenen-app → Normale verdeling → laat ${U} leeg → Volgende → vul de grens én de kans in. De NumWorks berekent dan ${U}.`;
                 const eqNumWorks = kind === "grens" ? `g = invnorm(${pt(leftP)}, ${pt(mu)}, ${pt(sigma)})`
                     : kind === "mu" ? `normcdf(${pt(bound)}, μ, ${pt(sigma)}) = ${pt(leftP)}` : `normcdf(${pt(bound)}, ${pt(mu)}, σ) = ${pt(leftP)}`;
                 const zAlt = kind === "grens" ? "" : `of met z: z = invnorm(${pt(leftP)}) ≈ ${nl(roundTo(zL, 3), 3)} en ${kind === "mu" ? `(${nl(bound)} − μ) / ${nl(sigma)}` : `(${nl(bound)} − ${nl(mu)}) / σ`} = z`;
@@ -2438,13 +2439,13 @@
                     {
                         title: "Stap 3: Vergelijking",
                         body: `De kansvergelijking is ${eqHtml}. ` + (side === "gt" ? `Links van de grens ligt dus ${nl(roundTo(leftP, 6))}. ` : "") +
-                            `Voor de NumWorks: ${eqNumWorks}.` + (zAlt ? ` (${zAlt}.)` : ""),
+                            (kind === "grens" ? `Voor de NumWorks: ${eqNumWorks}.` : `Op de NumWorks: Kansrekenen-app, laat ${U} leeg en vul bij ${nwPick} de grens ${pt(bound)} en de kans ${pt(p)} in. (Als vergelijking: ${eqNumWorks}.)`) + (zAlt ? ` (${zAlt}.)` : ""),
                         rule: "invnorm en normcdf rekenen altijd met de kans links van de grens."
                     },
                     {
                         title: "Stap 4: NumWorks & oplossen",
                         body: `${solveTxt} Afgerond: <strong>${U} ≈ ${ans}</strong>.`,
-                        hiddenBody: `${kind === "grens" ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende. Kies daarna zelf het juiste symbool en vul de kans in.` : `Gegeven: ${kind === "mu" ? "σ = " + pt(sigma) : "μ = " + pt(mu)}, onbekend: ${U}. Los de vergelijking zelf op met je NumWorks.`} Rond zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf het antwoord op: ${U} ≈ …`,
+                        hiddenBody: `${kind === "grens" ? `Kansrekenen-app → Normale verdeling → μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende. Kies daarna zelf het juiste symbool en vul de kans in.` : `Kansrekenen-app → Normale verdeling → vul ${kind === "mu" ? "σ = " + pt(sigma) : "μ = " + pt(mu)} in en laat ${U} leeg → Volgende. Ga daarna zelf verder.`} Rond zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf het antwoord op: ${U} ≈ …`,
                         rule: "Rond pas aan het eind af, op het gevraagde aantal decimalen."
                     }
                 ];
@@ -2452,15 +2453,15 @@
                     [],
                     [`Bekend: ${givenHtml}${kind === "grens" ? "" : ", grens " + nl(bound)}`, `Gebied ${sideTxt} van de grens: ${pct(p)}`, `<strong>Onbekend: ${U}</strong>`],
                     [`<strong>${eqHtml}</strong>`].concat(side === "gt" ? [`kans links van de grens: ${nl(roundTo(leftP, 6))}`] : [])
-                        .concat([`NumWorks: ${eqNumWorks}`]).concat(zAlt ? [`<span style="color:var(--text-soft)">${zAlt}</span>`] : []),
-                    [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Vergelijking): x = ${String(+trueU.toPrecision(7))}`,
+                        .concat([kind === "grens" ? `NumWorks: ${eqNumWorks}` : `NumWorks: ${U} leeg laten, ${nwPick.replace("a", pt(bound))} = ${pt(p)}`]).concat(zAlt ? [`<span style="color:var(--text-soft)">${zAlt}</span>`] : []),
+                    [kind === "grens" ? `NumWorks (Kansrekenen): ${nwPick.replace("a", String(+bound.toPrecision(7)))} = ${pt(p)}` : `NumWorks (Kansrekenen): ${U} = ${String(+trueU.toPrecision(7))}`,
                      `<strong style="color: var(--emerald-dark);">${U} ≈ ${ans}</strong>`]
                 ];
                 P.explanations[3].valueBody = `${solveTxt} Rond dit zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf op: ${U} ≈ …`;
                 P.bannersValue = [null, null, null, [P.banners[3][0], `Rond nu zelf af en schrijf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
                     `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
-                P.bannersHidden = [null, null, null, [kind === "grens" ? `Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende` : `Parameters: μ = ${kind === "mu" ? "?" : pt(mu)}, σ = ${kind === "sigma" ? "?" : pt(sigma)}`, kind === "grens" ? `Kies nu zelf het juiste symbool en vul de kans in` : `Los de vergelijking nu zelf op met je NumWorks`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
+                P.bannersHidden = [null, null, null, [kind === "grens" ? `Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende` : `Parameters: μ = ${kind === "mu" ? "?" : pt(mu)}, σ = ${kind === "sigma" ? "?" : pt(sigma)}`, kind === "grens" ? `Kies nu zelf het juiste symbool en vul de kans in` : `Ga nu zelf verder op je NumWorks: kies het symbool en vul in wat je weet`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
                 return P;
             }
 
@@ -2582,8 +2583,7 @@
                         row.appendChild(ctx.dot("→"));
                         const txt = P.kind === "grens"
                             ? `<span class="math-var">g</span> = invnorm(${pt(P.side === "lt" ? P.p : roundTo(1 - P.p, 6))}, ${pt(P.mu)}, ${pt(P.sigma)})`
-                            : P.kind === "mu" ? `normcdf(${pt(P.bound)}, μ, ${pt(P.sigma)}) = ${pt(P.side === "lt" ? P.p : roundTo(1 - P.p, 6))}`
-                            : `normcdf(${pt(P.bound)}, ${pt(P.mu)}, σ) = ${pt(P.side === "lt" ? P.p : roundTo(1 - P.p, 6))}`;
+                            : `${P.U} leeg, P(X ${P.side === "lt" ? "≤" : "≥"} ${pt(P.bound)}) = ${pt(P.p)}`;
                         row.appendChild(ctx.chipBox([{ html: txt, type: "var2" }], { badge: "NumWorks", animCls: "anim-flip" }));
                     }, 900);
                     return;
@@ -2594,7 +2594,7 @@
                         { sym: "μ", desc: "Gemiddelde", val: P.kind === "mu" ? "" : pt(P.mu) },
                         { sym: "σ", desc: "Standaardafwijking", val: P.kind === "sigma" ? "" : pt(P.sigma) }
                     ], "Laat een veld leeg om de bijbehorende waarde te berekenen.",
-                    P.kind === "grens" ? `<span class="math-var">g</span> ≈ …` : `${P.U} ≈ …`, P.kind === "grens" ? "kies zelf het symbool en vul de kans in" : "los zelf verder op met je NumWorks");
+                    P.kind === "grens" ? `<span class="math-var">g</span> ≈ …` : `${P.U} ≈ …`, P.kind === "grens" ? "kies zelf het symbool en vul de kans in" : "ga zelf verder op je NumWorks");
                     return;
                 }
                 const reveal = ctx.progressive();
@@ -2628,13 +2628,40 @@
                     }, 3800);
                     tEnd = 4600;
                 } else {
-                    const eq = P.kind === "mu" ? `normcdf(${pt(P.bound)},x,${pt(P.sigma)})=${pt(leftP)}` : `normcdf(${pt(P.bound)},${pt(P.mu)},x)=${pt(leftP)}`;
-                    const es = nwEquationScreen();
-                    col.appendChild(es.el);
-                    ctx.schedule(() => { es.setEquation(eq); if (!ctx.silent) ctx.Sound.step(); }, 900);
-                    ctx.schedule(() => { es.pressSolve(); if (!ctx.silent) ctx.Sound.step(); }, 1900);
-                    ctx.schedule(() => { es.showSolution("x", ctx.hideCalc ? "?" : String(+P.trueU.toPrecision(7))); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 2900);
-                    tEnd = 3800;
+                    // Onbekende μ of σ: dat veld leeg laten, op het rekenscherm grens én kans invullen
+                    const isMu = P.kind === "mu";
+                    const ps = nwParamScreen("Normale verdeling", [
+                        { sym: "μ", desc: "Gemiddelde", val: isMu ? "" : pt(P.mu) },
+                        { sym: "σ", desc: "Standaardafwijking", val: isMu ? pt(P.sigma) : "" }
+                    ], "Laat een veld leeg om de bijbehorende waarde te berekenen.");
+                    col.appendChild(ps.el);
+                    ps.select(0);
+                    ctx.schedule(() => ps.fill(0), 450);
+                    ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
+                    ctx.schedule(() => { ps.select(2); }, 1550);
+                    let cs = null, chart = null;
+                    const subTxt = v => `μ = ${isMu ? v : pt(P.mu)} σ = ${isMu ? pt(P.sigma) : v}`;
+                    ctx.schedule(() => {
+                        if (!ctx.silent) ctx.Sound.step();
+                        col.innerHTML = "";
+                        chart = nwNormChart(P.mu, P.sigma);
+                        chart.svg.style.opacity = "0";
+                        chart.svg.style.transition = "opacity 0.4s ease";
+                        cs = nwCalcScreen("Normale verdeling", subTxt("?"), P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
+                        cs.setOpen(true);
+                        col.appendChild(cs.el);
+                    }, 2150);
+                    ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(P.bound)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
+                    ctx.schedule(() => { cs.setResult(pt(P.p)); if (!ctx.silent) ctx.Sound.ping(3); }, 3600);
+                    ctx.schedule(() => {
+                        const sub = cs.el.querySelector(".nw-sub");
+                        if (sub) { sub.textContent = subTxt(String(+P.trueU.toPrecision(7))); sub.style.background = "#FFB531"; }
+                        chart.svg.style.opacity = "1";
+                        if (P.side === "lt") chart.fill(-1e9, P.bound); else chart.fill(P.bound, 1e9);
+                        if (!ctx.silent) ctx.Sound.ping(4);
+                        reveal();
+                    }, 4400);
+                    tEnd = 5200;
                 }
                 ctx.schedule(() => {
                     reveal();
@@ -2661,7 +2688,7 @@
                 customError: "Voer een kansvergelijking in, bijvoorbeeld μ = 50, σ = 4, P(X < g) = 0.05 (grens), σ = 4, P(X < 1000) = 0.02 (μ onbekend) of μ = 1510, P(X < 1500) = 0.04 (σ onbekend).",
                 renderStep: renderApplStep,
                 renderPrev: renderApplPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 4400 : 300,
+                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 5000 : 300,
                 checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0, q),
                 maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : 1,
                 lockHint: (P, q, k) => k === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
