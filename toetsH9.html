@@ -1658,7 +1658,18 @@
                     el,
                     setOpen(open) { menu.style.display = open ? "block" : "none"; },
                     fillInputs(a, b) { setBox(".nw-a", a, true); if (b !== undefined) setBox(".nw-b", b, true); },
-                    setResult(v) { setBox(".nw-r", v, true); }
+                    setResult(v) { setBox(".nw-r", v, true); },
+                    // Berekende parameter onder de grafiek (zoals μ=54.81783305 op het toestel)
+                    footer(txt) {
+                        let f = body.querySelector(".nw-footer");
+                        if (!f) {
+                            f = document.createElement("div");
+                            f.className = "nw-footer anim-enter";
+                            Object.assign(f.style, { textAlign: "center", fontSize: "17px", color: "#222", padding: "2px 0 6px", letterSpacing: "0.02em" });
+                            body.appendChild(f);
+                        }
+                        f.textContent = txt;
+                    }
                 };
             }
 
@@ -1706,12 +1717,16 @@
                 svgEl("path", { d, fill: "none", stroke: "#FFB531", "stroke-width": 1.8 }, svg);
                 svgEl("rect", { x: 0, y: H - padB, width: W, height: padB, fill: "#ffffff" }, svg);
                 svgEl("line", { x1: padL, y1: H - padB, x2: W - padR, y2: H - padB, stroke: "#222", "stroke-width": 1 }, svg);
-                [-4, -2, 0, 2, 4].forEach(k => {
-                    const v = mu + k * sigma, x = X(v);
+                // Ronde asgetallen, zoals op het toestel (bijv. 40, 50, 60, 70)
+                const raw = (xmax - xmin) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+                const step = [1, 2, 2.5, 5, 10].map(f => f * mag).find(st => st >= raw * 0.8) || 10 * mag;
+                for (let v = Math.ceil(xmin / step) * step; v <= xmax + 1e-9; v += step) {
+                    const x = X(v);
+                    if (x < padL + 8 || x > W - padR - 8) continue;
                     svgEl("line", { x1: x, y1: H - padB, x2: x, y2: H - padB + 3, stroke: "#222", "stroke-width": 1 }, svg);
                     const t = svgEl("text", { x, y: H - 4, "text-anchor": "middle", "font-size": 8.5, fill: "#222", "font-family": NW_FONT }, svg);
-                    t.textContent = String(+v.toPrecision(4));
-                });
+                    t.textContent = String(+v.toPrecision(6));
+                }
                 return {
                     svg,
                     fill(a, b) {
@@ -3070,22 +3085,22 @@
                     ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
                     ctx.schedule(() => { ps.select(2); }, 1550);
                     let cs = null, chart = null;
-                    const subTxt = v => `μ = ${isMu ? v : pt(P.mu)} σ = ${isMu ? pt(P.sigma) : v}`;
+                    // In de grijze balk staat alleen de bekende parameter; de berekende komt onder de grafiek
+                    const knownTxt = isMu ? `σ = ${pt(P.sigma)}` : `μ = ${pt(P.mu)}`;
                     ctx.schedule(() => {
                         if (!ctx.silent) ctx.Sound.step();
                         col.innerHTML = "";
                         chart = nwNormChart(P.mu, P.sigma);
                         chart.svg.style.opacity = "0";
                         chart.svg.style.transition = "opacity 0.4s ease";
-                        cs = nwCalcScreen("Normale verdeling", subTxt("?"), P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
+                        cs = nwCalcScreen("Normale verdeling", knownTxt, P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
                         cs.setOpen(true);
                         col.appendChild(cs.el);
                     }, 2150);
                     ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(P.bound)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                     ctx.schedule(() => { cs.setResult(pt(P.p)); if (!ctx.silent) ctx.Sound.ping(3); }, 3600);
                     ctx.schedule(() => {
-                        const sub = cs.el.querySelector(".nw-sub");
-                        if (sub) { sub.textContent = subTxt(String(+P.trueU.toPrecision(7))); sub.style.background = "#FFB531"; }
+                        cs.footer(`${P.U}=${String(+P.trueU.toPrecision(10))}`);
                         chart.svg.style.opacity = "1";
                         if (P.side === "lt") chart.fill(-1e9, P.bound); else chart.fill(P.bound, 1e9);
                         if (!ctx.silent) ctx.Sound.ping(4);

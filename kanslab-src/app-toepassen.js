@@ -321,22 +321,22 @@
                     ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
                     ctx.schedule(() => { ps.select(2); }, 1550);
                     let cs = null, chart = null;
-                    const subTxt = v => `μ = ${isMu ? v : pt(P.mu)} σ = ${isMu ? pt(P.sigma) : v}`;
+                    // In de grijze balk staat alleen de bekende parameter; de berekende komt onder de grafiek
+                    const knownTxt = isMu ? `σ = ${pt(P.sigma)}` : `μ = ${pt(P.mu)}`;
                     ctx.schedule(() => {
                         if (!ctx.silent) ctx.Sound.step();
                         col.innerHTML = "";
                         chart = nwNormChart(P.mu, P.sigma);
                         chart.svg.style.opacity = "0";
                         chart.svg.style.transition = "opacity 0.4s ease";
-                        cs = nwCalcScreen("Normale verdeling", subTxt("?"), P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
+                        cs = nwCalcScreen("Normale verdeling", knownTxt, P.side === "lt" ? "le" : "ge", chart.svg, ["le", "range", "ge"]);
                         cs.setOpen(true);
                         col.appendChild(cs.el);
                     }, 2150);
                     ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(P.bound)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
                     ctx.schedule(() => { cs.setResult(pt(P.p)); if (!ctx.silent) ctx.Sound.ping(3); }, 3600);
                     ctx.schedule(() => {
-                        const sub = cs.el.querySelector(".nw-sub");
-                        if (sub) { sub.textContent = subTxt(String(+P.trueU.toPrecision(7))); sub.style.background = "#FFB531"; }
+                        cs.footer(`${P.U}=${String(+P.trueU.toPrecision(10))}`);
                         chart.svg.style.opacity = "1";
                         if (P.side === "lt") chart.fill(-1e9, P.bound); else chart.fill(P.bound, 1e9);
                         if (!ctx.silent) ctx.Sound.ping(4);
