@@ -2474,7 +2474,16 @@
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
-                P.isNwReady = () => true;
+                P.notebook = [`${X} is <strong>normaal</strong> verdeeld met μ = ${nl(mu)} en σ = ${nl(sigma)}`,
+                              `${not.html} = ${nwHtml} ≈ ${rounded}`];
+                // Op de NumWorks gebruik je ≤ of ≥: die vorm moet erbij staan
+                P.isNwReady = (ast) => {
+                    if (containsNode(ast, nd => nd.op === "func")) return true;
+                    if (ast.op !== "prob") return false;
+                    const e = ast.event;
+                    return !e.eq && (!e.lo || e.loIncl) && (!e.hi || e.hiIncl);
+                };
+                P.nwNeededMsg = `Goed! Op de NumWorks gebruik je ≤ of ≥. Bij een normale verdeling is ${not.html} = ${nwHtml}. Schrijf die vorm er nu achter: ${not.html} = ${nwHtml} =`;
                 P.explanations[3].valueBody = `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
@@ -3287,6 +3296,10 @@
                 solvedNextBtn.className = "px-3.5 py-1 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition-colors";
                 solvedBar.append(solvedText, solvedNextBtn);
                 inputRow.insertBefore(solvedBar, inputRow.firstChild);
+                // "Zo staat het in je schrift": complete uitwerking na het juiste antwoord
+                const notebookBox = document.createElement("div");
+                notebookBox.className = "hidden mt-2.5 px-4 py-3 rounded-lg border border-slate-300 bg-white";
+                inputRow.insertBefore(notebookBox, solvedBar.nextSibling);
 
                 // Exponenten als 2x of x²+1 moeten volledig in de macht blijven staan
                 [formulaInput, exploreFormulaInput].forEach(f => { f.smartSuperscript = false; });
@@ -3654,9 +3667,17 @@
                     }
                 }
 
+                // Schermtoetsenbord (iPad) inklappen
+                function hideVirtualKeyboard() {
+                    try { if (window.mathVirtualKeyboard) window.mathVirtualKeyboard.hide(); } catch (e) {}
+                    try { formulaInput.blur(); } catch (e) {}
+                }
+                let lastRenderedIndex = -1;
+
                 function renderCurrentQuestion() {
                     const q = questions[currentIndex];
                     if (!q) return;
+                    if (lastRenderedIndex !== currentIndex) { hideVirtualKeyboard(); lastRenderedIndex = currentIndex; }
 
                     const total = questions.length;
                     const solvedCount = questions.filter(item => item.solved).length;
@@ -3793,10 +3814,16 @@
                     // Opgelost: geen nieuwe stap meer vragen
                     inputParts.forEach(el => el.classList.toggle("hidden", q.solved));
                     solvedBar.classList.toggle("hidden", !q.solved);
+                    notebookBox.classList.toggle("hidden", !q.solved || !q.problem.notebook);
                     if (q.solved) {
                         feedbackBox.classList.add("hidden");
                         solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"}! ${APP.solvedSuffix}`;
                         solvedNextBtn.textContent = nextBtn.textContent;
+                        if (q.problem.notebook) {
+                            notebookBox.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">📓 Zo staat het in je schrift</div>` +
+                                q.problem.notebook.map(l => `<div class="math-font text-base sm:text-lg text-slate-900 leading-relaxed">${formatMathText(l)}</div>`).join("");
+                        }
+                        hideVirtualKeyboard();
                     }
 
                     const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;

@@ -1917,7 +1917,7 @@
                 if (ev.type === "range") {
                     const o1 = ev.aIncl ? "≤" : "<", o2 = ev.bIncl ? "≤" : "<";
                     const l1 = ev.aIncl ? "\\le" : "<", l2 = ev.bIncl ? "\\le" : "<";
-                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1}X${l2}${ev.b})` };
+                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1} X${l2} ${ev.b})` };
                 }
                 return { html: `P(${X} ${OPS[ev.type][0]} ${ev.a})`, latex: `P(X${OPS[ev.type][1]}${ev.a})` };
             }
@@ -2120,6 +2120,10 @@
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
+                // Zo staat de uitwerking in het schrift
+                P.notebook = (story ? [`${X} is aantal ${story.unit}`] : [])
+                    .concat([`${X} is <strong>binomiaal</strong> verdeeld met n = ${n} en p = ${pT}`,
+                             `${not.html}${nwN.html !== not.html ? " = " + nwN.html : ""} ≈ ${rounded}`]);
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pNum(pObj)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
@@ -2524,7 +2528,16 @@
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
-                P.isNwReady = () => true;
+                P.notebook = [`${X} is <strong>normaal</strong> verdeeld met μ = ${nl(mu)} en σ = ${nl(sigma)}`,
+                              `${not.html} = ${nwHtml} ≈ ${rounded}`];
+                // Op de NumWorks gebruik je ≤ of ≥: die vorm moet erbij staan
+                P.isNwReady = (ast) => {
+                    if (containsNode(ast, nd => nd.op === "func")) return true;
+                    if (ast.op !== "prob") return false;
+                    const e = ast.event;
+                    return !e.eq && (!e.lo || e.loIncl) && (!e.hi || e.hiIncl);
+                };
+                P.nwNeededMsg = `Goed! Op de NumWorks gebruik je ≤ of ≥. Bij een normale verdeling is ${not.html} = ${nwHtml}. Schrijf die vorm er nu achter: ${not.html} = ${nwHtml} =`;
                 P.explanations[3].valueBody = `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);
@@ -2904,6 +2917,9 @@
                 ];
                 P.explanations[3].valueBody = `${solveTxt} Rond dit zelf af op ${D} ${D === 1 ? "decimaal" : "decimalen"} en schrijf op: ${U} ≈ …`;
                 P.bannersValue = [null, null, null, [P.banners[3][0], `Rond nu zelf af en schrijf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
+                P.notebook = [`${X} is <strong>normaal</strong> verdeeld met ${kind === "mu" ? "σ = " + nl(sigma) + " (μ onbekend)" : kind === "sigma" ? "μ = " + nl(mu) + " (σ onbekend)" : "μ = " + nl(mu) + " en σ = " + nl(sigma)}`,
+                              eqHtml,
+                              `${U === "g" ? '<span class="math-var">g</span>' : U} ≈ ${ans}`];
                 P.paramSpec = normalParamSpec(mu, sigma, kind === "grens" ? null : U,
                     `Bekijk nu in het animatiescherm hoe je dit oplost met de NumWorks. Schrijf daarna het antwoord op: ${U} ≈ … (afgerond op ${D} ${D === 1 ? "decimaal" : "decimalen"}).`);
                 P.bannersHidden = [null, null, null, [kind === "grens" ? `Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende` : `Parameters: μ = ${kind === "mu" ? "?" : pt(mu)}, σ = ${kind === "sigma" ? "?" : pt(sigma)}`, kind === "grens" ? `Kies nu zelf het juiste symbool en vul de kans in` : `Ga nu zelf verder op je NumWorks: kies het symbool en vul in wat je weet`, `Lees de uitkomst af en schrijf zelf op: ${U} ≈ … (${D} ${D === 1 ? "decimaal" : "decimalen"})`]];
@@ -3310,7 +3326,7 @@
                         return { ok: false, msg: hint || "De kansnotatie past niet bij de vraag. Lees goed wat er gevraagd wordt." };
                     }
                 }
-                if (q.section === "9.2" && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
+                if ((q.section === "9.2" || q.section === "9.3") && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
                     return { ok: false, msg: "Goed begin, maar zet de notatie ook om naar de vorm die je op de NumWorks invult (met ≤ of ≥)." };
                 }
                 return { ok: true, msg: "" };

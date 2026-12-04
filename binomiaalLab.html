@@ -2338,7 +2338,7 @@
                 if (ev.type === "range") {
                     const o1 = ev.aIncl ? "≤" : "<", o2 = ev.bIncl ? "≤" : "<";
                     const l1 = ev.aIncl ? "\\le" : "<", l2 = ev.bIncl ? "\\le" : "<";
-                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1}X${l2}${ev.b})` };
+                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1} X${l2} ${ev.b})` };
                 }
                 return { html: `P(${X} ${OPS[ev.type][0]} ${ev.a})`, latex: `P(X${OPS[ev.type][1]}${ev.a})` };
             }
@@ -2541,6 +2541,10 @@
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
+                // Zo staat de uitwerking in het schrift
+                P.notebook = (story ? [`${X} is aantal ${story.unit}`] : [])
+                    .concat([`${X} is <strong>binomiaal</strong> verdeeld met n = ${n} en p = ${pT}`,
+                             `${not.html}${nwN.html !== not.html ? " = " + nwN.html : ""} ≈ ${rounded}`]);
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pNum(pObj)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;
@@ -3374,6 +3378,10 @@
                 solvedNextBtn.className = "px-3.5 py-1 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition-colors";
                 solvedBar.append(solvedText, solvedNextBtn);
                 inputRow.insertBefore(solvedBar, inputRow.firstChild);
+                // "Zo staat het in je schrift": complete uitwerking na het juiste antwoord
+                const notebookBox = document.createElement("div");
+                notebookBox.className = "hidden mt-2.5 px-4 py-3 rounded-lg border border-slate-300 bg-white";
+                inputRow.insertBefore(notebookBox, solvedBar.nextSibling);
 
                 // Exponenten als 2x of x²+1 moeten volledig in de macht blijven staan
                 [formulaInput, exploreFormulaInput].forEach(f => { f.smartSuperscript = false; });
@@ -3741,9 +3749,17 @@
                     }
                 }
 
+                // Schermtoetsenbord (iPad) inklappen
+                function hideVirtualKeyboard() {
+                    try { if (window.mathVirtualKeyboard) window.mathVirtualKeyboard.hide(); } catch (e) {}
+                    try { formulaInput.blur(); } catch (e) {}
+                }
+                let lastRenderedIndex = -1;
+
                 function renderCurrentQuestion() {
                     const q = questions[currentIndex];
                     if (!q) return;
+                    if (lastRenderedIndex !== currentIndex) { hideVirtualKeyboard(); lastRenderedIndex = currentIndex; }
 
                     const total = questions.length;
                     const solvedCount = questions.filter(item => item.solved).length;
@@ -3880,10 +3896,16 @@
                     // Opgelost: geen nieuwe stap meer vragen
                     inputParts.forEach(el => el.classList.toggle("hidden", q.solved));
                     solvedBar.classList.toggle("hidden", !q.solved);
+                    notebookBox.classList.toggle("hidden", !q.solved || !q.problem.notebook);
                     if (q.solved) {
                         feedbackBox.classList.add("hidden");
                         solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"}! ${APP.solvedSuffix}`;
                         solvedNextBtn.textContent = nextBtn.textContent;
+                        if (q.problem.notebook) {
+                            notebookBox.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">📓 Zo staat het in je schrift</div>` +
+                                q.problem.notebook.map(l => `<div class="math-font text-base sm:text-lg text-slate-900 leading-relaxed">${formatMathText(l)}</div>`).join("");
+                        }
+                        hideVirtualKeyboard();
                     }
 
                     const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;

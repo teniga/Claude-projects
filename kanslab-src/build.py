@@ -397,6 +397,19 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                 xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });""")
 ui = rep(ui, 'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})`;',
          'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})${q.usedHelp ? " · met hulp" : ""}`;')
+ui = rep(ui, """                inputRow.insertBefore(solvedBar, inputRow.firstChild);""", """                inputRow.insertBefore(solvedBar, inputRow.firstChild);
+                // "Zo staat het in je schrift": complete uitwerking na het juiste antwoord
+                const notebookBox = document.createElement("div");
+                notebookBox.className = "hidden mt-2.5 px-4 py-3 rounded-lg border border-slate-300 bg-white";
+                inputRow.insertBefore(notebookBox, solvedBar.nextSibling);""")
+ui = rep(ui, """                        solvedNextBtn.textContent = nextBtn.textContent;
+""", """                        solvedNextBtn.textContent = nextBtn.textContent;
+                        if (q.problem.notebook) {
+                            notebookBox.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">📓 Zo staat het in je schrift</div>` +
+                                q.problem.notebook.map(l => `<div class="math-font text-base sm:text-lg text-slate-900 leading-relaxed">${formatMathText(l)}</div>`).join("");
+                        }
+""")
+ui = rep(ui, "solvedBar.classList.toggle(\"hidden\", !q.solved);", "solvedBar.classList.toggle(\"hidden\", !q.solved);\n                    notebookBox.classList.toggle(\"hidden\", !q.solved || !q.problem.notebook);")
 ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)", 2)
 ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };

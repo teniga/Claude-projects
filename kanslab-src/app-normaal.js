@@ -144,7 +144,16 @@
                      `<strong style="color: var(--emerald-dark);">${not.html} ≈ ${rounded}</strong>`]
                 ];
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(mu)}, σ = ${pt(sigma)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens of grenzen in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
-                P.isNwReady = () => true;
+                P.notebook = [`${X} is <strong>normaal</strong> verdeeld met μ = ${nl(mu)} en σ = ${nl(sigma)}`,
+                              `${not.html} = ${nwHtml} ≈ ${rounded}`];
+                // Op de NumWorks gebruik je ≤ of ≥: die vorm moet erbij staan
+                P.isNwReady = (ast) => {
+                    if (containsNode(ast, nd => nd.op === "func")) return true;
+                    if (ast.op !== "prob") return false;
+                    const e = ast.event;
+                    return !e.eq && (!e.lo || e.loIncl) && (!e.hi || e.hiIncl);
+                };
+                P.nwNeededMsg = `Goed! Op de NumWorks gebruik je ≤ of ≥. Bij een normale verdeling is ${not.html} = ${nwHtml}. Schrijf die vorm er nu achter: ${not.html} = ${nwHtml} =`;
                 P.explanations[3].valueBody = `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond dit zelf af op 3 decimalen en schrijf op: ${not.html} ≈ …`;
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.paramSpec = normalParamSpec(mu, sigma, null, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${not.html} ≈ … (afgerond op 3 decimalen).`);

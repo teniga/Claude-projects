@@ -8,7 +8,7 @@
                 if (ev.type === "range") {
                     const o1 = ev.aIncl ? "≤" : "<", o2 = ev.bIncl ? "≤" : "<";
                     const l1 = ev.aIncl ? "\\le" : "<", l2 = ev.bIncl ? "\\le" : "<";
-                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1}X${l2}${ev.b})` };
+                    return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1} X${l2} ${ev.b})` };
                 }
                 return { html: `P(${X} ${OPS[ev.type][0]} ${ev.a})`, latex: `P(X${OPS[ev.type][1]}${ev.a})` };
             }
@@ -211,6 +211,10 @@
                 P.bannersValue = [null, null, null, P.banners[3].slice(0, 2).concat([`Rond nu zelf af en schrijf op: ${not.html} ≈ … (3 decimalen)`])];
                 P.explanations[1].noParamsBody = `Succes = ${success}. ${X} = ${xdesc}. Hoeveel herhalingen zijn er (n) en hoe groot is de kans op succes per keer (p)? Die vul je straks zelf in.`;
                 P.bannersNoParams = [null, [`${X} = ${xdesc}`, `n = ? &nbsp;•&nbsp; p = ? <span style="color:var(--text-soft)">(vul je zelf in)</span>`, `<strong>${X} is binomiaal verdeeld</strong>`], null, null];
+                // Zo staat de uitwerking in het schrift
+                P.notebook = (story ? [`${X} is aantal ${story.unit}`] : [])
+                    .concat([`${X} is <strong>binomiaal</strong> verdeeld met n = ${n} en p = ${pT}`,
+                             `${not.html}${nwN.html !== not.html ? " = " + nwN.html : ""} ≈ ${rounded}`]);
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pNum(pObj)} → Volgende`, `Kies nu zelf het juiste symbool en vul de grens in`, `Lees de uitkomst af en schrijf zelf op: ${not.html} ≈ … (3 decimalen)`]];
                 P.isNwReady = (ast) => {
                     if (containsNode(ast, nd => nd.op === "func")) return true;

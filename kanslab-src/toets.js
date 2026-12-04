@@ -142,7 +142,7 @@
                         return { ok: false, msg: hint || "De kansnotatie past niet bij de vraag. Lees goed wat er gevraagd wordt." };
                     }
                 }
-                if (q.section === "9.2" && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
+                if ((q.section === "9.2" || q.section === "9.3") && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
                     return { ok: false, msg: "Goed begin, maar zet de notatie ook om naar de vorm die je op de NumWorks invult (met ≤ of ≥)." };
                 }
                 return { ok: true, msg: "" };

@@ -3060,9 +3060,17 @@
                     }
                 }
 
+                // Schermtoetsenbord (iPad) inklappen
+                function hideVirtualKeyboard() {
+                    try { if (window.mathVirtualKeyboard) window.mathVirtualKeyboard.hide(); } catch (e) {}
+                    try { formulaInput.blur(); } catch (e) {}
+                }
+                let lastRenderedIndex = -1;
+
                 function renderCurrentQuestion() {
                     const q = questions[currentIndex];
                     if (!q) return;
+                    if (lastRenderedIndex !== currentIndex) { hideVirtualKeyboard(); lastRenderedIndex = currentIndex; }
 
                     const total = questions.length;
                     const solvedCount = questions.filter(item => item.solved).length;
@@ -3178,6 +3186,7 @@
                         feedbackBox.classList.add("hidden");
                         solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"}! Dit is de vereenvoudigde afgeleide.`;
                         solvedNextBtn.textContent = nextBtn.textContent;
+                        hideVirtualKeyboard();
                     }
 
                     if (!q.solved && activeScreenMode === "practice") {
