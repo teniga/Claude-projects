@@ -848,9 +848,11 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div id="result-skills" class="p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
                 <div id="result-advice"></div>
                 <div class="flex flex-wrap gap-2 no-print">
+                    <button id="send-btn" type="button" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm">📨 Resultaat insturen naar docent</button>
                     <button id="print-btn" type="button" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm">🖨 Afdrukken / opslaan als pdf</button>
                     <button id="restart-btn" type="button" class="px-4 py-2 text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl">Nieuwe toets</button>
                 </div>
+                <div id="send-note" class="hidden no-print text-sm p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">Er is een nieuw tabblad met het formulier geopend. Je gegevens zijn al ingevuld: <strong>klik daar onderaan op Verzenden</strong>. Pas niets aan in het formulier. Geen tabblad gezien? Klik nog een keer op de groene knop.</div>
             </div>
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Uitwerking per vraag</div>
             <div id="result-list" class="space-y-3"></div>

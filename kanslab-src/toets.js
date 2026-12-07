@@ -634,6 +634,19 @@
                             </div>
                         </div>`;
                     renderSkillTable($("result-skills"), true);
+                    const skillTxt = [];
+                    skillStats().forEach((st, skill) => skillTxt.push(`${skill}: ${Math.round(st.points / st.total * 100)}% (${st.r1}/${st.total}${st.r2 ? ` +${st.r2} verb.` : ""})`));
+                    lastResult = {
+                        NAAM: cfg.name,
+                        CODE: cfg.code ? cfg.code.toUpperCase() : "geen (eigen getallen)",
+                        ONDERDEEL: `${cfg.section === "H9" ? "H9 compleet" : cfg.section + " " + SECTION_NAME[cfg.section]} · ${questions.length} vragen${cfg.mode === "tijd" ? ` · ${cfg.minutes} min` : ""}`,
+                        SCORE: String(pctv).replace(".", ","),
+                        RONDE1: `${r1} van ${total} in één keer goed`,
+                        RONDE2: `${r2} verbeterd · ${total - r1 - r2} fout`,
+                        VAARDIGHEDEN: skillTxt.join("; ")
+                    };
+                    $("send-btn").textContent = "📨 Resultaat insturen naar docent";
+                    $("send-note").classList.add("hidden");
                     const adv = [];
                     skillStats().forEach((s, skill) => { if ((s.points / s.total) < 0.8 && ADVICE[skill]) adv.push(`<li><strong>${skill}:</strong> ${ADVICE[skill]}</li>`); });
                     $("result-advice").innerHTML = adv.length ? `<div class="text-sm font-extrabold text-slate-800 mb-1">Advies om verder te oefenen</div><ul class="list-disc pl-5 text-sm text-slate-700 space-y-0.5">${adv.join("")}</ul>` : `<div class="text-sm font-bold text-emerald-700">Je beheerst alle onderdelen. Goed gedaan!</div>`;
@@ -668,7 +681,19 @@
                     });
                 }
                 $("print-btn").addEventListener("click", () => window.print());
-                $("restart-btn").addEventListener("click", () => { if (confirm("Een nieuwe toets starten? Dit overzicht verdwijnt (druk het eerst af).")) { show("setup-screen"); } });
+                // ---------- Insturen via Microsoft Forms (vooraf ingevulde link) ----------
+                const FORMS_URL = "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=QErq7NnXAka_yoF3EoWAnNaBXtXWeX5Bu1kdvpDc4tdURUtNTVdLSktQMzhLUkQ4RFE2OEo1VE1CRy4u&r8a9868e5ee4143cead4264fdde8b0946=NAAM&ra59ae5e831d643e69c955617551290e2=CODE&ra9b57b3c8a05450facb6f400084f5bf4=ONDERDEEL&r7b77f612022446cfad5c7abcedbf00e8=SCORE&r8787722e154644a9b4c467b3d1c306a3=RONDE1&r682c9907417145dd866ae131f71eeb19=RONDE2&r1cf6eaf6a05e46c5960315c2ba4082b9=VAARDIGHEDEN";
+                let lastResult = null;
+                function formsLink(res) {
+                    return FORMS_URL.replace(/=(NAAM|CODE|ONDERDEEL|SCORE|RONDE1|RONDE2|VAARDIGHEDEN)(?=&|$)/g, (m, key) => "=" + encodeURIComponent(res[key] || ""));
+                }
+                $("send-btn").addEventListener("click", () => {
+                    if (!lastResult) return;
+                    window.open(formsLink(lastResult), "_blank", "noopener");
+                    $("send-btn").textContent = "📨 Opnieuw openen";
+                    $("send-note").classList.remove("hidden");
+                });
+                $("restart-btn").addEventListener("click", () => { if (confirm("Een nieuwe toets starten? Dit overzicht verdwijnt (stuur het eerst in of druk het af).")) { show("setup-screen"); } });
 
                 // Waarschuwing bij per ongeluk sluiten tijdens de toets
                 window.addEventListener("beforeunload", (e) => { if (phase !== "klaar" && questions.length) { e.preventDefault(); e.returnValue = ""; } });
