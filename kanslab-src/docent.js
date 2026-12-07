@@ -44,14 +44,23 @@
                 row.push(cell); rows.push(row);
                 return rows.map(r => r.map(c => c.replace(/\s+/g, " ").trim()));
             }
+            // Vaardigheden-cel zonder controlecode (oudere versie van de toets)
+            const isSkillCell = t => { const parts = t.split(/;\s*/); return parts.length > 0 && parts.every(p0 => SKILL_RE.test(p0.trim())); };
             function parseRows(text) {
                 const out = [];
-                splitTsv(text).forEach((cells, idx) => {
-                    if (!cells.join("").trim()) return;
-                    const j = cells.findIndex(c => CODE_RE.test(c));
-                    if (j < 0 || j < 6) return; // kopregel of onvolledige rij
+                // Alle cellen achter elkaar (regeleinden maken dan niet meer uit); elke inzending eindigt met de cel met de controlecode
+                const tokens = [].concat(...splitTsv(text)).filter(c => c !== "");
+                const groups = [];
+                let start = 0;
+                tokens.forEach((t, k) => {
+                    if (!CODE_RE.test(t) && !isSkillCell(t)) return;
+                    if (k - start >= 6) groups.push(tokens.slice(start, k + 1));
+                    start = k + 1;
+                });
+                groups.forEach((cells, idx) => {
+                    const j = cells.length - 1;
                     const m = cells[j].match(CODE_RE);
-                    const vals = cells.slice(j - 6, j).concat([cells[j].replace(CODE_RE, "")]);
+                    const vals = cells.slice(j - 6, j).concat([m ? cells[j].replace(CODE_RE, "") : cells[j]]);
                     const before = cells.slice(0, j - 6);
                     const skills = {};
                     vals[6].split(/;\s*/).forEach(part => {
@@ -67,7 +76,7 @@
                         date: dates.length ? dates[dates.length - 1] : "",
                         code: vals[1], onderdeel: vals[2],
                         score: toNum(vals[3]), r1txt: vals[4], r2txt: vals[5],
-                        skills, ok: controlCode(vals) === m[1].toUpperCase()
+                        skills, ok: m ? controlCode(vals) === m[1].toUpperCase() : null
                     });
                 });
                 return out;
@@ -83,7 +92,7 @@
                     list = list.filter(r => last.get(((r.email || r.name) + "|" + r.code + "|" + r.onderdeel).toLowerCase()) === r);
                 }
                 const val = r => sortKey === "name" ? r.name.toLowerCase() : sortKey === "score" ? (r.score == null ? -1 : r.score)
-                    : sortKey === "ok" ? (r.ok ? 1 : 0) : (r.skills[sortKey] ? r.skills[sortKey].pct : -1);
+                    : sortKey === "ok" ? (r.ok === true ? 2 : r.ok === null ? 1 : 0) : (r.skills[sortKey] ? r.skills[sortKey].pct : -1);
                 return list.slice().sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || a.row - b.row; });
             }
             function usedSkills(list) {
@@ -110,7 +119,7 @@
                 // Samenvatting
                 const scores = list.map(r => r.score).filter(v => v != null);
                 const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
-                const bad = list.filter(r => !r.ok).length;
+                const bad = list.filter(r => r.ok === false).length;
                 const skillAvg = {};
                 skills.forEach(k => {
                     const v = list.filter(r => r.skills[k]).map(r => r.skills[k].pct);
@@ -134,10 +143,10 @@
                 list.forEach(r => {
                     const isSel = selected === r;
                     html += `<tr data-row="${r.row}" class="border-b border-slate-100 cursor-pointer ${isSel ? "bg-blue-50" : "hover:bg-slate-50"}">
-                        <td class="sticky left-0 ${isSel ? "bg-blue-50" : "bg-white"} px-1.5 py-1"><div class="font-semibold ${r.ok ? "text-slate-900" : "text-red-700"} leading-tight">${esc(r.name)}</div><div class="text-[0.7rem] text-slate-500 leading-tight">${esc(r.code)}${r.date ? " · " + esc(r.date.split(" ")[0]) : ""}</div></td>
+                        <td class="sticky left-0 ${isSel ? "bg-blue-50" : "bg-white"} px-1.5 py-1"><div class="font-semibold ${r.ok === false ? "text-red-700" : "text-slate-900"} leading-tight">${esc(r.name)}</div><div class="text-[0.7rem] text-slate-500 leading-tight">${esc(r.code)}${r.date ? " · " + esc(r.date.split(" ")[0]) : ""}</div></td>
                         <td class="px-1 py-1 text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(r.score)}">${r.score == null ? "–" : String(r.score).replace(".", ",") + "%"}</span></td>
                         ${skills.map(k => { const s = r.skills[k]; return `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-bold ${pctClass(s ? s.pct : null)}" title="${s ? `${esc(k)}: ${s.r1}/${s.total} in één keer goed${s.r2 ? `, ${s.r2} verbeterd` : ""}` : "niet getoetst"}">${pctText(s ? s.pct : null)}</div></td>`; }).join("")}
-                        <td class="px-1 py-1 text-center font-bold ${r.ok ? "text-emerald-600" : "text-red-600"}" title="${r.ok ? "ongewijzigd" : "aangepast na het openen van Forms"}">${r.ok ? "✓" : "✗"}</td></tr>`;
+                        <td class="px-1 py-1 text-center font-bold ${r.ok === true ? "text-emerald-600" : r.ok === null ? "text-slate-400" : "text-red-600"}" title="${r.ok === true ? "ongewijzigd" : r.ok === null ? "geen controlecode (ingestuurd met een oudere versie van de toets)" : "aangepast na het openen van Forms"}">${r.ok === true ? "✓" : r.ok === null ? "?" : "✗"}</td></tr>`;
                 });
                 html += `</tbody><tfoot><tr class="border-t-2 border-slate-300"><td class="sticky left-0 bg-white px-1.5 py-1.5 font-extrabold text-slate-800">Klasgemiddelde</td><td class="text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(avg)}">${avg == null ? "–" : Math.round(avg) + "%"}</span></td>${skills.map(k => `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-extrabold ring-2 ring-slate-300 ${pctClass(skillAvg[k] ? skillAvg[k].avg : null)}" title="${skillAvg[k] ? skillAvg[k].n + " leerlingen" : ""}">${pctText(skillAvg[k] ? skillAvg[k].avg : null)}</div></td>`).join("")}<td></td></tr></tfoot></table>`;
                 $("grid").innerHTML = html;
@@ -170,7 +179,7 @@
                             <div class="text-xl font-extrabold text-slate-900">${esc(r.name)}</div>
                             <div class="text-xs text-slate-500">${r.account && r.account !== r.name ? `account: ${esc(r.account)} · ` : ""}${esc(r.email)}${r.date ? " · " + esc(r.date) : ""}</div>
                             <div class="text-xs text-slate-500">${esc(r.onderdeel)} · toetscode ${esc(r.code)} · ${esc(r.r1txt)} · ${esc(r.r2txt)}</div>
-                            ${r.ok ? "" : `<div class="mt-1 text-sm font-bold text-red-700">✗ De gegevens zijn aangepast na het openen van Forms. Vertrouw deze uitslag niet.</div>`}
+                            ${r.ok === true ? "" : r.ok === null ? `<div class="mt-1 text-sm font-semibold text-slate-600">? Geen controlecode: ingestuurd met een oudere versie van de toets.</div>` : `<div class="mt-1 text-sm font-bold text-red-700">✗ De gegevens zijn aangepast na het openen van Forms. Vertrouw deze uitslag niet.</div>`}
                         </div>
                         <div class="flex items-center gap-2"><span class="text-3xl font-extrabold ${r.score >= 80 ? "text-emerald-700" : r.score >= 55 ? "text-amber-600" : "text-red-700"}">${r.score == null ? "–" : String(r.score).replace(".", ",") + "%"}</span>
                             <button id="detail-close" type="button" class="no-print px-2 py-1 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">✕</button></div>
