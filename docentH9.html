@@ -784,11 +784,30 @@
             const toNum = t => { const v = parseFloat(String(t).replace(",", ".")); return isNaN(v) ? null : v; };
 
             // ---------- Plakken → records ----------
+            // Excel zet cellen met een regeleinde tussen "aanhalingstekens"; die regeleinden horen bij de cel, niet bij een nieuwe rij
+            function splitTsv(text) {
+                const rows = [];
+                let row = [], cell = "", i = 0, quoted = false, atStart = true;
+                const s = String(text).replace(/\r\n?/g, "\n");
+                while (i < s.length) {
+                    const ch = s[i];
+                    if (quoted) {
+                        if (ch === '"' && s[i + 1] === '"') { cell += '"'; i += 2; continue; }
+                        if (ch === '"' && (i + 1 >= s.length || s[i + 1] === "\t" || s[i + 1] === "\n")) { quoted = false; i++; continue; }
+                        cell += ch; i++; continue;
+                    }
+                    if (ch === '"' && atStart) { quoted = true; atStart = false; i++; continue; }
+                    if (ch === "\t") { row.push(cell); cell = ""; atStart = true; i++; continue; }
+                    if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; atStart = true; i++; continue; }
+                    cell += ch; atStart = false; i++;
+                }
+                row.push(cell); rows.push(row);
+                return rows.map(r => r.map(c => c.replace(/\s+/g, " ").trim()));
+            }
             function parseRows(text) {
                 const out = [];
-                String(text).split(/\r?\n/).forEach((line, idx) => {
-                    if (!line.trim()) return;
-                    const cells = line.split("\t").map(c => c.trim().replace(/^"|"$/g, ""));
+                splitTsv(text).forEach((cells, idx) => {
+                    if (!cells.join("").trim()) return;
                     const j = cells.findIndex(c => CODE_RE.test(c));
                     if (j < 0 || j < 6) return; // kopregel of onvolledige rij
                     const m = cells[j].match(CODE_RE);
