@@ -2795,7 +2795,7 @@
                 if (parts[0].ast.op !== "prob") return { status: "warning", msg: `Begin met de kansnotatie, bijvoorbeeld ${P.notationHtml} = … Anders is je uitwerking niet volledig.` };
                 if (parts.length < 2) return { status: "warning", msg: `Zet achter ${P.notationHtml} een = en je berekening.` };
                 let vals;
-                try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
+                try { vals = parts.map((pp, i) => i === 0 ? null : evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e instanceof TypeError ? "Deze berekening kan ik niet lezen. Schrijf alleen getallen, breuken, · en binomial(…) achter het =-teken." : e.message }; }
                 const T = P.target;
                 for (let i = 1; i < parts.length; i++) {
                     const tol = partTolerance(parts[i].ast, 1e-9);
@@ -2832,7 +2832,7 @@
                 if (parts[0].ast.op !== "expect") return { status: "warning", msg: `Begin met E(${v}) = … Anders is je uitwerking niet volledig.` };
                 if (parts.length < 2) return { status: "warning", msg: `Zet achter E(${v}) een = en je berekening: Σ ${v.toLowerCase()} · P(${v} = ${v.toLowerCase()}).` };
                 let vals;
-                try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
+                try { vals = parts.map((pp, i) => i === 0 ? null : evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e instanceof TypeError ? "Deze berekening kan ik niet lezen. Schrijf alleen getallen, breuken, · en binomial(…) achter het =-teken." : e.message }; }
                 for (let i = 1; i < parts.length; i++) {
                     const tol = partTolerance(parts[i].ast, 1e-9);
                     if (!(Math.abs(vals[i] - P.E) <= tol)) {

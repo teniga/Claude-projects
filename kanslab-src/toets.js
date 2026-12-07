@@ -639,12 +639,14 @@
                     lastResult = {
                         NAAM: cfg.name,
                         CODE: cfg.code ? cfg.code.toUpperCase() : "geen (eigen getallen)",
-                        ONDERDEEL: `${cfg.section === "H9" ? "H9 compleet" : cfg.section + " " + SECTION_NAME[cfg.section]} · ${questions.length} vragen${cfg.mode === "tijd" ? ` · ${cfg.minutes} min` : ""}`,
+                        ONDERDEEL: `${cfg.section === "H9" ? "H9 compleet" : SECTION_NAME[cfg.section]} · ${questions.length} vragen${cfg.mode === "tijd" ? ` · ${cfg.minutes} min` : ""}`,
                         SCORE: String(pctv).replace(".", ","),
                         RONDE1: `${r1} van ${total} in één keer goed`,
                         RONDE2: `${r2} verbeterd · ${total - r1 - r2} fout`,
                         VAARDIGHEDEN: skillTxt.join("; ")
                     };
+                    sealResult(lastResult);
+                    $("result-head").insertAdjacentHTML("beforeend", `<div class="mt-1 text-xs text-slate-500">Controlecode: <span class="font-mono font-bold text-slate-700">${lastResult.CONTROLE}</span></div>`);
                     $("send-btn").textContent = "📨 Resultaat insturen naar docent";
                     $("send-note").classList.add("hidden");
                     const adv = [];
@@ -684,6 +686,55 @@
                 // ---------- Insturen via Microsoft Forms (vooraf ingevulde link) ----------
                 const FORMS_URL = "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=QErq7NnXAka_yoF3EoWAnNaBXtXWeX5Bu1kdvpDc4tdURUtNTVdLSktQMzhLUkQ4RFE2OEo1VE1CRy4u&r8a9868e5ee4143cead4264fdde8b0946=NAAM&ra59ae5e831d643e69c955617551290e2=CODE&ra9b57b3c8a05450facb6f400084f5bf4=ONDERDEEL&r7b77f612022446cfad5c7abcedbf00e8=SCORE&r8787722e154644a9b4c467b3d1c306a3=RONDE1&r682c9907417145dd866ae131f71eeb19=RONDE2&r1cf6eaf6a05e46c5960315c2ba4082b9=VAARDIGHEDEN";
                 let lastResult = null;
+                // Controlecode: verandert als iemand na het openen iets aanpast in het formulier
+                const FIELDS = ["NAAM", "CODE", "ONDERDEEL", "SCORE", "RONDE1", "RONDE2", "VAARDIGHEDEN"];
+                const normField = v => {
+                    let t = String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase();
+                    if (/^-?[\d]+([.,]\d+)?$/.test(t)) t = String(parseFloat(t.replace(",", ".")));
+                    return t;
+                };
+                function controlCode(vals) {
+                    const str = "KL9|" + vals.map(normField).join("|") + "|v1";
+                    let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+                    for (let i = 0; i < str.length; i++) {
+                        const c = str.charCodeAt(i);
+                        h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+                        h2 = Math.imul(h2 ^ (c + i), 2246822519) >>> 0;
+                    }
+                    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                    let out = "", x = (h1 ^ (h2 >>> 7)) >>> 0, y = h2;
+                    for (let i = 0; i < 6; i++) { out += A[(i < 3 ? x : y) % 32]; if (i < 3) x = Math.floor(x / 32); else y = Math.floor(y / 32); }
+                    return out;
+                }
+                const CODE_RE = /\s*\|\|\s*controlecode:\s*([A-Z0-9]{6})\s*$/i;
+                function sealResult(res) {
+                    const base = FIELDS.map(k => res[k]);
+                    res.CONTROLE = controlCode(base);
+                    res.VAARDIGHEDEN = `${res.VAARDIGHEDEN} || controlecode: ${res.CONTROLE}`;
+                    return res;
+                }
+                function checkPasted(text) {
+                    const rows = [];
+                    String(text).split(/\r?\n/).forEach(line => {
+                        if (!line.trim()) return;
+                        const cells = line.split("\t").map(c => c.replace(/^"|"$/g, ""));
+                        const j = cells.findIndex(c => CODE_RE.test(c));
+                        if (j < 0) { if (!/controlecode|vaardigheden/i.test(line)) rows.push({ name: cells.find(c => c.trim()) || "?", status: "nocode" }); return; }
+                        if (j < 6) { rows.push({ name: cells[0] || "?", status: "short" }); return; }
+                        const m = cells[j].match(CODE_RE);
+                        const vals = cells.slice(j - 6, j).concat([cells[j].replace(CODE_RE, "")]);
+                        rows.push({ name: vals[0], score: vals[3], code: vals[1], status: controlCode(vals) === m[1].toUpperCase() ? "ok" : "changed" });
+                    });
+                    return rows;
+                }
+                $("check-btn").addEventListener("click", () => {
+                    const rows = checkPasted($("check-input").value);
+                    const lab = { ok: ["bg-emerald-100 text-emerald-800", "✓ ongewijzigd"], changed: ["bg-red-100 text-red-800", "✗ aangepast na insturen"], nocode: ["bg-amber-100 text-amber-800", "geen controlecode gevonden"], short: ["bg-amber-100 text-amber-800", "kopieer vanaf de kolom Naam"] };
+                    if (!rows.length) { $("check-output").innerHTML = `<div class="text-amber-700 font-semibold">Niets gevonden. Plak de rijen uit Excel (met de kolommen Naam t/m Vaardigheden).</div>`; return; }
+                    const bad = rows.filter(r => r.status === "changed").length;
+                    $("check-output").innerHTML = `<div class="font-semibold text-slate-700 mb-1">${rows.length} rij(en) gecontroleerd · ${bad ? `<span class="text-red-700">${bad} aangepast</span>` : `<span class="text-emerald-700">niets aangepast</span>`}</div>
+                        <table class="w-full text-sm"><tbody>${rows.map(r => `<tr class="border-t border-slate-100"><td class="py-1 pr-3 font-semibold text-slate-800">${esc(r.name)}</td><td class="py-1 pr-3">${r.score !== undefined ? esc(r.score) + "%" : ""}</td><td class="py-1 pr-3 text-slate-500">${r.code ? esc(r.code) : ""}</td><td class="py-1 text-right"><span class="px-2 py-0.5 rounded text-xs font-bold ${lab[r.status][0]}">${lab[r.status][1]}</span></td></tr>`).join("")}</tbody></table>`;
+                });
                 function formsLink(res) {
                     return FORMS_URL.replace(/=(NAAM|CODE|ONDERDEEL|SCORE|RONDE1|RONDE2|VAARDIGHEDEN)(?=&|$)/g, (m, key) => "=" + encodeURIComponent(res[key] || ""));
                 }

@@ -800,14 +800,23 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <div class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Vragen</div>
                     <div class="flex flex-col gap-2 text-slate-800">
-                        <label class="flex items-center gap-2"><input type="radio" name="seed" id="seed-random" checked> Andere getallen voor iedere leerling</label>
-                        <label class="flex flex-wrap items-center gap-2"><input type="radio" name="seed" id="seed-code"> Zelfde toets voor iedereen met toetscode:
-                            <input id="code-input" type="text" autocomplete="off" placeholder="bijv. H9-A3" class="w-36 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg uppercase"></label>
+                        <label class="flex items-center gap-2"><input type="radio" name="seed" id="seed-random" checked> Geen toetscode: je krijgt je eigen, willekeurige vragen</label>
+                        <label class="flex flex-wrap items-center gap-2"><input type="radio" name="seed" id="seed-code"> Ik heb een toetscode van mijn docent:
+                            <input id="code-input" type="text" autocomplete="off" placeholder="code" class="w-36 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg uppercase"></label>
                     </div>
                 </div>
                 <div id="setup-error" class="hidden px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm font-semibold"></div>
                 <button id="start-btn" type="button" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors text-base">Start toets</button>
             </div>
+            <details id="teacher-check" class="mt-8 pt-4 border-t border-slate-200 text-sm text-slate-600">
+                <summary class="cursor-pointer font-semibold text-slate-500 hover:text-slate-700">Voor de docent: ingestuurde resultaten controleren</summary>
+                <div class="mt-3 space-y-2">
+                    <p>Open in Forms de antwoorden in Excel. Selecteer de rijen van de kolom <strong>Naam</strong> tot en met <strong>Vaardigheden</strong> (of hele rijen), kopieer ze en plak ze hieronder. Per rij zie je of de gegevens na het insturen zijn aangepast.</p>
+                    <textarea id="check-input" rows="5" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" placeholder="Plak hier de rijen uit Excel"></textarea>
+                    <button id="check-btn" type="button" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg">Controleren</button>
+                    <div id="check-output"></div>
+                </div>
+            </details>
         </section>
 
         <!-- RONDE 1: MAKEN -->
@@ -852,7 +861,7 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                     <button id="print-btn" type="button" class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm">🖨 Afdrukken / opslaan als pdf</button>
                     <button id="restart-btn" type="button" class="px-4 py-2 text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl">Nieuwe toets</button>
                 </div>
-                <div id="send-note" class="hidden no-print text-sm p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">Er is een nieuw tabblad met het formulier geopend. Je gegevens zijn al ingevuld: <strong>klik daar onderaan op Verzenden</strong>. Pas niets aan in het formulier. Geen tabblad gezien? Klik nog een keer op de groene knop.</div>
+                <div id="send-note" class="hidden no-print text-sm p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">Er is een nieuw tabblad met het formulier geopend. Je gegevens zijn al ingevuld: <strong>klik daar onderaan op Verzenden</strong>. Pas niets aan in het formulier: met de controlecode ziet je docent of er na het openen iets is veranderd. Geen tabblad gezien? Klik nog een keer op de groene knop.</div>
             </div>
             <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1">Uitwerking per vraag</div>
             <div id="result-list" class="space-y-3"></div>
