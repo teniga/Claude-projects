@@ -6,7 +6,7 @@
             const LEVELS = {
                 "9.2": ["P(X = k)", "P(X ≤ k)", "Omzetten", "Tussen twee grenzen", "In woorden"],
                 "9.3": ["Links van een grens", "Rechts van een grens", "Tussen twee grenzen", "In woorden", "Gemengd+"],
-                "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Gemengd+"]
+                "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Normaal + binomiaal"]
             };
             const GEN = { "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
             const SECTION_NAME = { "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
@@ -20,7 +20,9 @@
                 "9.3 NumWorks & afronden": "NormaalLab, stap 4 (NumWorks) en afronden op 3 decimalen.",
                 "9.4 Kansvergelijking": "NormaalLab+, stap 3 (Vergelijking): let op links of rechts van de grens.",
                 "9.4 Parameters μ en σ": "NormaalLab+, laat de onbekende leeg of zet er een ? in.",
-                "9.4 Oplossen & afronden": "NormaalLab+, stap 4 (NumWorks & oplossen)."
+                "9.4 Oplossen & afronden": "NormaalLab+, stap 4 (NumWorks & oplossen).",
+                "9.4 Normaal → kans p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 1.",
+                "9.4 Binomiaal met p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 2: gebruik p uit deel 1."
             };
 
             // ---------- Toeval met zaadje (zelfde toets voor iedereen met dezelfde code) ----------
@@ -62,6 +64,16 @@
                     parts.push({ type: "notation", label: "Kansnotatie", skill: "9.3 Kansnotatie" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.3 Parameters μ en σ" });
                     parts.push({ type: "answer", label: "Antwoord", skill: "9.3 NumWorks & afronden" });
+                } else if (P.nextStage) {
+                    // Normaal + binomiaal: onderdelen van deel 1 (P) en deel 2 (P.nextStage)
+                    const P2 = P.nextStage;
+                    parts.push({ type: "notation", label: "Deel 1 · kansnotatie", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "params", label: "Deel 1 · μ en σ", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "answer", label: "Deel 1 · kans p", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "xdef", label: "Deel 2 · Y is aantal …", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "notation", label: "Deel 2 · kansnotatie", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "params", label: "Deel 2 · n en p", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "answer", label: "Deel 2 · antwoord", skill: "9.4 Binomiaal met p", P: P2 });
                 } else {
                     parts.push({ type: "equation", label: "Kansvergelijking", skill: "9.4 Kansvergelijking" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.4 Parameters μ en σ" });
@@ -89,17 +101,18 @@
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
                 return !String(part.value || "").trim();
             }
+            const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
                 if (part.type === "params") {
-                    const spec = q.problem.paramSpec;
+                    const spec = PP(q, part).paramSpec;
                     return spec.allowEmpty ? part.value.some(v => String(v).trim()) : part.value.every(v => String(v).trim());
                 }
                 return Boolean(String(part.value || "").trim());
             }
 
             function checkPart(q, part) {
-                const P = q.problem;
+                const P = PP(q, part);
                 if (part.dontKnow) return { ok: false, msg: "Weet ik niet." };
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
@@ -112,7 +125,7 @@
                         const r = P.paramSpec.check(part.value.map(v => String(v)));
                         return r.status === "wrong" ? { ok: false, msg: r.msg } : { ok: true, msg: r.status === "typo" ? r.msg : "" };
                     }
-                    if (part.type === "notation") return checkNotationPart(q, part.value);
+                    if (part.type === "notation") return checkNotationPart(P, part.value, q.section === "9.2" || q.section === "9.3" || Boolean(part.P));
                     if (part.type === "equation") {
                         const P2 = Object.assign(Object.create(P), {
                             exampleEqHtml: "P( … ) = de gegeven kans",
@@ -122,13 +135,12 @@
                         if (r.status === "step" || r.status === "solved") return { ok: true, msg: "" };
                         return { ok: false, msg: r.msg };
                     }
-                    if (part.type === "answer") return checkAnswerPart(q, part.value);
+                    if (part.type === "answer") return checkAnswerPart(P, part.value);
                 } catch (e) { return { ok: false, msg: e.message || "Kan niet worden nagekeken." }; }
                 return { ok: false, msg: "" };
             }
 
-            function checkNotationPart(q, raw) {
-                const P = q.problem;
+            function checkNotationPart(P, raw, needNw) {
                 const src = String(raw).trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
                 let parts;
                 try { parts = parseChain(src); } catch (e) { return { ok: false, msg: e.message }; }
@@ -142,14 +154,13 @@
                         return { ok: false, msg: hint || "De kansnotatie past niet bij de vraag. Lees goed wat er gevraagd wordt." };
                     }
                 }
-                if ((q.section === "9.2" || q.section === "9.3") && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
+                if (needNw && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
                     return { ok: false, msg: "Goed begin, maar zet de notatie ook om naar de vorm die je op de NumWorks invult (met ≤ of ≥)." };
                 }
                 return { ok: true, msg: "" };
             }
 
-            function checkAnswerPart(q, raw) {
-                const P = q.problem;
+            function checkAnswerPart(P, raw) {
                 let s = String(raw).trim();
                 const cut = Math.max(s.lastIndexOf("="), s.lastIndexOf("≈"));
                 if (cut >= 0) s = s.slice(cut + 1);
@@ -158,13 +169,14 @@
                 const v = parseFloat(s);
                 const decs = s.includes(".") ? s.split(".")[1].length : 0;
                 const D = P.decimals;
-                const T = q.section === "9.4" ? P.trueU : P.target;
+                const isEq = Boolean(P.kind);
+                const T = isEq ? P.trueU : P.target;
                 const word = D === 1 ? "decimaal" : "decimalen";
-                if (decs <= D && Math.abs(v - roundTo(T, D)) < 1e-9) return { ok: true, msg: "" };
+                if (!isEq ? isRoundedAnswer({ value: v, decimals: decs }, P) : (decs <= D && Math.abs(v - roundTo(T, D)) < 1e-9)) return { ok: true, msg: "" };
                 const tolOwn = 0.5 * Math.pow(10, -decs) * 1.0001 + 1e-12;
                 if (Math.abs(v - T) <= tolOwn && decs > D) return { ok: false, msg: `Juiste waarde, maar rond af op ${D} ${word}.` };
                 if (Math.abs(v - T) <= tolOwn && decs < D) return { ok: false, msg: `Rond af op ${D} ${word} (niet minder).` };
-                if (q.section === "9.4") {
+                if (isEq) {
                     const w = (P.wrongFinals || []).find(wf => Math.abs(wf.value - v) <= tolOwn + 1e-9);
                     if (w) return { ok: false, msg: w.msg };
                 } else {
@@ -176,15 +188,15 @@
             }
 
             function modelAnswer(q, part) {
-                const P = q.problem;
-                if (part.type === "xdef") return `<span class="math-var">X</span> is aantal ${P.story.unit}`;
+                const P = PP(q, part);
+                if (part.type === "xdef") return `<span class="math-var">${P.xVar || "X"}</span> is aantal ${P.story.unit}`;
                 if (part.type === "notation") return P.nwHtml && P.nwHtml !== P.notationHtml ? `${P.notationHtml} = ${P.nwHtml}` : P.notationHtml;
                 if (part.type === "equation") return P.eqHtml;
                 if (part.type === "params") {
-                    if (q.section === "9.2") return `n = ${P.n}, p = ${pText(P.pObj)}`;
+                    if (P.n !== undefined) return `n = ${P.n}, p ${P.pObj.shown !== undefined ? "≈" : "="} ${pText(P.pObj)}`;
                     return `μ = ${P.kind === "mu" ? "?" : nl(P.mu)}, σ = ${P.kind === "sigma" ? "?" : nl(P.sigma)}`;
                 }
-                if (q.section === "9.4") return `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈ ${P.ans}`;
+                if (P.kind) return `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈ ${P.ans}`;
                 return `${P.notationHtml} ≈ ${P.rounded}`;
             }
 
@@ -258,15 +270,16 @@
                     const locked = Boolean(opts.locked);
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
+                    const P = PP(q, part);
                     if (part.type === "xdef") {
-                        wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">X</span> is aantal</span>`;
+                        wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">${P.xVar || "X"}</span> is aantal</span>`;
                         const inp = document.createElement("input");
                         inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…………"; inp.className = inputCls + " flex-1 min-w-[180px]";
                         inp.value = part.value; inp.disabled = locked;
                         inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
                         wrap.appendChild(inp);
                     } else if (part.type === "params") {
-                        q.problem.paramSpec.fields.forEach((f, i) => {
+                        P.paramSpec.fields.forEach((f, i) => {
                             const lab = document.createElement("span");
                             lab.className = "math-font text-lg" + (i ? " ml-2" : "");
                             lab.innerHTML = `${f.labelHtml} =`;
@@ -276,7 +289,7 @@
                             inp.addEventListener("input", () => { part.value[i] = inp.value; onChange(); });
                             wrap.append(lab, inp);
                         });
-                        if (q.problem.paramSpec.allowEmpty) {
+                        if (P.paramSpec.allowEmpty) {
                             const tip = document.createElement("span");
                             tip.className = "text-xs text-slate-500";
                             tip.textContent = "(onbekend? laat leeg of zet een ?)";
@@ -285,14 +298,14 @@
                     } else if (part.type === "answer") {
                         const lab = document.createElement("span");
                         lab.className = "math-font text-lg";
-                        lab.innerHTML = q.section === "9.4" ? `${q.problem.U === "g" ? '<span class="math-var">g</span>' : q.problem.U} ≈` : "Antwoord ≈";
+                        lab.innerHTML = P.kind ? `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈` : (P.combo === "norm" ? "p ≈" : "Antwoord ≈");
                         const inp = document.createElement("input");
                         inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…"; inp.className = inputCls + " w-36";
                         inp.value = part.value; inp.disabled = locked;
                         inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
                         const tip = document.createElement("span");
                         tip.className = "text-xs text-slate-500";
-                        tip.textContent = q.section === "9.4" ? `(afgerond op ${q.problem.decimals} ${q.problem.decimals === 1 ? "decimaal" : "decimalen"})` : "(afgerond op 3 decimalen)";
+                        tip.textContent = `(afgerond op ${P.decimals} ${P.decimals === 1 ? "decimaal" : "decimalen"})`;
                         wrap.append(lab, inp, tip);
                     } else {
                         const col = document.createElement("div");
@@ -330,7 +343,7 @@
                     box.className = "px-4 py-3 bg-slate-50 border-b border-slate-200";
                     const head = `<div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Vraag ${q.index + 1} · ${SECTION_NAME[q.section]}</div>`;
                     if (q.problem.storyHtml) {
-                        box.innerHTML = head + `<div class="text-sm sm:text-base text-slate-800 leading-snug">${formatMathText(q.problem.storyHtml)}</div>`;
+                        box.innerHTML = head + `<div class="text-sm sm:text-base text-slate-800 leading-snug">${formatMathText(q.problem.comboStoryHtml || q.problem.storyHtml)}</div>`;
                     } else {
                         box.innerHTML = head;
                         const mf = document.createElement("math-field");
@@ -569,7 +582,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
-                                : part.type === "params" ? q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
+                                : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·");
                             if (!part.r1.ok) {
                                 const fb = part.r2 ? part.r2.msg : part.r1.msg;

@@ -339,7 +339,7 @@
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: `antwoord (${P.decimals} decimalen)`, animCls: "anim-enter" }));
                     }
                 }, 4500);
             }

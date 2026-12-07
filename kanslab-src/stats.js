@@ -12,8 +12,8 @@
             }
             function pt(x, d) { return (d === undefined) ? String(+x.toFixed(10)) : x.toFixed(d); }
             function nlLatex(x, d) { return ((d === undefined) ? String(+x.toFixed(10)) : x.toFixed(d)).replace(".", "{,}"); }
-            function pText(p) { return p.frac ? p.frac : nl(p.value); }          // p als breuk (1/6) of decimaal
-            function pNum(p) { return p.frac ? p.frac : pt(p.value); }
+            function pText(p) { return p.frac ? p.frac : nl(p.shown !== undefined ? p.shown : p.value); }          // p als breuk (1/6) of decimaal
+            function pNum(p) { return p.frac ? p.frac : pt(p.shown !== undefined ? p.shown : p.value); }
             function pLatex(p) { return p.frac ? `\\frac{${p.frac.split("/")[0]}}{${p.frac.split("/")[1]}}` : nlLatex(p.value); }
 
             function logFact(n) { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; }
@@ -312,10 +312,10 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && (n.name === "X" || n.name === "x");
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
-                    const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null };
+                    const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
                     const flip = { "<": ">", ">": "<", "≤": "≥", "≥": "≤", "=": "=" };
                     const apply = (op, bound) => {          // op zoals in "X op bound"
                         if (op === "=") ev.eq = bound;
@@ -413,7 +413,7 @@
                     case "num": return node.value;
                     case "var": {
                         if (Object.prototype.hasOwnProperty.call(ctx.vars || {}, node.name)) return ctx.vars[node.name];
-                        if (node.name === "X" || node.name === "x") throw new Error("X mag alleen binnen P( ... ) staan.");
+                        if (["X", "x", "Y", "y"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
                         throw new Error(`Onbekende letter: ${node.name}`);
                     }
                     case "neg": return -ev(node.expr);
@@ -430,7 +430,7 @@
 
             function evalProb(e, ctx) {
                 const ev = n => evalAst(n, ctx);
-                const d = ctx.dist;
+                const d = (ctx.dists && ctx.dists[e.v]) || ctx.dist;
                 const lo = e.lo ? ev(e.lo) : -Infinity, hi = e.hi ? ev(e.hi) : Infinity;
                 if (d.type === "binom") {
                     let s = 0;
@@ -1004,7 +1004,7 @@
                     return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
                 }
                 for (let i = 1; i < parts.length; i++) {
-                    const tol = partTolerance(parts[i].ast, 1e-7);
+                    const tol = Math.max(partTolerance(parts[i].ast, 1e-7), P.extraTol || 0);
                     if (Math.abs(vals[i] - T) > tol) {
                         const lit = literalInfo(parts[i].ast);
                         let hint = P.valueHint ? P.valueHint(vals[i], tol) : "";
@@ -1016,8 +1016,8 @@
                 const lastLit = literalInfo(parts[parts.length - 1].ast);
                 if (lastLit) {
                     if (!q.calcShown) return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
-                    if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
-                    if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
+                    if (isRoundedAnswer(lastLit, P)) return { status: "solved" };
+                    if (lastLit.decimals < Math.min(...(P.acceptDecimals || [D]))) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
                     return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 if (q.calcShown) return { status: "warning", msg: `Je hebt de notatie al opgeschreven. Schrijf nu het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
@@ -1117,4 +1117,11 @@
                     if (!ctx.silent) ctx.Sound.ping(2);
                     col.appendChild(ctx.chipBox([{ html: hintHtml, type: "one" }], { badge: badge || "verder op je eigen NumWorks", animCls: "anim-enter" }));
                 }, 2300);
+            }
+
+            // Afgerond antwoord goed? (meerdere decimalen toegestaan, of uitkomst met afgeronde p uit deel 1)
+            function isRoundedAnswer(lit, P) {
+                const Ds = P.acceptDecimals || [P.decimals];
+                const targets = [P.target].concat(P.altTargets || []);
+                return Ds.some(d => lit.decimals <= d && targets.some(t => Math.abs(lit.value - roundTo(t, d)) < 1e-9));
             }

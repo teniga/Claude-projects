@@ -799,8 +799,8 @@
             }
             function pt(x, d) { return (d === undefined) ? String(+x.toFixed(10)) : x.toFixed(d); }
             function nlLatex(x, d) { return ((d === undefined) ? String(+x.toFixed(10)) : x.toFixed(d)).replace(".", "{,}"); }
-            function pText(p) { return p.frac ? p.frac : nl(p.value); }          // p als breuk (1/6) of decimaal
-            function pNum(p) { return p.frac ? p.frac : pt(p.value); }
+            function pText(p) { return p.frac ? p.frac : nl(p.shown !== undefined ? p.shown : p.value); }          // p als breuk (1/6) of decimaal
+            function pNum(p) { return p.frac ? p.frac : pt(p.shown !== undefined ? p.shown : p.value); }
             function pLatex(p) { return p.frac ? `\\frac{${p.frac.split("/")[0]}}{${p.frac.split("/")[1]}}` : nlLatex(p.value); }
 
             function logFact(n) { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; }
@@ -1099,10 +1099,10 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && (n.name === "X" || n.name === "x");
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
-                    const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null };
+                    const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
                     const flip = { "<": ">", ">": "<", "≤": "≥", "≥": "≤", "=": "=" };
                     const apply = (op, bound) => {          // op zoals in "X op bound"
                         if (op === "=") ev.eq = bound;
@@ -1200,7 +1200,7 @@
                     case "num": return node.value;
                     case "var": {
                         if (Object.prototype.hasOwnProperty.call(ctx.vars || {}, node.name)) return ctx.vars[node.name];
-                        if (node.name === "X" || node.name === "x") throw new Error("X mag alleen binnen P( ... ) staan.");
+                        if (["X", "x", "Y", "y"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
                         throw new Error(`Onbekende letter: ${node.name}`);
                     }
                     case "neg": return -ev(node.expr);
@@ -1217,7 +1217,7 @@
 
             function evalProb(e, ctx) {
                 const ev = n => evalAst(n, ctx);
-                const d = ctx.dist;
+                const d = (ctx.dists && ctx.dists[e.v]) || ctx.dist;
                 const lo = e.lo ? ev(e.lo) : -Infinity, hi = e.hi ? ev(e.hi) : Infinity;
                 if (d.type === "binom") {
                     let s = 0;
@@ -1791,7 +1791,7 @@
                     return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
                 }
                 for (let i = 1; i < parts.length; i++) {
-                    const tol = partTolerance(parts[i].ast, 1e-7);
+                    const tol = Math.max(partTolerance(parts[i].ast, 1e-7), P.extraTol || 0);
                     if (Math.abs(vals[i] - T) > tol) {
                         const lit = literalInfo(parts[i].ast);
                         let hint = P.valueHint ? P.valueHint(vals[i], tol) : "";
@@ -1803,8 +1803,8 @@
                 const lastLit = literalInfo(parts[parts.length - 1].ast);
                 if (lastLit) {
                     if (!q.calcShown) return { status: "warning", msg: `Schrijf eerst alleen de kansnotatie op, zonder antwoord (bijvoorbeeld ${P.notationHtml} =). Daarna reken je het uit met de NumWorks.` };
-                    if (lastLit.decimals <= D && Math.abs(lastLit.value - roundTo(T, D)) < 1e-9) return { status: "solved" };
-                    if (lastLit.decimals < D) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
+                    if (isRoundedAnswer(lastLit, P)) return { status: "solved" };
+                    if (lastLit.decimals < Math.min(...(P.acceptDecimals || [D]))) return { status: "warning", msg: `Rond af op ${D} decimalen (${D} cijfers achter de komma).` };
                     return { status: "step", valueFound: true, msg: `Goede tussenstap! Rond nu af op ${D} decimalen.` };
                 }
                 if (q.calcShown) return { status: "warning", msg: `Je hebt de notatie al opgeschreven. Schrijf nu het antwoord op: ${P.notationHtml} ≈ … (afgerond op ${D} decimalen).` };
@@ -1906,16 +1906,23 @@
                 }, 2300);
             }
 
+            // Afgerond antwoord goed? (meerdere decimalen toegestaan, of uitkomst met afgeronde p uit deel 1)
+            function isRoundedAnswer(lit, P) {
+                const Ds = P.acceptDecimals || [P.decimals];
+                const targets = [P.target].concat(P.altTargets || []);
+                return Ds.some(d => lit.decimals <= d && targets.some(t => Math.abs(lit.value - roundTo(t, d)) < 1e-9));
+            }
+
             const MOD92 = (function () {
             /* =================================================================
                6. OPGAVEN 9.2 — DE BINOMIALE VERDELING
                ================================================================= */
-            const OPS = { le: ["≤", "\\le"], lt: ["<", "<"], ge: ["≥", "\\ge"], gt: [">", ">"], eq: ["=", "="] };
+            const OPS = { le: ["≤", "\\le"], lt: ["&lt;", "<"], ge: ["≥", "\\ge"], gt: ["&gt;", ">"], eq: ["=", "="] };
 
             function binomNotation(ev) {
                 const X = `<span class="math-var">X</span>`;
                 if (ev.type === "range") {
-                    const o1 = ev.aIncl ? "≤" : "<", o2 = ev.bIncl ? "≤" : "<";
+                    const o1 = ev.aIncl ? "≤" : "&lt;", o2 = ev.bIncl ? "≤" : "&lt;";
                     const l1 = ev.aIncl ? "\\le" : "<", l2 = ev.bIncl ? "\\le" : "<";
                     return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1} X${l2} ${ev.b})` };
                 }
@@ -2235,7 +2242,7 @@
             function binomParamChips(P, ctx, anim) {
                 const a = anim ? "anim-enter" : "none";
                 return [
-                    ctx.chipBox([{ html: `<span class="math-var">X</span> = ${P.story ? P.story.xdesc : "aantal successen"}`, type: "var1" }], { animCls: a }),
+                    ctx.chipBox([{ html: `<span class="math-var">${P.v || "X"}</span> = ${P.story ? P.story.xdesc : "aantal successen"}`, type: "var1" }], { animCls: a }),
                     ctx.chipBox([{ html: `n = ${ctx.hideParams ? "?" : P.n}`, type: "num" }], { animCls: a }),
                     ctx.chipBox([{ html: `p = ${ctx.hideParams ? "?" : pText(P.pObj)}`, type: "num" }], { animCls: a })
                 ];
@@ -2329,7 +2336,7 @@
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: `antwoord (${P.decimals} decimalen)`, animCls: "anim-enter" }));
                     }
                 }, 4500);
             }
@@ -2378,7 +2385,7 @@
                 buildBinomProblem("In woorden", 30, { value: 0.05 }, { type: "ge", a: 3 }, BINOM_STORIES[4])
             ];
 
-                return { generate: generateBinom };
+                return Object.assign({}, APP, { build: buildBinomProblem });
             })();
 
             const MOD93 = (function () {
@@ -2723,7 +2730,7 @@
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: `antwoord (${P.decimals} decimalen)`, animCls: "anim-enter" }));
                     }
                 }, 4500);
             }
@@ -2771,7 +2778,7 @@
                 buildNormProblem("Gemengd+", 1505, 10, { type: "lt", a: 1480 }, NORM_STORIES[5])
             ];
 
-                return { generate: generateNorm };
+                return Object.assign({}, APP, { build: buildNormProblem });
             })();
 
             const MOD94 = (function () {
@@ -3136,24 +3143,182 @@
                 }, tEnd);
             }
 
+            /* =================================================================
+               NORMAAL + BINOMIAAL (gecombineerd)
+               Deel 1: X normaal verdeeld → kans p;  Deel 2: Y binomiaal met die p
+               ================================================================= */
+            const COMBO_STORIES = [
+                { icon: "🥚", name: "eieren", mus: [60, 62], sigmas: [4, 5], side: "gt", as: [65, 66, 68], ns: [10, 12],
+                  intro: (m, s) => `Het gewicht van eieren is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  def: a => `Een ei heet groot als het meer dan ${nl(a)} gram weegt.`,
+                  part2: n => `Een doos bevat ${n} willekeurige eieren.`,
+                  subj: "een willekeurig ei", phraseN: a => `meer dan ${nl(a)} gram weegt`, shortN: a => `ei zwaarder dan ${nl(a)} g`,
+                  pWhat: "een willekeurig ei groot is",
+                  unit: "grote eieren", xdesc: "het aantal grote eieren", success: "een groot ei",
+                  xspec: { groups: [["groot", "grote"], ["ei", "eieren", "eier"]], forbid: ["klein", "kleine", "niet"] } },
+                { icon: "📏", name: "lange mannen", mus: [182], sigmas: [7], side: "gt", as: [190, 192, 195], ns: [10, 20],
+                  intro: (m, s) => `De lengte van volwassen mannen is normaal verdeeld met μ = ${nl(m)} cm en σ = ${nl(s)} cm.`,
+                  def: a => `Een man heet lang als hij langer is dan ${nl(a)} cm.`,
+                  part2: n => `In een groep zitten ${n} willekeurige mannen.`,
+                  subj: "een willekeurige man", phraseN: a => `langer is dan ${nl(a)} cm`, shortN: a => `man langer dan ${nl(a)} cm`,
+                  pWhat: "een willekeurige man lang is",
+                  unit: "lange mannen", xdesc: "het aantal lange mannen", success: "een lange man",
+                  xspec: { groups: [["lang", "lange", "langer"], ["man", "mannen"]], forbid: ["kort", "korte", "niet"] } },
+                { icon: "🍬", name: "afgekeurde pakken", mus: [1005], sigmas: [4, 5], side: "lt", as: [998, 1000], ns: [20, 30],
+                  intro: (m, s) => `Het gewicht van pakken suiker is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  def: a => `Een pak wordt afgekeurd als het minder dan ${nl(a)} gram weegt.`,
+                  part2: n => `Een winkel ontvangt een doos met ${n} willekeurige pakken.`,
+                  subj: "een willekeurig pak", phraseN: a => `minder dan ${nl(a)} gram weegt`, shortN: a => `pak lichter dan ${nl(a)} g`,
+                  pWhat: "een willekeurig pak wordt afgekeurd",
+                  unit: "afgekeurde pakken", xdesc: "het aantal afgekeurde pakken", success: "een afgekeurd pak",
+                  xspec: { groups: [["afgekeurd", "afgekeurde", "afkeur"], ["pak", "pakken"]], forbid: ["goedgekeurd", "goedgekeurde", "niet"] } },
+                { icon: "💡", name: "lampen", mus: [1200], sigmas: [150], side: "lt", as: [950, 1000], ns: [10, 20],
+                  intro: (m, s) => `De levensduur van een lamp is normaal verdeeld met μ = ${nl(m)} uur en σ = ${nl(s)} uur.`,
+                  def: a => `Een lamp gaat vroeg kapot als hij minder dan ${nl(a)} uur meegaat.`,
+                  part2: n => `Een school koopt ${n} willekeurige lampen.`,
+                  subj: "een willekeurige lamp", phraseN: a => `minder dan ${nl(a)} uur meegaat`, shortN: a => `lamp korter dan ${nl(a)} uur`,
+                  pWhat: "een willekeurige lamp vroeg kapot gaat",
+                  unit: "lampen die vroeg kapot gaan", xdesc: "het aantal lampen dat vroeg kapot gaat", success: "een lamp die vroeg kapot gaat",
+                  xspec: { groups: [["vroeg"], ["kapot", "stuk", "defect"]] } },
+                { icon: "🥤", name: "ondervulde flessen", mus: [1510], sigmas: [8, 10], side: "lt", as: [1495, 1500], ns: [20, 30],
+                  intro: (m, s) => `De inhoud van flessen frisdrank is normaal verdeeld met μ = ${nl(m)} ml en σ = ${nl(s)} ml.`,
+                  def: a => `Een fles is ondervuld als hij minder dan ${nl(a)} ml bevat.`,
+                  part2: n => `Een krat bevat ${n} willekeurige flessen.`,
+                  subj: "een willekeurige fles", phraseN: a => `minder dan ${nl(a)} ml bevat`, shortN: a => `fles minder dan ${nl(a)} ml`,
+                  pWhat: "een willekeurige fles ondervuld is",
+                  unit: "ondervulde flessen", xdesc: "het aantal ondervulde flessen", success: "een ondervulde fles",
+                  xspec: { groups: [["ondervuld", "ondervulde", "onderguld"], ["fles", "flessen"]], forbid: ["niet", "goed"] } },
+                { icon: "🧠", name: "hoge IQ-scores", mus: [100], sigmas: [15], side: "gt", as: [115, 120, 125], ns: [25, 32],
+                  intro: () => `IQ-scores zijn normaal verdeeld met μ = 100 en σ = 15.`,
+                  def: a => `Iemand heeft een hoge score als zijn IQ hoger is dan ${nl(a)}.`,
+                  part2: n => `In een klas zitten ${n} willekeurige leerlingen.`,
+                  subj: "een willekeurig persoon", phraseN: a => `een IQ hoger dan ${nl(a)} heeft`, shortN: a => `IQ hoger dan ${nl(a)}`,
+                  pWhat: "een willekeurig persoon een hoge score heeft",
+                  unit: "leerlingen met een hoge score", xdesc: "het aantal leerlingen met een hoge score", success: "een leerling met een hoge score",
+                  xspec: { groups: [["hoog", "hoge", "hoger"]], forbid: ["laag", "lage", "niet"] } }
+            ];
+
+            function deepReplace(obj, from, to, seen) {
+                seen = seen || new Set();
+                if (!obj || typeof obj !== "object" || seen.has(obj)) return;
+                seen.add(obj);
+                for (const key of Object.keys(obj)) {
+                    if (["ctx", "perturbCtx", "story", "nextStage", "prevStage", "pObj", "ev", "nw"].includes(key)) continue;
+                    const v = obj[key];
+                    if (typeof v === "string") obj[key] = v.split(from).join(to);
+                    else if (v && typeof v === "object") deepReplace(v, from, to, seen);
+                }
+            }
+
+            function buildCombo(category, cs, mu, sigma, a, n, bev) {
+                const XS = '<span class="math-var">X</span>', YS = '<span class="math-var">Y</span>';
+                const fullText = `${cs.intro(mu, sigma)} ${cs.def(a)} ${cs.part2(n)}`;
+                // ---- Deel 1: normale verdeling → kans p ----
+                const normStory = {
+                    icon: cs.icon, intro: cs.intro, subj: cs.subj,
+                    lt: x => cs.phraseN(x), gt: x => cs.phraseN(x), range: (x, y) => cs.phraseN(x),
+                    short: { lt: x => cs.shortN(x), gt: x => cs.shortN(x), range: x => cs.shortN(x) }
+                };
+                const P1 = MOD93.build(category, mu, sigma, { type: cs.side, a }, normStory);
+                const r3 = P1.rounded, r4 = nl(roundTo(P1.target, 4), 4);
+                deepReplace(P1, r3, r4);
+                deepReplace(P1, "3 decimalen", "4 decimalen");
+                P1.rounded = r4;
+                P1.decimals = 4;
+                P1.acceptDecimals = [3, 4];
+                P1.combo = "norm";
+                P1.stageName = "normale verdeling → kans p";
+                P1.label = `${cs.icon} deel 1: p = kans dat ${cs.pWhat}`;
+                P1.equationLatex = `\\text{${cs.icon} ${cs.name}: deel 1 (kans p) en deel 2 (binomiaal)}`;
+                P1.btnHtml = `${cs.icon} ${cs.name}`;
+                P1.storyHtml = `${fullText} <strong>Deel 1:</strong> bereken de kans p dat ${cs.pWhat}. <span style="color:var(--text-soft)">(Rond af op 4 decimalen; reken straks verder met de exacte waarde op je NumWorks.)</span>`;
+                const p = P1.target;
+                // ---- Deel 2: binomiale verdeling met die p ----
+                const binStory = { icon: cs.icon, unit: cs.unit, xdesc: cs.xdesc, success: cs.success, xspec: cs.xspec, text: () => fullText };
+                const pObj = { value: p, shown: roundTo(p, 4) };
+                const P2 = MOD92.build(category, n, pObj, bev, binStory);
+                const origEventHint = P2.eventHint, origValueHint = P2.valueHint;
+                deepReplace(P2, XS, YS);
+                deepReplace(P2, `p = ${nl(roundTo(p, 4))}`, `p ≈ ${nl(roundTo(p, 4))}`);
+                P2.v = "Y"; P2.xVar = "Y";
+                P2.combo = "binom";
+                P2.stageName = "binomiale verdeling met p uit deel 1";
+                P2.category = category;
+                P2.ctx = { dist: { type: "binom", n, p }, dists: { Y: { type: "binom", n, p }, X: { type: "norm" } }, vars: { "μ": mu, "σ": sigma } };
+                P2.eventHint = v => origEventHint(v).split(XS).join(YS) + " Let op: in deel 2 gebruik je Y (het aantal); X is de normale verdeling uit deel 1.";
+                P2.valueHint = (v, tol) => origValueHint(v, tol).split(XS).join(YS);
+                P2.label = `${cs.icon} deel 2: kans op ${P2.words}`;
+                P2.storyHtml = `${fullText} <strong>Deel 2:</strong> bereken met p uit deel 1 de kans op ${P2.words}. <span style="color:var(--text-soft)">(Rond af op 3 decimalen.)</span>`;
+                P2.stageMsg = `Deel 1 goed: p ≈ ${r4}. Gebruik deze kans nu in deel 2: benoem eerst wat Y telt.`;
+                // uitkomst met afgeronde p (3 of 4 decimalen) ook goed rekenen
+                P2.altTargets = [3, 4].map(d => MOD92.build(category, n, { value: roundTo(p, d) }, bev, null).target);
+                P2.extraTol = Math.max(...P2.altTargets.map(t => Math.abs(t - P2.target))) + 1e-9;
+                const nGiven = n;
+                P2.paramSpec.check = (vals) => {
+                    const t = s0 => String(s0).replace(/\s+/g, "").replace(",", ".");
+                    const nv = parseFloat(t(vals[0])), ps = t(vals[1]), pv = parseFloat(ps);
+                    if (!Number.isFinite(nv)) return { status: "wrong", msg: "Vul bij n een getal in: het aantal herhalingen." };
+                    if (!/^\d*\.?\d+$/.test(ps)) return { status: "wrong", msg: "Vul bij p de kans uit deel 1 in, bijvoorbeeld 0,2266." };
+                    if (Math.abs(nv - nGiven) > 1e-9) return { status: "wrong", msg: "n klopt niet. n is het aantal keer dat het experiment wordt herhaald (in deel 2)." };
+                    const dec = ps.includes(".") ? ps.split(".")[1].length : 0;
+                    if (Math.abs(pv - (1 - p)) < 0.0006) return { status: "wrong", msg: "Dat is de kans op het tegenovergestelde. p is de kans op een succes uit deel 1." };
+                    if (Math.abs(pv - p) <= 0.5 * Math.pow(10, -dec) + 1e-9) {
+                        if (dec < 3) return { status: "wrong", msg: "Gebruik p met minstens 3 decimalen, of beter: de exacte waarde uit deel 1." };
+                        return { status: "ok" };
+                    }
+                    return { status: "wrong", msg: "p klopt niet. p is de kans die je in deel 1 hebt uitgerekend." };
+                };
+                P2.paramSpec.askMsg = "Goed opgeschreven! Vul nu de parameters in: n = … en p = de kans uit deel 1.";
+                P1.nextStage = P2; P2.prevStage = P1;
+                P1.comboStoryHtml = `${fullText} <strong>a.</strong> Bereken de kans p dat ${cs.pWhat} (4 decimalen). <strong>b.</strong> Bereken met deze p de kans op ${P2.words} (3 decimalen).`;
+                return P1;
+            }
+
+            function generateCombo(category) {
+                for (let tries = 0; tries < 80; tries++) {
+                    const cs = randChoice(COMBO_STORIES);
+                    const mu = randChoice(cs.mus), sigma = randChoice(cs.sigmas), a = randChoice(cs.as);
+                    const n = randInt(cs.ns[0], cs.ns[1]);
+                    const p = cs.side === "gt" ? 1 - normCdf(a, mu, sigma) : normCdf(a, mu, sigma);
+                    if (!(n * p >= 1.2 && p > 0.03 && p < 0.6)) continue;
+                    const sd = Math.sqrt(n * p * (1 - p));
+                    const k = Math.max(1, Math.min(n - 1, Math.round(n * p + (Math.random() * 2 - 1) * Math.max(1, sd))));
+                    const type = randChoice(["ge", "le", "eq", "gt", "lt", "ge", "le"]);
+                    if ((type === "lt" && k < 2) || (type === "gt" && k > n - 2)) continue;
+                    const P1 = buildCombo(category, cs, mu, sigma, a, n, { type, a: k });
+                    const t2 = P1.nextStage.target;
+                    if (t2 > 0.03 && t2 < 0.97 && Math.abs((roundTo(p * 1e4, 6) % 1) - 0.5) > 0.02) return P1;
+                }
+                return buildCombo(category, COMBO_STORIES[0], 62, 4, 65, 10, { type: "ge", a: 3 });
+            }
+
+            const COMBO_CAT = "Normaal + binomiaal";
+            const comboDispatch = (P, fnName, fallback, args) => {
+                if (P && P.combo === "norm") return MOD93[fnName](...args);
+                if (P && P.combo === "binom") return MOD92[fnName](...args);
+                return fallback(...args);
+            };
+
             const APP = {
                 categories: [
                     { name: "Grens links", icon: "⬅️", cls: "bg-slate-50 border-slate-200" },
                     { name: "Grens rechts", icon: "➡️", cls: "bg-emerald-50/50 border-emerald-200" },
                     { name: "Onbekende μ", icon: "🎯", cls: "bg-amber-50/50 border-amber-200" },
                     { name: "Onbekende σ", icon: "📐", cls: "bg-indigo-50/50 border-indigo-200" },
-                    { name: "Gemengd+", icon: "✨", cls: "bg-purple-50/50 border-purple-200" }
+                    { name: "Gemengd+", icon: "✨", cls: "bg-purple-50/50 border-purple-200" },
+                    { name: COMBO_CAT, icon: "🔗", cls: "bg-rose-50/50 border-rose-200" }
                 ],
-                generate: generateAppl,
+                generate: (cat, mode) => (cat === COMBO_CAT || (cat === "mixed" && Math.random() < 1 / 6)) ? generateCombo(COMBO_CAT) : generateAppl(cat, mode),
                 parseCustom: parseCustomAppl,
                 customError: "Voer een kansvergelijking in, bijvoorbeeld μ = 50, σ = 4, P(X < g) = 0.05 (grens), σ = 4, P(X < 1000) = 0.02 (μ onbekend) of μ = 1510, P(X < 1500) = 0.04 (σ onbekend).",
-                renderStep: renderApplStep,
-                renderPrev: renderApplPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 5000 : 300,
-                checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0, q),
-                maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : 1,
-                lockHint: (P, q, k) => k === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
-                    : (q.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansvergelijking op en vul daarna μ en σ in."),
+                // Gecombineerde opgaven gebruiken de animaties en controles van 9.3 (deel 1) en 9.2 (deel 2)
+                renderStep: (P, k, ctx) => comboDispatch(P, "renderStep", renderApplStep, [P, k, ctx]),
+                renderPrev: (P, k, ctx) => comboDispatch(P, "renderPrev", renderApplPrev, [P, k, ctx]),
+                autoplayExtra: (P, k) => comboDispatch(P, "autoplayExtra", (P0, k0) => k0 === 1 ? 1600 : k0 === 2 ? 1100 : k0 === 3 ? 5000 : 300, [P, k]),
+                checkStep: (raw, P, q) => comboDispatch(P, "checkStep", (r0, P0, q0) => checkEqStep(r0, P0, q0.steps.length === 0, q0), [raw, P, q]),
+                maxUnlocked: (P, q) => comboDispatch(P, "maxUnlocked", (P0, q0) => q0.calcShown ? 3 : q0.steps.length > 0 ? 2 : 1, [P, q]),
+                lockHint: (P, q, k) => comboDispatch(P, "lockHint", (P0, q0, k0) => k0 === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
+                    : (q0.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansvergelijking op en vul daarna μ en σ in."), [P, q, k]),
                 emptyMsg: "Voer eerst een stap in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05.",
                 solvedSuffix: "Dit is het juiste antwoord, afgerond zoals gevraagd."
             };
@@ -3174,12 +3339,23 @@
                 buildApplProblem("Onbekende σ", { kind: "sigma", side: "gt", p: 0.1, mu: 70, a: 80 }),
                 buildApplProblem("Onbekende σ", { kind: "sigma", side: "gt", p: 0.1, mu: 30, a: 38, story: APPL_STORIES[6] }),
 
+                buildCombo(COMBO_CAT, COMBO_STORIES[0], 62, 4, 65, 10, { type: "ge", a: 3 }),
+                buildCombo(COMBO_CAT, COMBO_STORIES[2], 1005, 4, 1000, 20, { type: "le", a: 2 }),
+                buildCombo(COMBO_CAT, COMBO_STORIES[1], 182, 7, 190, 15, { type: "gt", a: 2 }),
+
                 buildApplProblem("Gemengd+", { kind: "grens", side: "gt", p: 0.02, mu: 100, sigma: 15, story: APPL_STORIES[2] }),
                 buildApplProblem("Gemengd+", { kind: "mu", side: "gt", p: 0.9, sigma: 150, a: 1000, story: APPL_STORIES[4] }),
                 buildApplProblem("Gemengd+", { kind: "sigma", side: "lt", p: 0.05, mu: 1510, a: 1500, story: APPL_STORIES[5] })
             ];
+            // Verkenmodus: van de gecombineerde voorbeelden ook deel 2 apart kunnen bekijken
+            APP.EXAMPLES.filter(P => P.nextStage).forEach(P => {
+                const P2 = P.nextStage;
+                P2.btnHtml = `${P.btnHtml} (deel 2)`;
+                P.btnHtml = `${P.btnHtml} (deel 1)`;
+                APP.EXAMPLES.splice(APP.EXAMPLES.indexOf(P) + 1, 0, P2);
+            });
 
-                return { generate: generateAppl };
+                return Object.assign({}, APP, { build: buildApplProblem });
             })();
 
             /* =================================================================
@@ -3190,7 +3366,7 @@
             const LEVELS = {
                 "9.2": ["P(X = k)", "P(X ≤ k)", "Omzetten", "Tussen twee grenzen", "In woorden"],
                 "9.3": ["Links van een grens", "Rechts van een grens", "Tussen twee grenzen", "In woorden", "Gemengd+"],
-                "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Gemengd+"]
+                "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Normaal + binomiaal"]
             };
             const GEN = { "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
             const SECTION_NAME = { "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
@@ -3204,7 +3380,9 @@
                 "9.3 NumWorks & afronden": "NormaalLab, stap 4 (NumWorks) en afronden op 3 decimalen.",
                 "9.4 Kansvergelijking": "NormaalLab+, stap 3 (Vergelijking): let op links of rechts van de grens.",
                 "9.4 Parameters μ en σ": "NormaalLab+, laat de onbekende leeg of zet er een ? in.",
-                "9.4 Oplossen & afronden": "NormaalLab+, stap 4 (NumWorks & oplossen)."
+                "9.4 Oplossen & afronden": "NormaalLab+, stap 4 (NumWorks & oplossen).",
+                "9.4 Normaal → kans p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 1.",
+                "9.4 Binomiaal met p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 2: gebruik p uit deel 1."
             };
 
             // ---------- Toeval met zaadje (zelfde toets voor iedereen met dezelfde code) ----------
@@ -3246,6 +3424,16 @@
                     parts.push({ type: "notation", label: "Kansnotatie", skill: "9.3 Kansnotatie" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.3 Parameters μ en σ" });
                     parts.push({ type: "answer", label: "Antwoord", skill: "9.3 NumWorks & afronden" });
+                } else if (P.nextStage) {
+                    // Normaal + binomiaal: onderdelen van deel 1 (P) en deel 2 (P.nextStage)
+                    const P2 = P.nextStage;
+                    parts.push({ type: "notation", label: "Deel 1 · kansnotatie", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "params", label: "Deel 1 · μ en σ", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "answer", label: "Deel 1 · kans p", skill: "9.4 Normaal → kans p", P });
+                    parts.push({ type: "xdef", label: "Deel 2 · Y is aantal …", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "notation", label: "Deel 2 · kansnotatie", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "params", label: "Deel 2 · n en p", skill: "9.4 Binomiaal met p", P: P2 });
+                    parts.push({ type: "answer", label: "Deel 2 · antwoord", skill: "9.4 Binomiaal met p", P: P2 });
                 } else {
                     parts.push({ type: "equation", label: "Kansvergelijking", skill: "9.4 Kansvergelijking" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.4 Parameters μ en σ" });
@@ -3273,17 +3461,18 @@
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
                 return !String(part.value || "").trim();
             }
+            const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
                 if (part.type === "params") {
-                    const spec = q.problem.paramSpec;
+                    const spec = PP(q, part).paramSpec;
                     return spec.allowEmpty ? part.value.some(v => String(v).trim()) : part.value.every(v => String(v).trim());
                 }
                 return Boolean(String(part.value || "").trim());
             }
 
             function checkPart(q, part) {
-                const P = q.problem;
+                const P = PP(q, part);
                 if (part.dontKnow) return { ok: false, msg: "Weet ik niet." };
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
@@ -3296,7 +3485,7 @@
                         const r = P.paramSpec.check(part.value.map(v => String(v)));
                         return r.status === "wrong" ? { ok: false, msg: r.msg } : { ok: true, msg: r.status === "typo" ? r.msg : "" };
                     }
-                    if (part.type === "notation") return checkNotationPart(q, part.value);
+                    if (part.type === "notation") return checkNotationPart(P, part.value, q.section === "9.2" || q.section === "9.3" || Boolean(part.P));
                     if (part.type === "equation") {
                         const P2 = Object.assign(Object.create(P), {
                             exampleEqHtml: "P( … ) = de gegeven kans",
@@ -3306,13 +3495,12 @@
                         if (r.status === "step" || r.status === "solved") return { ok: true, msg: "" };
                         return { ok: false, msg: r.msg };
                     }
-                    if (part.type === "answer") return checkAnswerPart(q, part.value);
+                    if (part.type === "answer") return checkAnswerPart(P, part.value);
                 } catch (e) { return { ok: false, msg: e.message || "Kan niet worden nagekeken." }; }
                 return { ok: false, msg: "" };
             }
 
-            function checkNotationPart(q, raw) {
-                const P = q.problem;
+            function checkNotationPart(P, raw, needNw) {
                 const src = String(raw).trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
                 let parts;
                 try { parts = parseChain(src); } catch (e) { return { ok: false, msg: e.message }; }
@@ -3326,14 +3514,13 @@
                         return { ok: false, msg: hint || "De kansnotatie past niet bij de vraag. Lees goed wat er gevraagd wordt." };
                     }
                 }
-                if ((q.section === "9.2" || q.section === "9.3") && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
+                if (needNw && P.nwHtml !== P.notationHtml && !parts.some(pp => P.isNwReady(pp.ast))) {
                     return { ok: false, msg: "Goed begin, maar zet de notatie ook om naar de vorm die je op de NumWorks invult (met ≤ of ≥)." };
                 }
                 return { ok: true, msg: "" };
             }
 
-            function checkAnswerPart(q, raw) {
-                const P = q.problem;
+            function checkAnswerPart(P, raw) {
                 let s = String(raw).trim();
                 const cut = Math.max(s.lastIndexOf("="), s.lastIndexOf("≈"));
                 if (cut >= 0) s = s.slice(cut + 1);
@@ -3342,13 +3529,14 @@
                 const v = parseFloat(s);
                 const decs = s.includes(".") ? s.split(".")[1].length : 0;
                 const D = P.decimals;
-                const T = q.section === "9.4" ? P.trueU : P.target;
+                const isEq = Boolean(P.kind);
+                const T = isEq ? P.trueU : P.target;
                 const word = D === 1 ? "decimaal" : "decimalen";
-                if (decs <= D && Math.abs(v - roundTo(T, D)) < 1e-9) return { ok: true, msg: "" };
+                if (!isEq ? isRoundedAnswer({ value: v, decimals: decs }, P) : (decs <= D && Math.abs(v - roundTo(T, D)) < 1e-9)) return { ok: true, msg: "" };
                 const tolOwn = 0.5 * Math.pow(10, -decs) * 1.0001 + 1e-12;
                 if (Math.abs(v - T) <= tolOwn && decs > D) return { ok: false, msg: `Juiste waarde, maar rond af op ${D} ${word}.` };
                 if (Math.abs(v - T) <= tolOwn && decs < D) return { ok: false, msg: `Rond af op ${D} ${word} (niet minder).` };
-                if (q.section === "9.4") {
+                if (isEq) {
                     const w = (P.wrongFinals || []).find(wf => Math.abs(wf.value - v) <= tolOwn + 1e-9);
                     if (w) return { ok: false, msg: w.msg };
                 } else {
@@ -3360,15 +3548,15 @@
             }
 
             function modelAnswer(q, part) {
-                const P = q.problem;
-                if (part.type === "xdef") return `<span class="math-var">X</span> is aantal ${P.story.unit}`;
+                const P = PP(q, part);
+                if (part.type === "xdef") return `<span class="math-var">${P.xVar || "X"}</span> is aantal ${P.story.unit}`;
                 if (part.type === "notation") return P.nwHtml && P.nwHtml !== P.notationHtml ? `${P.notationHtml} = ${P.nwHtml}` : P.notationHtml;
                 if (part.type === "equation") return P.eqHtml;
                 if (part.type === "params") {
-                    if (q.section === "9.2") return `n = ${P.n}, p = ${pText(P.pObj)}`;
+                    if (P.n !== undefined) return `n = ${P.n}, p ${P.pObj.shown !== undefined ? "≈" : "="} ${pText(P.pObj)}`;
                     return `μ = ${P.kind === "mu" ? "?" : nl(P.mu)}, σ = ${P.kind === "sigma" ? "?" : nl(P.sigma)}`;
                 }
-                if (q.section === "9.4") return `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈ ${P.ans}`;
+                if (P.kind) return `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈ ${P.ans}`;
                 return `${P.notationHtml} ≈ ${P.rounded}`;
             }
 
@@ -3442,15 +3630,16 @@
                     const locked = Boolean(opts.locked);
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
+                    const P = PP(q, part);
                     if (part.type === "xdef") {
-                        wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">X</span> is aantal</span>`;
+                        wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">${P.xVar || "X"}</span> is aantal</span>`;
                         const inp = document.createElement("input");
                         inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…………"; inp.className = inputCls + " flex-1 min-w-[180px]";
                         inp.value = part.value; inp.disabled = locked;
                         inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
                         wrap.appendChild(inp);
                     } else if (part.type === "params") {
-                        q.problem.paramSpec.fields.forEach((f, i) => {
+                        P.paramSpec.fields.forEach((f, i) => {
                             const lab = document.createElement("span");
                             lab.className = "math-font text-lg" + (i ? " ml-2" : "");
                             lab.innerHTML = `${f.labelHtml} =`;
@@ -3460,7 +3649,7 @@
                             inp.addEventListener("input", () => { part.value[i] = inp.value; onChange(); });
                             wrap.append(lab, inp);
                         });
-                        if (q.problem.paramSpec.allowEmpty) {
+                        if (P.paramSpec.allowEmpty) {
                             const tip = document.createElement("span");
                             tip.className = "text-xs text-slate-500";
                             tip.textContent = "(onbekend? laat leeg of zet een ?)";
@@ -3469,14 +3658,14 @@
                     } else if (part.type === "answer") {
                         const lab = document.createElement("span");
                         lab.className = "math-font text-lg";
-                        lab.innerHTML = q.section === "9.4" ? `${q.problem.U === "g" ? '<span class="math-var">g</span>' : q.problem.U} ≈` : "Antwoord ≈";
+                        lab.innerHTML = P.kind ? `${P.U === "g" ? '<span class="math-var">g</span>' : P.U} ≈` : (P.combo === "norm" ? "p ≈" : "Antwoord ≈");
                         const inp = document.createElement("input");
                         inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…"; inp.className = inputCls + " w-36";
                         inp.value = part.value; inp.disabled = locked;
                         inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
                         const tip = document.createElement("span");
                         tip.className = "text-xs text-slate-500";
-                        tip.textContent = q.section === "9.4" ? `(afgerond op ${q.problem.decimals} ${q.problem.decimals === 1 ? "decimaal" : "decimalen"})` : "(afgerond op 3 decimalen)";
+                        tip.textContent = `(afgerond op ${P.decimals} ${P.decimals === 1 ? "decimaal" : "decimalen"})`;
                         wrap.append(lab, inp, tip);
                     } else {
                         const col = document.createElement("div");
@@ -3514,7 +3703,7 @@
                     box.className = "px-4 py-3 bg-slate-50 border-b border-slate-200";
                     const head = `<div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Vraag ${q.index + 1} · ${SECTION_NAME[q.section]}</div>`;
                     if (q.problem.storyHtml) {
-                        box.innerHTML = head + `<div class="text-sm sm:text-base text-slate-800 leading-snug">${formatMathText(q.problem.storyHtml)}</div>`;
+                        box.innerHTML = head + `<div class="text-sm sm:text-base text-slate-800 leading-snug">${formatMathText(q.problem.comboStoryHtml || q.problem.storyHtml)}</div>`;
                     } else {
                         box.innerHTML = head;
                         const mf = document.createElement("math-field");
@@ -3753,7 +3942,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
-                                : part.type === "params" ? q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
+                                : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·");
                             if (!part.r1.ok) {
                                 const fb = part.r2 ? part.r2.msg : part.r1.msg;

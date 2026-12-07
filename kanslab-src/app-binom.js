@@ -1,12 +1,12 @@
             /* =================================================================
                6. OPGAVEN 9.2 — DE BINOMIALE VERDELING
                ================================================================= */
-            const OPS = { le: ["≤", "\\le"], lt: ["<", "<"], ge: ["≥", "\\ge"], gt: [">", ">"], eq: ["=", "="] };
+            const OPS = { le: ["≤", "\\le"], lt: ["&lt;", "<"], ge: ["≥", "\\ge"], gt: ["&gt;", ">"], eq: ["=", "="] };
 
             function binomNotation(ev) {
                 const X = `<span class="math-var">X</span>`;
                 if (ev.type === "range") {
-                    const o1 = ev.aIncl ? "≤" : "<", o2 = ev.bIncl ? "≤" : "<";
+                    const o1 = ev.aIncl ? "≤" : "&lt;", o2 = ev.bIncl ? "≤" : "&lt;";
                     const l1 = ev.aIncl ? "\\le" : "<", l2 = ev.bIncl ? "\\le" : "<";
                     return { html: `P(${ev.a} ${o1} ${X} ${o2} ${ev.b})`, latex: `P(${ev.a}${l1} X${l2} ${ev.b})` };
                 }
@@ -326,7 +326,7 @@
             function binomParamChips(P, ctx, anim) {
                 const a = anim ? "anim-enter" : "none";
                 return [
-                    ctx.chipBox([{ html: `<span class="math-var">X</span> = ${P.story ? P.story.xdesc : "aantal successen"}`, type: "var1" }], { animCls: a }),
+                    ctx.chipBox([{ html: `<span class="math-var">${P.v || "X"}</span> = ${P.story ? P.story.xdesc : "aantal successen"}`, type: "var1" }], { animCls: a }),
                     ctx.chipBox([{ html: `n = ${ctx.hideParams ? "?" : P.n}`, type: "num" }], { animCls: a }),
                     ctx.chipBox([{ html: `p = ${ctx.hideParams ? "?" : pText(P.pObj)}`, type: "num" }], { animCls: a })
                 ];
@@ -420,7 +420,7 @@
                         col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
                     } else {
                         if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" }));
+                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: `antwoord (${P.decimals} decimalen)`, animCls: "anim-enter" }));
                     }
                 }, 4500);
             }

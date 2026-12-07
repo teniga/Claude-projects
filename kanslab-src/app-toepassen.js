@@ -359,24 +359,182 @@
                 }, tEnd);
             }
 
+            /* =================================================================
+               NORMAAL + BINOMIAAL (gecombineerd)
+               Deel 1: X normaal verdeeld → kans p;  Deel 2: Y binomiaal met die p
+               ================================================================= */
+            const COMBO_STORIES = [
+                { icon: "🥚", name: "eieren", mus: [60, 62], sigmas: [4, 5], side: "gt", as: [65, 66, 68], ns: [10, 12],
+                  intro: (m, s) => `Het gewicht van eieren is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  def: a => `Een ei heet groot als het meer dan ${nl(a)} gram weegt.`,
+                  part2: n => `Een doos bevat ${n} willekeurige eieren.`,
+                  subj: "een willekeurig ei", phraseN: a => `meer dan ${nl(a)} gram weegt`, shortN: a => `ei zwaarder dan ${nl(a)} g`,
+                  pWhat: "een willekeurig ei groot is",
+                  unit: "grote eieren", xdesc: "het aantal grote eieren", success: "een groot ei",
+                  xspec: { groups: [["groot", "grote"], ["ei", "eieren", "eier"]], forbid: ["klein", "kleine", "niet"] } },
+                { icon: "📏", name: "lange mannen", mus: [182], sigmas: [7], side: "gt", as: [190, 192, 195], ns: [10, 20],
+                  intro: (m, s) => `De lengte van volwassen mannen is normaal verdeeld met μ = ${nl(m)} cm en σ = ${nl(s)} cm.`,
+                  def: a => `Een man heet lang als hij langer is dan ${nl(a)} cm.`,
+                  part2: n => `In een groep zitten ${n} willekeurige mannen.`,
+                  subj: "een willekeurige man", phraseN: a => `langer is dan ${nl(a)} cm`, shortN: a => `man langer dan ${nl(a)} cm`,
+                  pWhat: "een willekeurige man lang is",
+                  unit: "lange mannen", xdesc: "het aantal lange mannen", success: "een lange man",
+                  xspec: { groups: [["lang", "lange", "langer"], ["man", "mannen"]], forbid: ["kort", "korte", "niet"] } },
+                { icon: "🍬", name: "afgekeurde pakken", mus: [1005], sigmas: [4, 5], side: "lt", as: [998, 1000], ns: [20, 30],
+                  intro: (m, s) => `Het gewicht van pakken suiker is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  def: a => `Een pak wordt afgekeurd als het minder dan ${nl(a)} gram weegt.`,
+                  part2: n => `Een winkel ontvangt een doos met ${n} willekeurige pakken.`,
+                  subj: "een willekeurig pak", phraseN: a => `minder dan ${nl(a)} gram weegt`, shortN: a => `pak lichter dan ${nl(a)} g`,
+                  pWhat: "een willekeurig pak wordt afgekeurd",
+                  unit: "afgekeurde pakken", xdesc: "het aantal afgekeurde pakken", success: "een afgekeurd pak",
+                  xspec: { groups: [["afgekeurd", "afgekeurde", "afkeur"], ["pak", "pakken"]], forbid: ["goedgekeurd", "goedgekeurde", "niet"] } },
+                { icon: "💡", name: "lampen", mus: [1200], sigmas: [150], side: "lt", as: [950, 1000], ns: [10, 20],
+                  intro: (m, s) => `De levensduur van een lamp is normaal verdeeld met μ = ${nl(m)} uur en σ = ${nl(s)} uur.`,
+                  def: a => `Een lamp gaat vroeg kapot als hij minder dan ${nl(a)} uur meegaat.`,
+                  part2: n => `Een school koopt ${n} willekeurige lampen.`,
+                  subj: "een willekeurige lamp", phraseN: a => `minder dan ${nl(a)} uur meegaat`, shortN: a => `lamp korter dan ${nl(a)} uur`,
+                  pWhat: "een willekeurige lamp vroeg kapot gaat",
+                  unit: "lampen die vroeg kapot gaan", xdesc: "het aantal lampen dat vroeg kapot gaat", success: "een lamp die vroeg kapot gaat",
+                  xspec: { groups: [["vroeg"], ["kapot", "stuk", "defect"]] } },
+                { icon: "🥤", name: "ondervulde flessen", mus: [1510], sigmas: [8, 10], side: "lt", as: [1495, 1500], ns: [20, 30],
+                  intro: (m, s) => `De inhoud van flessen frisdrank is normaal verdeeld met μ = ${nl(m)} ml en σ = ${nl(s)} ml.`,
+                  def: a => `Een fles is ondervuld als hij minder dan ${nl(a)} ml bevat.`,
+                  part2: n => `Een krat bevat ${n} willekeurige flessen.`,
+                  subj: "een willekeurige fles", phraseN: a => `minder dan ${nl(a)} ml bevat`, shortN: a => `fles minder dan ${nl(a)} ml`,
+                  pWhat: "een willekeurige fles ondervuld is",
+                  unit: "ondervulde flessen", xdesc: "het aantal ondervulde flessen", success: "een ondervulde fles",
+                  xspec: { groups: [["ondervuld", "ondervulde", "onderguld"], ["fles", "flessen"]], forbid: ["niet", "goed"] } },
+                { icon: "🧠", name: "hoge IQ-scores", mus: [100], sigmas: [15], side: "gt", as: [115, 120, 125], ns: [25, 32],
+                  intro: () => `IQ-scores zijn normaal verdeeld met μ = 100 en σ = 15.`,
+                  def: a => `Iemand heeft een hoge score als zijn IQ hoger is dan ${nl(a)}.`,
+                  part2: n => `In een klas zitten ${n} willekeurige leerlingen.`,
+                  subj: "een willekeurig persoon", phraseN: a => `een IQ hoger dan ${nl(a)} heeft`, shortN: a => `IQ hoger dan ${nl(a)}`,
+                  pWhat: "een willekeurig persoon een hoge score heeft",
+                  unit: "leerlingen met een hoge score", xdesc: "het aantal leerlingen met een hoge score", success: "een leerling met een hoge score",
+                  xspec: { groups: [["hoog", "hoge", "hoger"]], forbid: ["laag", "lage", "niet"] } }
+            ];
+
+            function deepReplace(obj, from, to, seen) {
+                seen = seen || new Set();
+                if (!obj || typeof obj !== "object" || seen.has(obj)) return;
+                seen.add(obj);
+                for (const key of Object.keys(obj)) {
+                    if (["ctx", "perturbCtx", "story", "nextStage", "prevStage", "pObj", "ev", "nw"].includes(key)) continue;
+                    const v = obj[key];
+                    if (typeof v === "string") obj[key] = v.split(from).join(to);
+                    else if (v && typeof v === "object") deepReplace(v, from, to, seen);
+                }
+            }
+
+            function buildCombo(category, cs, mu, sigma, a, n, bev) {
+                const XS = '<span class="math-var">X</span>', YS = '<span class="math-var">Y</span>';
+                const fullText = `${cs.intro(mu, sigma)} ${cs.def(a)} ${cs.part2(n)}`;
+                // ---- Deel 1: normale verdeling → kans p ----
+                const normStory = {
+                    icon: cs.icon, intro: cs.intro, subj: cs.subj,
+                    lt: x => cs.phraseN(x), gt: x => cs.phraseN(x), range: (x, y) => cs.phraseN(x),
+                    short: { lt: x => cs.shortN(x), gt: x => cs.shortN(x), range: x => cs.shortN(x) }
+                };
+                const P1 = MOD93.build(category, mu, sigma, { type: cs.side, a }, normStory);
+                const r3 = P1.rounded, r4 = nl(roundTo(P1.target, 4), 4);
+                deepReplace(P1, r3, r4);
+                deepReplace(P1, "3 decimalen", "4 decimalen");
+                P1.rounded = r4;
+                P1.decimals = 4;
+                P1.acceptDecimals = [3, 4];
+                P1.combo = "norm";
+                P1.stageName = "normale verdeling → kans p";
+                P1.label = `${cs.icon} deel 1: p = kans dat ${cs.pWhat}`;
+                P1.equationLatex = `\\text{${cs.icon} ${cs.name}: deel 1 (kans p) en deel 2 (binomiaal)}`;
+                P1.btnHtml = `${cs.icon} ${cs.name}`;
+                P1.storyHtml = `${fullText} <strong>Deel 1:</strong> bereken de kans p dat ${cs.pWhat}. <span style="color:var(--text-soft)">(Rond af op 4 decimalen; reken straks verder met de exacte waarde op je NumWorks.)</span>`;
+                const p = P1.target;
+                // ---- Deel 2: binomiale verdeling met die p ----
+                const binStory = { icon: cs.icon, unit: cs.unit, xdesc: cs.xdesc, success: cs.success, xspec: cs.xspec, text: () => fullText };
+                const pObj = { value: p, shown: roundTo(p, 4) };
+                const P2 = MOD92.build(category, n, pObj, bev, binStory);
+                const origEventHint = P2.eventHint, origValueHint = P2.valueHint;
+                deepReplace(P2, XS, YS);
+                deepReplace(P2, `p = ${nl(roundTo(p, 4))}`, `p ≈ ${nl(roundTo(p, 4))}`);
+                P2.v = "Y"; P2.xVar = "Y";
+                P2.combo = "binom";
+                P2.stageName = "binomiale verdeling met p uit deel 1";
+                P2.category = category;
+                P2.ctx = { dist: { type: "binom", n, p }, dists: { Y: { type: "binom", n, p }, X: { type: "norm" } }, vars: { "μ": mu, "σ": sigma } };
+                P2.eventHint = v => origEventHint(v).split(XS).join(YS) + " Let op: in deel 2 gebruik je Y (het aantal); X is de normale verdeling uit deel 1.";
+                P2.valueHint = (v, tol) => origValueHint(v, tol).split(XS).join(YS);
+                P2.label = `${cs.icon} deel 2: kans op ${P2.words}`;
+                P2.storyHtml = `${fullText} <strong>Deel 2:</strong> bereken met p uit deel 1 de kans op ${P2.words}. <span style="color:var(--text-soft)">(Rond af op 3 decimalen.)</span>`;
+                P2.stageMsg = `Deel 1 goed: p ≈ ${r4}. Gebruik deze kans nu in deel 2: benoem eerst wat Y telt.`;
+                // uitkomst met afgeronde p (3 of 4 decimalen) ook goed rekenen
+                P2.altTargets = [3, 4].map(d => MOD92.build(category, n, { value: roundTo(p, d) }, bev, null).target);
+                P2.extraTol = Math.max(...P2.altTargets.map(t => Math.abs(t - P2.target))) + 1e-9;
+                const nGiven = n;
+                P2.paramSpec.check = (vals) => {
+                    const t = s0 => String(s0).replace(/\s+/g, "").replace(",", ".");
+                    const nv = parseFloat(t(vals[0])), ps = t(vals[1]), pv = parseFloat(ps);
+                    if (!Number.isFinite(nv)) return { status: "wrong", msg: "Vul bij n een getal in: het aantal herhalingen." };
+                    if (!/^\d*\.?\d+$/.test(ps)) return { status: "wrong", msg: "Vul bij p de kans uit deel 1 in, bijvoorbeeld 0,2266." };
+                    if (Math.abs(nv - nGiven) > 1e-9) return { status: "wrong", msg: "n klopt niet. n is het aantal keer dat het experiment wordt herhaald (in deel 2)." };
+                    const dec = ps.includes(".") ? ps.split(".")[1].length : 0;
+                    if (Math.abs(pv - (1 - p)) < 0.0006) return { status: "wrong", msg: "Dat is de kans op het tegenovergestelde. p is de kans op een succes uit deel 1." };
+                    if (Math.abs(pv - p) <= 0.5 * Math.pow(10, -dec) + 1e-9) {
+                        if (dec < 3) return { status: "wrong", msg: "Gebruik p met minstens 3 decimalen, of beter: de exacte waarde uit deel 1." };
+                        return { status: "ok" };
+                    }
+                    return { status: "wrong", msg: "p klopt niet. p is de kans die je in deel 1 hebt uitgerekend." };
+                };
+                P2.paramSpec.askMsg = "Goed opgeschreven! Vul nu de parameters in: n = … en p = de kans uit deel 1.";
+                P1.nextStage = P2; P2.prevStage = P1;
+                P1.comboStoryHtml = `${fullText} <strong>a.</strong> Bereken de kans p dat ${cs.pWhat} (4 decimalen). <strong>b.</strong> Bereken met deze p de kans op ${P2.words} (3 decimalen).`;
+                return P1;
+            }
+
+            function generateCombo(category) {
+                for (let tries = 0; tries < 80; tries++) {
+                    const cs = randChoice(COMBO_STORIES);
+                    const mu = randChoice(cs.mus), sigma = randChoice(cs.sigmas), a = randChoice(cs.as);
+                    const n = randInt(cs.ns[0], cs.ns[1]);
+                    const p = cs.side === "gt" ? 1 - normCdf(a, mu, sigma) : normCdf(a, mu, sigma);
+                    if (!(n * p >= 1.2 && p > 0.03 && p < 0.6)) continue;
+                    const sd = Math.sqrt(n * p * (1 - p));
+                    const k = Math.max(1, Math.min(n - 1, Math.round(n * p + (Math.random() * 2 - 1) * Math.max(1, sd))));
+                    const type = randChoice(["ge", "le", "eq", "gt", "lt", "ge", "le"]);
+                    if ((type === "lt" && k < 2) || (type === "gt" && k > n - 2)) continue;
+                    const P1 = buildCombo(category, cs, mu, sigma, a, n, { type, a: k });
+                    const t2 = P1.nextStage.target;
+                    if (t2 > 0.03 && t2 < 0.97 && Math.abs((roundTo(p * 1e4, 6) % 1) - 0.5) > 0.02) return P1;
+                }
+                return buildCombo(category, COMBO_STORIES[0], 62, 4, 65, 10, { type: "ge", a: 3 });
+            }
+
+            const COMBO_CAT = "Normaal + binomiaal";
+            const comboDispatch = (P, fnName, fallback, args) => {
+                if (P && P.combo === "norm") return MOD93[fnName](...args);
+                if (P && P.combo === "binom") return MOD92[fnName](...args);
+                return fallback(...args);
+            };
+
             const APP = {
                 categories: [
                     { name: "Grens links", icon: "⬅️", cls: "bg-slate-50 border-slate-200" },
                     { name: "Grens rechts", icon: "➡️", cls: "bg-emerald-50/50 border-emerald-200" },
                     { name: "Onbekende μ", icon: "🎯", cls: "bg-amber-50/50 border-amber-200" },
                     { name: "Onbekende σ", icon: "📐", cls: "bg-indigo-50/50 border-indigo-200" },
-                    { name: "Gemengd+", icon: "✨", cls: "bg-purple-50/50 border-purple-200" }
+                    { name: "Gemengd+", icon: "✨", cls: "bg-purple-50/50 border-purple-200" },
+                    { name: COMBO_CAT, icon: "🔗", cls: "bg-rose-50/50 border-rose-200" }
                 ],
-                generate: generateAppl,
+                generate: (cat, mode) => (cat === COMBO_CAT || (cat === "mixed" && Math.random() < 1 / 6)) ? generateCombo(COMBO_CAT) : generateAppl(cat, mode),
                 parseCustom: parseCustomAppl,
                 customError: "Voer een kansvergelijking in, bijvoorbeeld μ = 50, σ = 4, P(X < g) = 0.05 (grens), σ = 4, P(X < 1000) = 0.02 (μ onbekend) of μ = 1510, P(X < 1500) = 0.04 (σ onbekend).",
-                renderStep: renderApplStep,
-                renderPrev: renderApplPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1600 : k === 2 ? 1100 : k === 3 ? 5000 : 300,
-                checkStep: (raw, P, q) => checkEqStep(raw, P, q.steps.length === 0, q),
-                maxUnlocked: (P, q) => q.calcShown ? 3 : q.steps.length > 0 ? 2 : 1,
-                lockHint: (P, q, k) => k === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
-                    : (q.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansvergelijking op en vul daarna μ en σ in."),
+                // Gecombineerde opgaven gebruiken de animaties en controles van 9.3 (deel 1) en 9.2 (deel 2)
+                renderStep: (P, k, ctx) => comboDispatch(P, "renderStep", renderApplStep, [P, k, ctx]),
+                renderPrev: (P, k, ctx) => comboDispatch(P, "renderPrev", renderApplPrev, [P, k, ctx]),
+                autoplayExtra: (P, k) => comboDispatch(P, "autoplayExtra", (P0, k0) => k0 === 1 ? 1600 : k0 === 2 ? 1100 : k0 === 3 ? 5000 : 300, [P, k]),
+                checkStep: (raw, P, q) => comboDispatch(P, "checkStep", (r0, P0, q0) => checkEqStep(r0, P0, q0.steps.length === 0, q0), [raw, P, q]),
+                maxUnlocked: (P, q) => comboDispatch(P, "maxUnlocked", (P0, q0) => q0.calcShown ? 3 : q0.steps.length > 0 ? 2 : 1, [P, q]),
+                lockHint: (P, q, k) => comboDispatch(P, "lockHint", (P0, q0, k0) => k0 === 2 ? "Schrijf eerst zelf de kansvergelijking op, bijvoorbeeld P(X &lt; g) = 0,05."
+                    : (q0.steps.length ? "Vul eerst zelf μ en σ in." : "Schrijf eerst de kansvergelijking op en vul daarna μ en σ in."), [P, q, k]),
                 emptyMsg: "Voer eerst een stap in. Begin met de kansvergelijking, bijvoorbeeld P(X < g) = 0,05.",
                 solvedSuffix: "Dit is het juiste antwoord, afgerond zoals gevraagd."
             };
@@ -397,7 +555,18 @@
                 buildApplProblem("Onbekende σ", { kind: "sigma", side: "gt", p: 0.1, mu: 70, a: 80 }),
                 buildApplProblem("Onbekende σ", { kind: "sigma", side: "gt", p: 0.1, mu: 30, a: 38, story: APPL_STORIES[6] }),
 
+                buildCombo(COMBO_CAT, COMBO_STORIES[0], 62, 4, 65, 10, { type: "ge", a: 3 }),
+                buildCombo(COMBO_CAT, COMBO_STORIES[2], 1005, 4, 1000, 20, { type: "le", a: 2 }),
+                buildCombo(COMBO_CAT, COMBO_STORIES[1], 182, 7, 190, 15, { type: "gt", a: 2 }),
+
                 buildApplProblem("Gemengd+", { kind: "grens", side: "gt", p: 0.02, mu: 100, sigma: 15, story: APPL_STORIES[2] }),
                 buildApplProblem("Gemengd+", { kind: "mu", side: "gt", p: 0.9, sigma: 150, a: 1000, story: APPL_STORIES[4] }),
                 buildApplProblem("Gemengd+", { kind: "sigma", side: "lt", p: 0.05, mu: 1510, a: 1500, story: APPL_STORIES[5] })
             ];
+            // Verkenmodus: van de gecombineerde voorbeelden ook deel 2 apart kunnen bekijken
+            APP.EXAMPLES.filter(P => P.nextStage).forEach(P => {
+                const P2 = P.nextStage;
+                P2.btnHtml = `${P.btnHtml} (deel 2)`;
+                P.btnHtml = `${P.btnHtml} (deel 1)`;
+                APP.EXAMPLES.splice(APP.EXAMPLES.indexOf(P) + 1, 0, P2);
+            });

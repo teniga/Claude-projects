@@ -102,7 +102,7 @@ def build_head(c):
                             <div class="flex items-center gap-3">
                                 <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Eerst</span>
                                 <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
-                                    <span class="math-font text-lg text-slate-900"><span class="math-var">X</span> is aantal</span>
+                                    <span id="xdef-label" class="math-font text-lg text-slate-900"><span class="math-var">X</span> is aantal</span>
                                     <input id="xdef-input" type="text" autocomplete="off" placeholder="…………" class="flex-1 min-w-[160px] px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
                                     <button id="xdef-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer ↵</button>
                                 </div>
@@ -317,6 +317,19 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         return;
                     }
 
+                    if (res.status === "solved" && q.problem.nextStage) {
+                        // Opgave in twee delen: deel 1 afronden en doorgaan met deel 2
+                        q.steps.push({ latex: raw, isSolution: true, note: "Deel 1 goed!" });
+                        q.stages = (q.stages || []).concat([{ problem: q.problem, steps: q.steps, xdef: q.xdef, params: q.params }]);
+                        q.problem = q.problem.nextStage;
+                        q.steps = []; q.params = null; q.calcShown = false; q.valueFound = false; q.xdef = null;
+                        q.helpSteps = []; q.xdefDraft = ""; q.paramDraft = null; q.currentInput = "";
+                        Sound.success();
+                        setFeedback("step", q.problem.stageMsg || "Deel 1 goed! Ga verder met deel 2.");
+                        loadProblemIntoAnimation(q.problem, 0, false);
+                        renderCurrentQuestion();
+                        return;
+                    }
                     if (res.status === "solved") {
                         q.steps.push({ latex: raw, isSolution: true, note: "Juist!" });
                         q.solved = true;
@@ -405,8 +418,10 @@ ui = rep(ui, """                inputRow.insertBefore(solvedBar, inputRow.firstC
 ui = rep(ui, """                        solvedNextBtn.textContent = nextBtn.textContent;
 """, """                        solvedNextBtn.textContent = nextBtn.textContent;
                         if (q.problem.notebook) {
+                            const parts0 = (q.stages || []).map(st => st.problem).concat([q.problem]);
                             notebookBox.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-1.5">📓 Zo staat het in je schrift</div>` +
-                                q.problem.notebook.map(l => `<div class="math-font text-base sm:text-lg text-slate-900 leading-relaxed">${formatMathText(l)}</div>`).join("");
+                                parts0.map((pp, i) => (parts0.length > 1 ? `<div class="text-xs font-bold text-indigo-700 mt-1">Deel ${i + 1}</div>` : "") +
+                                    (pp.notebook || []).map(l => `<div class="math-font text-base sm:text-lg text-slate-900 leading-relaxed">${formatMathText(l)}</div>`).join("")).join("");
                         }
 """)
 ui = rep(ui, "solvedBar.classList.toggle(\"hidden\", !q.solved);", "solvedBar.classList.toggle(\"hidden\", !q.solved);\n                    notebookBox.classList.toggle(\"hidden\", !q.solved || !q.problem.notebook);")
@@ -442,7 +457,10 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                         formulaInput.focus();
                     }""", """                    const needX = Boolean(q.problem.xCheck) && !q.xdef && !q.solved;
                     xdefRow.classList.toggle("hidden", !needX);
-                    if (needX) xdefInput.value = q.xdefDraft || "";
+                    if (needX) {
+                        xdefInput.value = q.xdefDraft || "";
+                        document.getElementById("xdef-label").innerHTML = `<span class="math-var">${q.problem.xVar || "X"}</span> is aantal`;
+                    }
                     const needP = awaitingParams(q);
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
@@ -453,15 +471,44 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                     }""")
 ui = rep(ui, """                    stepsContainer.innerHTML = "";
                     q.steps.forEach((step, idx) => {""", """                    stepsContainer.innerHTML = "";
+                    const stageHead = (txt, done) => {
+                        const h = document.createElement("div");
+                        h.className = "px-4 py-1 text-[11px] font-extrabold uppercase tracking-wide " + (done ? "bg-emerald-50 text-emerald-800" : "bg-indigo-50 text-indigo-800");
+                        h.textContent = txt;
+                        stepsContainer.appendChild(h);
+                    };
+                    (q.stages || []).forEach((st, si) => {
+                        stageHead(`Deel ${si + 1} · ${st.problem.stageName || ""} ✓`, true);
+                        st.steps.forEach((step, idx) => {
+                            const r = document.createElement("div");
+                            r.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
+                            const left = document.createElement("div");
+                            left.className = "flex items-center gap-3 min-w-0";
+                            left.innerHTML = `<span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">Stap ${idx + 1}</span>`;
+                            const mf = document.createElement("math-field");
+                            mf.setAttribute("read-only", "");
+                            mf.className = "math-display font-semibold text-slate-900";
+                            mf.value = step.latex;
+                            left.appendChild(mf);
+                            r.appendChild(left);
+                            r.insertAdjacentHTML("beforeend", `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${step.isSolution ? "bg-emerald-600 text-white" : "bg-green-100 text-green-800"}">${step.isSolution ? "★" : "✓"} ${step.note}</span>`);
+                            stepsContainer.appendChild(r);
+                            if (step.calc && st.params) {
+                                stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-1.5 bg-white flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400">${st.problem.paramSpec.fields.map(f => f.label).join(" en ")}</span><span class="math-font text-base font-semibold text-slate-900">${st.params.text.replace(/[<>&]/g, "")}</span></div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ parameters</span></div>`);
+                            }
+                        });
+                    });
+                    if (q.stages && q.stages.length) stageHead(`Deel ${q.stages.length + 1} · ${q.problem.stageName || ""}`, false);
                     if (q.xdef) {
                         const xr = document.createElement("div");
                         xr.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
-                        xr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">X</span><span class="math-font text-base font-semibold text-slate-900"><span class="math-var">X</span> is aantal ${q.xdef.text.replace(/[<>&]/g, "")}</span></div>` +
-                            `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ X benoemd"}</span>`;
+                        xr.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">${q.problem.xVar || "X"}</span><span class="math-font text-base font-semibold text-slate-900"><span class="math-var">${q.problem.xVar || "X"}</span> is aantal ${q.xdef.text.replace(/[<>&]/g, "")}</span></div>` +
+                            `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ " + (q.problem.xVar || "X") + " benoemd"}</span>`;
                         stepsContainer.appendChild(xr);
                     }
                     q.steps.forEach((step, idx) => {""")
-ui = rep(ui, "stappen\"}! Dit is de vereenvoudigde afgeleide.`;", "stappen\"}! ${APP.solvedSuffix}`;")
+ui = rep(ui, "solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? \"stap\" : \"stappen\"}! Dit is de vereenvoudigde afgeleide.`;",
+         "const nSteps = q.steps.length + (q.stages || []).reduce((a0, st) => a0 + st.steps.length, 0);\n                        solvedText.textContent = `★ Opgelost in ${nSteps} ${nSteps === 1 ? \"stap\" : \"stappen\"}! ${APP.solvedSuffix}`;")
 ui = rep(ui, '                const restartNewBtn = document.getElementById("restart-new-btn");\n',
          '                const restartNewBtn = document.getElementById("restart-new-btn");\n'
          '                const storySelect = document.getElementById("story-select");\n'
@@ -481,13 +528,23 @@ ui = rep(ui, """                        row.appendChild(leftSide);
                         }""")
 
 
-def build_script(app_js):
+def module_wrappers(names):
+    spec = {"MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem")}
+    out = ""
+    for name in names:
+        js, builder = spec[name]
+        out += f"            const {name} = (function () {{\n{read(js)}\n                return Object.assign({{}}, APP, {{ build: {builder} }});\n            }})();\n\n"
+    return out
+
+
+def build_script(app_js, deps=()):
     return (part_sound
             + "            /* =================================================================\n"
             + "               1b. TEKSTOPMAAK\n"
             + "               ================================================================= */\n"
             + part_fmt
             + read("stats.js") + "\n"
+            + module_wrappers(deps)
             + app_js + "\n"
             + "            const EXAMPLES = APP.EXAMPLES;\n\n"
             + part_engine
@@ -562,7 +619,7 @@ APPS = [
         "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<45)",
     },
     {
-        "file": "normaalToepassenLab.html", "js": "app-toepassen.js",
+        "file": "normaalToepassenLab.html", "js": "app-toepassen.js", "deps": ("MOD92", "MOD93"),
         "title": "NormaalLab+ — 9.4 De normale verdeling toepassen",
         "logo": "<span class=\"math-var\">g</span>=?",
         "brand": "NormaalLab+", "badge": "9.4 De normale verdeling toepassen",
@@ -575,6 +632,7 @@ APPS = [
             ("Onbekende μ", "Niveau 3: Onbekende μ – σ en een kans zijn gegeven"),
             ("Onbekende σ", "Niveau 4: Onbekende σ – μ en een kans zijn gegeven"),
             ("Gemengd+", "Niveau 5: Gemengd – grens, μ of σ door elkaar"),
+            ("Normaal + binomiaal", "Niveau 6: Normaal + binomiaal – eerst kans p met de normale verdeling, dan binomiaal"),
         ],
         "toolbar": TB_COMMON + [
             ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
@@ -601,7 +659,7 @@ if __name__ == "__main__":
         if not os.path.exists(os.path.join(HERE, c["js"])):
             print("overslaan (nog niet gebouwd):", c["file"])
             continue
-        out = build_head(c) + build_script(read(c["js"]))
+        out = build_head(c) + build_script(read(c["js"]), c.get("deps", ()))
         with open(os.path.join(ROOT, c["file"]), "w", encoding="utf-8") as f:
             f.write(out)
         print("gebouwd:", c["file"], len(out), "tekens")
@@ -735,8 +793,7 @@ def build_toets():
                "<title>ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen</title>")
     head = rep(head, "    </style>", PRINT_CSS + "    </style>")
     mods = ""
-    for name, js, gen in [("MOD92", "app-binom.js", "generateBinom"), ("MOD93", "app-normaal.js", "generateNorm"), ("MOD94", "app-toepassen.js", "generateAppl")]:
-        mods += f"            const {name} = (function () {{\n{read(js)}\n                return {{ generate: {gen} }};\n            }})();\n\n"
+    mods = module_wrappers(["MOD92", "MOD93", "MOD94"])
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
               + part_fmt + read("stats.js") + "\n" + mods + read("toets.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
