@@ -4,13 +4,18 @@
                ronde 2: verbeteren → korte feedback → scoreoverzicht (pdf)
                ================================================================= */
             const LEVELS = {
+                "9.1": ["Laplace", "Vaste volgorde", "Volgorde maakt niet uit", "Kansverdeling", "Verwachtingswaarde"],
                 "9.2": ["P(X = k)", "P(X ≤ k)", "Omzetten", "Tussen twee grenzen", "In woorden"],
                 "9.3": ["Links van een grens", "Rechts van een grens", "Tussen twee grenzen", "In woorden", "Gemengd+"],
                 "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Normaal + binomiaal"]
             };
-            const GEN = { "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
-            const SECTION_NAME = { "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
+            const GEN = { "9.1": MOD91.generate, "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
+            const SECTION_NAME = { "9.1": "9.1 Toevalsvariabelen en verwachtingswaarde", "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
             const ADVICE = {
+                "9.1 Laplace": "KansLab 9.1, niveau 1 (Laplace).",
+                "9.1 Zonder terugleggen": "KansLab 9.1, niveau 2 en 3: breuken vermenigvuldigen en volgordes.",
+                "9.1 Kansverdeling": "KansLab 9.1, niveau 4 (Kansverdeling): controleer dat de kansen samen 1 zijn.",
+                "9.1 Verwachtingswaarde": "KansLab 9.1, niveau 5: E(X) = Σ x · P(X = x).",
                 "9.2 X benoemen": "BinomiaalLab, kies 'Met verhaaltjes' en let op wat een succes is.",
                 "9.2 Kansnotatie": "BinomiaalLab, niveau 3 (Omzetten) en niveau 5 (In woorden).",
                 "9.2 Parameters n en p": "BinomiaalLab, stap 2 van de animatie (Binomiaal herkennen).",
@@ -47,7 +52,7 @@
 
             // ---------- Opbouw van een vraag ----------
             function makeQuestion(i, cfg) {
-                const sections = cfg.section === "H9" ? ["9.2", "9.3", "9.4"] : [cfg.section];
+                const sections = cfg.section === "H9" ? ["9.1", "9.2", "9.3", "9.4"] : [cfg.section];
                 const section = sections[i % sections.length];
                 let level;
                 if (cfg.mode === "aantal") level = Math.min(4, Math.floor(i / Math.max(1, cfg.count) * 5));
@@ -55,7 +60,17 @@
                 const seed = cfg.code ? hashStr(`${cfg.code.toUpperCase()}|${cfg.section}|${cfg.mode}|${cfg.count}|${i}`) : Math.floor(Math.random() * 4294967296);
                 const P = withSeed(seed, () => GEN[section](LEVELS[section][level], "mixed"));
                 const parts = [];
-                if (section === "9.2") {
+                if (section === "9.1") {
+                    if (P.tableSpec) {
+                        if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.1 Kansverdeling" });
+                        parts.push({ type: "table", label: "Kansverdeling", skill: "9.1 Kansverdeling" });
+                        if (P.type === "verwachting") parts.push({ type: "expect", label: P.isGame ? "E(W)" : "E(X)", skill: "9.1 Verwachtingswaarde" });
+                    } else {
+                        const sk = P.type === "laplace" ? "9.1 Laplace" : "9.1 Zonder terugleggen";
+                        parts.push({ type: "calc91", label: "Berekening", skill: sk });
+                        parts.push({ type: "frac", label: "Antwoord", skill: sk });
+                    }
+                } else if (section === "9.2") {
                     if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.2 X benoemen" });
                     parts.push({ type: "notation", label: "Kansnotatie", skill: "9.2 Kansnotatie" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.2 Parameters n en p" });
@@ -79,7 +94,7 @@
                     parts.push({ type: "params", label: "Parameters", skill: "9.4 Parameters μ en σ" });
                     parts.push({ type: "answer", label: "Antwoord", skill: "9.4 Oplossen & afronden" });
                 }
-                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
+                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
                 return { index: i, section, level, problem: P, parts };
             }
 
@@ -99,11 +114,13 @@
             function isBlank(part) {
                 if (part.dontKnow) return false;
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
+                if (part.type === "table") return Array.isArray(part.value) && part.value.every(row => row.every(v => !String(v).trim()));
                 return !String(part.value || "").trim();
             }
             const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
+                if (part.type === "table") return part.value.every(row => row.every(v => String(v).trim()));
                 if (part.type === "params") {
                     const spec = PP(q, part).paramSpec;
                     return spec.allowEmpty ? part.value.some(v => String(v).trim()) : part.value.every(v => String(v).trim());
@@ -116,6 +133,31 @@
                 if (part.dontKnow) return { ok: false, msg: "Weet ik niet." };
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
+                    if (part.type === "table") {
+                        const r = checkTable(P.tableSpec, part.value);
+                        return r.ok ? { ok: true, msg: "" } : { ok: false, msg: r.msg.replace(/ Controleer de rode vakjes\./, ""), results: r.results };
+                    }
+                    if (part.type === "calc91") {
+                        const r = MOD91.checkStep(part.value, P);
+                        return (r.status === "step" || r.status === "solved") ? { ok: true, msg: "" } : { ok: false, msg: r.msg };
+                    }
+                    if (part.type === "frac" || part.type === "expect") {
+                        const pv = parseCellValue(String(part.value).replace(/^.*[=≈]/, ""));
+                        if (!pv || pv.error) return { ok: false, msg: "Vul een breuk (bijv. 15/56) of een kommagetal in." };
+                        const T = part.type === "expect" ? P.E : P.target;
+                        if (pv.kind === "frac") {
+                            const m = String(part.value).replace(/\s+/g, "").match(/(-?\d+)\/(\d+)$/);
+                            if (Math.abs(pv.value - T) > 1e-9) return { ok: false, msg: part.type === "expect" ? "Dit is niet de verwachtingswaarde." : ((P.cands || []).find(c => Math.abs(c.value - pv.value) < 1e-9) || { msg: "Het antwoord klopt niet." }).msg };
+                            if (m && gcdInt(+m[1], +m[2]) !== 1) return { ok: false, msg: "Juiste waarde, maar vereenvoudig de breuk." };
+                            return { ok: true, msg: "" };
+                        }
+                        if (pv.kind === "int") return Math.abs(pv.value - T) < 1e-9 ? { ok: true, msg: "" } : { ok: false, msg: "Het antwoord klopt niet." };
+                        if (isRoundedAnswer({ value: pv.value, decimals: pv.decimals }, Object.assign({}, P, { target: T }))) return { ok: true, msg: "" };
+                        const tol = 0.5 * Math.pow(10, -pv.decimals) * 1.0001;
+                        if (Math.abs(pv.value - T) <= tol) return { ok: false, msg: `Rond af op ${P.decimals} decimalen (of geef een breuk).` };
+                        if (part.type === "expect" && P.isGame && Math.abs(pv.value - (T + P.game.inzet)) <= tol) return { ok: false, msg: "Dat is de verwachte uitbetaling. De winst W is uitbetaling min inzet." };
+                        return { ok: false, msg: "Het antwoord klopt niet." };
+                    }
                     if (part.type === "xdef") {
                         const r = P.xCheck(part.value);
                         if (r.status === "wrong") return { ok: false, msg: r.msg };
@@ -189,6 +231,10 @@
 
             function modelAnswer(q, part) {
                 const P = PP(q, part);
+                if (part.type === "table") return P.tableHtml;
+                if (part.type === "calc91") return `${P.notationHtml} = ${P.calcHtml}`;
+                if (part.type === "frac") return `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`;
+                if (part.type === "expect") return `${P.notationHtml} = ${fracHtml(P.Efr[0], P.Efr[1])}${P.Efr[1] !== 1 ? " ≈ " + nl(roundTo(P.E, P.decimals), P.decimals) : ""}`;
                 if (part.type === "xdef") return `<span class="math-var">${P.xVar || "X"}</span> is aantal ${P.story.unit}`;
                 if (part.type === "notation") return P.nwHtml && P.nwHtml !== P.notationHtml ? `${P.notationHtml} = ${P.nwHtml}` : P.notationHtml;
                 if (part.type === "equation") return P.eqHtml;
@@ -262,6 +308,7 @@
 
                 // ---------- Invoervelden per onderdeel ----------
                 const TB_NOTATION = [["P\\left(#?\\right)", "P( )"], ["\\le", "≤"], ["\\ge", "≥"], ["<", "&lt;"], [">", "&gt;"], ["=", "="]];
+                const TB_91 = [["P\\left(#?\\right)", "P( )"], ["\\frac{#?}{#?}", "Breuk a/b"], ["\\cdot", "·"], ["\\operatorname{binomial}\\left(#?\\right)", "binomial("], ["=", "="]];
                 const TB_EQUATION = TB_NOTATION.concat([["\\operatorname{normcdf}\\left(#?\\right)", "normcdf("], ["\\operatorname{invnorm}\\left(#?\\right)", "invnorm("], ["\\mu", "μ"], ["\\sigma", "σ"], ["g", "<i>g</i>"]]);
 
                 function partEditor(q, part, opts = {}) {
@@ -271,6 +318,29 @@
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
                     const P = PP(q, part);
+                    if (part.type === "table") {
+                        if (!Array.isArray(part.value)) part.value = P.tableSpec.rows.map(r0 => r0.exact.map(() => ""));
+                        wrap.appendChild(buildTableEditor(P.tableSpec, part.value, { results: opts.results || null, locked, onInput: onChange }));
+                        const tip = document.createElement("span");
+                        tip.className = "text-xs text-slate-500";
+                        tip.textContent = "Breuk (bijv. 3/28) of kommagetal (bijv. 0,107)";
+                        wrap.appendChild(tip);
+                        return wrap;
+                    }
+                    if (part.type === "frac" || part.type === "expect") {
+                        const lab = document.createElement("span");
+                        lab.className = "math-font text-lg";
+                        lab.innerHTML = part.type === "expect" ? `${P.notationHtml} =` : `${P.notationHtml} =`;
+                        const inp = document.createElement("input");
+                        inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…"; inp.className = inputCls + " w-36";
+                        inp.value = part.value; inp.disabled = locked;
+                        inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
+                        const tip = document.createElement("span");
+                        tip.className = "text-xs text-slate-500";
+                        tip.textContent = `(vereenvoudigde breuk of afgerond op ${P.decimals} decimalen)`;
+                        wrap.append(lab, inp, tip);
+                        return wrap;
+                    }
                     if (part.type === "xdef") {
                         wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">${P.xVar || "X"}</span> is aantal</span>`;
                         const inp = document.createElement("input");
@@ -323,7 +393,7 @@
                         if (!locked) {
                             const tb = document.createElement("div");
                             tb.className = "mt-1.5 flex flex-wrap gap-1";
-                            (part.type === "equation" ? TB_EQUATION : TB_NOTATION).forEach(([ins, lab]) => {
+                            (part.type === "equation" ? TB_EQUATION : part.type === "calc91" ? TB_91 : TB_NOTATION).forEach(([ins, lab]) => {
                                 const b = document.createElement("button");
                                 b.type = "button";
                                 b.className = "px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800";
@@ -476,7 +546,7 @@
                             const top = document.createElement("div");
                             top.className = "flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3";
                             top.innerHTML = `<span class="w-36 shrink-0 text-xs font-bold uppercase tracking-wide pt-2 ${part.r1.ok ? "text-emerald-700" : "text-red-700"}">${part.r1.ok ? "✓" : "✗"} ${part.label}</span>`;
-                            const ed = partEditor(q, part, { locked: part.r1.ok, onChange: () => refreshReviewStatus() });
+                            const ed = partEditor(q, part, { locked: part.r1.ok, results: part.r1.results, onChange: () => refreshReviewStatus() });
                             ed.classList.add("flex-1");
                             top.appendChild(ed);
                             row.appendChild(top);
@@ -582,6 +652,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
+                                : part.type === "table" ? part.value.map(row => row.map(v => esc(v || "—")).join(" | ")).join("<br>")
                                 : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·");
                             if (!part.r1.ok) {

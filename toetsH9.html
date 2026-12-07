@@ -691,7 +691,8 @@
                 <div>
                     <label for="section-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Hoofdstuk / onderdeel</label>
                     <select id="section-select" class="w-full sm:w-[30rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.2 t/m 9.4)</option>
+                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.1 t/m 9.4)</option>
+                        <option value="9.1">9.1 Toevalsvariabelen en verwachtingswaarde</option>
                         <option value="9.2">9.2 De binomiale verdeling</option>
                         <option value="9.3">9.3 De normale verdeling</option>
                         <option value="9.4">9.4 De normale verdeling toepassen</option>
@@ -780,7 +781,7 @@
 
                 const formatted = withoutTags
                     .replace(/([a-zA-Z])\^(\d+)/g, '<span class="math-var">$1</span><sup class="math-sup">$2</sup>')
-                    .replace(/(^|[^a-zA-Z-])([a-zA-Z])(?![a-zA-Z0-9])/g, '$1<span class="math-var">$2</span>');
+                    .replace(/(^|[^a-zA-ZÀ-ɏ-])([a-zA-Z])(?![a-zA-ZÀ-ɏ0-9])/g, '$1<span class="math-var">$2</span>');
 
                 return formatted.replace(/(\d+)/g, (_, idx) => tags[Number(idx)]);
             }
@@ -891,7 +892,14 @@
             /* =================================================================
                3. FORMULE-PARSER: KANSNOTATIE P(...), NUMWORKS-FUNCTIES, μ, σ
                ================================================================= */
-            const FUNC_NAMES = ["binompdf", "binomcdf", "invbinom", "normcdfrange", "normalcdf", "normcdf", "normpdf", "invnorm"];
+            const FUNC_NAMES = ["binompdf", "binomcdf", "invbinom", "normcdfrange", "normalcdf", "normcdf", "normpdf", "invnorm", "binomial", "ncr"];
+            function nCr(n, k) {
+                n = Math.round(n); k = Math.round(k);
+                if (k < 0 || k > n) return 0;
+                let r = 1;
+                for (let i = 1; i <= Math.min(k, n - k); i++) r = r * (n - Math.min(k, n - k) + i) / i;
+                return Math.round(r);
+            }
 
             function extractBraceGroup(str, startIdx) {
                 if (str[startIdx] !== "{") return null;
@@ -938,6 +946,7 @@
                 if (/\\placeholder/.test(s)) throw new Error("Vul eerst alle lege vakjes in de formule in.");
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
+                s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -999,6 +1008,11 @@
                         }
                         if (ch === "P" && str[i + 1] === "(") {
                             tokens.push({ type: "PROB" });
+                            i++;
+                            continue;
+                        }
+                        if (ch === "E" && str[i + 1] === "(") {          // verwachtingswaarde E(X)
+                            tokens.push({ type: "EXPECT" });
                             i++;
                             continue;
                         }
@@ -1092,6 +1106,19 @@
                     return parsePrimary();
                 }
                 function parseEvent() {
+                    // Zonder vergelijking met X (bijv. P(rood) of P(2 rood en 1 blauw)): kans met een naam
+                    let depth = 0, hasRel = false, end = pos;
+                    for (; end < tokens.length; end++) {
+                        const tt = tokens[end].type;
+                        if (tt === "LPAREN" || tt === "LBRACE") depth++;
+                        else if (tt === "RPAREN" || tt === "RBRACE") { if (depth === 0) break; depth--; }
+                        else if (depth === 0 && (tt === "REL" || tt === "EQ")) hasRel = true;
+                    }
+                    if (!hasRel) {
+                        if (end === pos) throw new Error("Zet tussen de haakjes van P( ) waar de kans over gaat.");
+                        pos = end;
+                        return { label: true };
+                    }
                     const items = [parseExpr()];
                     const ops = [];
                     while (peek() && (peek().type === "REL" || peek().type === "EQ")) {
@@ -1099,7 +1126,7 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y"].includes(n.name);
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
                     const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
@@ -1120,6 +1147,14 @@
                     if (!t) throw new Error("Onvolledige uitdrukking.");
                     if (t.type === "NUMBER") { consume(); return { op: "num", value: t.value, decimals: t.decimals }; }
                     if (t.type === "VAR") { consume(); return { op: "var", name: t.name }; }
+                    if (t.type === "EXPECT") {
+                        consume();
+                        expect("LPAREN", "Schrijf de verwachtingswaarde als E(X).");
+                        if (!peek() || peek().type !== "VAR") throw new Error("Schrijf de verwachtingswaarde als E(X).");
+                        consume();
+                        expect("RPAREN", "Haakje ')' ontbreekt bij E(...).");
+                        return { op: "expect" };
+                    }
                     if (t.type === "PROB") {
                         consume();
                         expect("LPAREN", "Na P hoort een haakje: P(X ≤ 3).");
@@ -1210,6 +1245,9 @@
                     case "/": return ev(node.left) / ev(node.right);
                     case "^": return Math.pow(ev(node.base), ev(node.exp));
                     case "prob": return evalProb(node.event, ctx);
+                    case "expect":
+                        if (ctx.expect === undefined) throw new Error("E( … ) hoort niet bij deze opgave.");
+                        return ctx.expect;
                     case "func": return evalFunc(node.name, node.args.map(ev));
                     default: return NaN;
                 }
@@ -1217,8 +1255,24 @@
 
             function evalProb(e, ctx) {
                 const ev = n => evalAst(n, ctx);
+                if (e.label) {
+                    if (ctx.labelProb === undefined) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
+                    return ctx.labelProb;
+                }
                 const d = (ctx.dists && ctx.dists[e.v]) || ctx.dist;
                 const lo = e.lo ? ev(e.lo) : -Infinity, hi = e.hi ? ev(e.hi) : Infinity;
+                const inEvent = k => e.eq ? Math.abs(k - ev(e.eq)) < 1e-9
+                    : (e.loIncl ? k >= lo - 1e-9 : k > lo + 1e-9) && (e.hiIncl ? k <= hi + 1e-9 : k < hi - 1e-9);
+                if (d.type === "hyper") {          // zonder terugleggen: N stuks, R 'succes', n trekkingen
+                    let s0 = 0;
+                    for (let k = 0; k <= d.n; k++) if (inEvent(k)) s0 += nCr(d.R, k) * nCr(d.N - d.R, d.n - k) / nCr(d.N, d.n);
+                    return s0;
+                }
+                if (d.type === "table") {          // kansverdeling uit een tabel
+                    let s0 = 0;
+                    d.values.forEach((v, i) => { if (inEvent(v)) s0 += d.probs[i]; });
+                    return s0;
+                }
                 if (d.type === "binom") {
                     let s = 0;
                     for (let k = 0; k <= d.n; k++) {
@@ -1258,6 +1312,10 @@
                         need(4, `${name}(a, b, μ, σ), bijvoorbeeld ${name}(45, 55, 50, 4)`);
                         return normCdf(a[1], a[2], a[3]) - normCdf(a[0], a[2], a[3]);
                     case "normpdf": need(3, "normpdf(x, μ, σ)"); return normPdf(a[0], a[1], a[2]);
+                    case "binomial":
+                    case "ncr":
+                        need(2, "binomial(n, k), bijvoorbeeld binomial(8, 2)");
+                        return nCr(a[0], a[1]);
                     case "invnorm":
                         if (a.length === 1) return invNormStd(a[0]);
                         need(3, "invnorm(a, μ, σ), bijvoorbeeld invnorm(0.05, 50, 4)");
@@ -1912,6 +1970,619 @@
                 const targets = [P.target].concat(P.altTargets || []);
                 return Ds.some(d => lit.decimals <= d && targets.some(t => Math.abs(lit.value - roundTo(t, d)) < 1e-9));
             }
+
+            /* ---------- Breuken en tabellen (9.1) ---------- */
+            function gcdInt(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+            function simplifyFrac(num, den) { const g = gcdInt(num, den); const sg = den < 0 ? -1 : 1; return [sg * num / g, sg * den / g]; }
+            function fracHtml(num, den) {
+                if (den === 1) return String(num).replace("-", "−");
+                const neg = num < 0;
+                return `${neg ? "−" : ""}<span class="mini-frac"><span class="mini-frac-num">${Math.abs(num)}</span><span class="mini-frac-bar"></span><span class="mini-frac-den">${den}</span></span>`;
+            }
+            function fracText(num, den) { return den === 1 ? String(num) : `${num}/${den}`; }
+
+            // Waarde in een tabelvakje: breuk (3/28), heel getal of kommagetal (0,107)
+            function parseCellValue(str) {
+                const s = String(str || "").trim();
+                if (!s) return null;
+                let parts;
+                try { parts = parseChain(s.replace(/\//g, "/")); } catch (e) { return { error: "Dit is geen getal of breuk." }; }
+                if (parts.length !== 1) return { error: "Vul alleen een getal of breuk in." };
+                const ast = parts[0].ast;
+                let value;
+                try { value = evalAst(ast, { vars: {} }); } catch (e) { return { error: "Dit is geen getal of breuk." }; }
+                if (!Number.isFinite(value)) return { error: "Dit is geen getal of breuk." };
+                const lit = literalInfo(ast);
+                if (lit) return { value, kind: lit.decimals > 0 ? "dec" : "int", decimals: lit.decimals };
+                return { value, kind: "frac", decimals: 99 };
+            }
+            function cellStatus(parsed, exact, minDec) {
+                if (!parsed) return "empty";
+                if (parsed.error) return "bad";
+                if (parsed.kind === "dec") {
+                    const tol = 0.5 * Math.pow(10, -parsed.decimals) * 1.0001 + 1e-12;
+                    if (Math.abs(parsed.value - exact) > tol) return "bad";
+                    return parsed.decimals >= (minDec || 3) ? "ok" : "round";
+                }
+                return Math.abs(parsed.value - exact) < 1e-9 ? "ok" : "bad";
+            }
+
+            // spec: { headHtml, colHtml: [...], rows: [{ labelHtml, exact: [...], minDec }], cellHint(r, c, value) }
+            function checkTable(spec, values) {
+                const results = spec.rows.map((row, r) => row.exact.map((ex, c) => cellStatus(parseCellValue(values[r][c]), ex, row.minDec)));
+                const flat = results.flat();
+                const bad = flat.filter(x => x !== "ok").length;
+                if (!bad) return { ok: true, results, msg: "" };
+                let msg = `${flat.length - bad} van ${flat.length} vakjes goed. Controleer de rode vakjes.`;
+                if (flat.includes("empty")) msg = `Vul alle vakjes in (${flat.filter(x => x === "empty").length} nog leeg).`;
+                if (flat.includes("round")) msg += " Gebruik een breuk of rond af op minstens 3 decimalen.";
+                const pRow = 0;
+                const pv = values[pRow].map(v => parseCellValue(v));
+                if (pv.every(x => x && !x.error)) {
+                    const sum = pv.reduce((a0, x) => a0 + x.value, 0);
+                    if (Math.abs(sum - 1) > 0.002) msg += ` De kansen tellen op tot ${nl(roundTo(sum, 4))} in plaats van 1.`;
+                }
+                if (spec.cellHint) {
+                    for (let r = 0; r < results.length; r++) for (let c = 0; c < results[r].length; c++) {
+                        if (results[r][c] === "bad") {
+                            const pv0 = parseCellValue(values[r][c]);
+                            const h = pv0 && !pv0.error ? spec.cellHint(r, c, pv0.value) : "";
+                            if (h) return { ok: false, results, msg: msg + " " + h };
+                        }
+                    }
+                }
+                return { ok: false, results, msg };
+            }
+
+            function buildTableEditor(spec, values, opts = {}) {
+                const wrap = document.createElement("div");
+                wrap.style.overflowX = "auto";
+                const tbl = document.createElement("table");
+                tbl.className = "math-font";
+                Object.assign(tbl.style, { borderCollapse: "collapse", fontSize: "1rem" });
+                const cellCss = "border:1px solid #cbd5e1; padding:4px 6px; text-align:center; white-space:nowrap;";
+                let html = `<tr><th style="${cellCss} background:#f1f5f9; text-align:left;">${spec.headHtml}</th>` + spec.colHtml.map(h => `<th style="${cellCss} background:#f1f5f9;">${h}</th>`).join("") + `</tr>`;
+                spec.rows.forEach((row, r) => {
+                    html += `<tr><th style="${cellCss} background:#f8fafc; text-align:left; font-weight:600;">${row.labelHtml}</th>`;
+                    row.exact.forEach((ex, c) => {
+                        const res = opts.results ? opts.results[r][c] : null;
+                        const bg = res === "ok" ? "#ecfdf5" : (res === "bad" || res === "round" || res === "empty") ? "#fef2f2" : "#ffffff";
+                        if (opts.readOnly) html += `<td style="${cellCss} background:${bg};">${opts.displayHtml ? opts.displayHtml(r, c) : String(values[r][c] || "").replace(/[<>&]/g, "")}</td>`;
+                        else html += `<td style="${cellCss} background:${bg}; padding:3px;"><input data-r="${r}" data-c="${c}" type="text" autocomplete="off" inputmode="text" placeholder="…" style="width:4.6rem; padding:3px 4px; border:1px solid ${res === "ok" ? "#6ee7b7" : res ? "#fca5a5" : "#cbd5e1"}; border-radius:6px; text-align:center; font-family:inherit;" value="${String(values[r][c] || "").replace(/"/g, "&quot;")}" ${opts.locked && res === "ok" ? "disabled" : ""}></td>`;
+                    });
+                    html += `</tr>`;
+                });
+                tbl.innerHTML = html;
+                if (!opts.readOnly) {
+                    tbl.querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+                        values[+inp.dataset.r][+inp.dataset.c] = inp.value;
+                        if (opts.onInput) opts.onInput();
+                    }));
+                    tbl.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && opts.onEnter) { e.preventDefault(); opts.onEnter(); } }));
+                }
+                wrap.appendChild(tbl);
+                return wrap;
+            }
+
+            const MOD91 = (function () {
+            /* =================================================================
+               6. OPGAVEN 9.1 — TOEVALSVARIABELEN EN VERWACHTINGSWAARDE
+                  Laplace, zonder terugleggen (breuken vermenigvuldigen, volgordes,
+                  binomial), kansverdeling (tabel) en verwachtingswaarde (ook spellen)
+               ================================================================= */
+            const CTX91 = [
+                { icon: "🔴", key: "knikkers", one: { w: "rood", adj: "rode", p: "rode knikkers", s: "rode knikker", color: "#ef4444" },
+                  two: { w: "blauw", adj: "blauwe", p: "blauwe knikkers", s: "blauwe knikker", color: "#3b82f6" },
+                  intro: (R, B) => `In een vaas zitten ${R} rode en ${B} blauwe knikkers.`,
+                  draw: n => `Je pakt zonder terugleggen ${n} knikkers.`, thing: "knikker", things: "knikkers",
+                  xspec: { groups: [["rood", "rode"], ["knikker", "knikkers"]], forbid: ["blauw", "blauwe", "niet"] } },
+                { icon: "🧑‍🎓", key: "klas", one: { w: "meisje", adj: "", p: "meisjes", s: "meisje", color: "#ec4899" },
+                  two: { w: "jongen", adj: "", p: "jongens", s: "jongen", color: "#0ea5e9" },
+                  intro: (R, B) => `Een groep bestaat uit ${R} meisjes en ${B} jongens.`,
+                  draw: n => `Er worden willekeurig ${n} leerlingen gekozen.`, thing: "leerling", things: "leerlingen",
+                  xspec: { groups: [["meisje", "meisjes", "meiden", "meid"]], forbid: ["jongen", "jongens", "niet"] } },
+                { icon: "🍬", key: "snoep", one: { w: "drop", adj: "", p: "dropjes", s: "dropje", color: "#1f2937" },
+                  two: { w: "zuur", adj: "", p: "zuurtjes", s: "zuurtje", color: "#f59e0b" },
+                  intro: (R, B) => `In een zak zitten ${R} dropjes en ${B} zuurtjes.`,
+                  draw: n => `Je pakt zonder te kijken ${n} snoepjes.`, thing: "snoepje", things: "snoepjes",
+                  xspec: { groups: [["drop", "dropje", "dropjes"]], forbid: ["zuur", "zuurtje", "zuurtjes", "niet"] } },
+                { icon: "🧦", key: "sokken", one: { w: "zwart", adj: "zwarte", p: "zwarte sokken", s: "zwarte sok", color: "#334155" },
+                  two: { w: "wit", adj: "witte", p: "witte sokken", s: "witte sok", color: "#e2e8f0" },
+                  intro: (R, B) => `In een la liggen ${R} zwarte en ${B} witte sokken.`,
+                  draw: n => `Je pakt in het donker ${n} sokken.`, thing: "sok", things: "sokken",
+                  xspec: { groups: [["zwart", "zwarte"], ["sok", "sokken"]], forbid: ["wit", "witte", "niet"] } }
+            ];
+            const CAT91 = ["Laplace", "Vaste volgorde", "Volgorde maakt niet uit", "Kansverdeling", "Verwachtingswaarde"];
+
+            function prodFrac(R, B, seq) {           // seq: lijst van 1 (kleur 1) en 2 (kleur 2), zonder terugleggen
+                let r = R, b = B, num = 1, den = 1;
+                const factors = [];
+                seq.forEach(c => {
+                    const N = r + b, k = c === 1 ? r : b;
+                    factors.push([k, N]);
+                    num *= k; den *= N;
+                    if (c === 1) r--; else b--;
+                });
+                return { num, den, factors };
+            }
+            const fracsHtml = fs => fs.map(f => fracHtml(f[0], f[1])).join(" · ");
+            const fracsLatex = fs => fs.map(f => `\\frac{${f[0]}}{${f[1]}}`).join("\\cdot ");
+
+            function orderList(n, k, ctx) {          // alle volgordes van k keer kleur 1 en n−k keer kleur 2
+                const out = [];
+                const rec = (pre, a, b0) => {
+                    if (pre.length === n) { out.push(pre); return; }
+                    if (a > 0) rec(pre + ctx.one.w[0], a - 1, b0);
+                    if (b0 > 0) rec(pre + ctx.two.w[0], a, b0 - 1);
+                };
+                rec("", k, n - k);
+                return out;
+            }
+
+            function buildP91(category, spec) {
+                const { type, R, B, n } = spec;
+                const C = spec.ctx;
+                const N = R + B;
+                const P = { category, type, R, B, n, N, story: spec.mode === "verhaal" ? Object.assign({ unit: C.one.p }, C) : null, ctx91: C, decimals: 3 };
+                const nameOne = C.one, nameTwo = C.two;
+                const intro = `${C.intro(R, B)}${n ? " " + C.draw(n) : ""}`;
+                let notationHtml, notationLatex, T, Tnum, Tden, question, factorsAll = null, orders = null, rawNum, rawDen;
+
+                if (type === "laplace") {
+                    const which = spec.which || 1;
+                    const k = which === 1 ? R : B;
+                    const nm = which === 1 ? nameOne : nameTwo;
+                    notationHtml = `P(${nm.w})`;
+                    question = `Je pakt één ${C.thing}. Bereken de kans op een ${nm.s}.`;
+                    [Tnum, Tden] = simplifyFrac(k, N); rawNum = k; rawDen = N;
+                    factorsAll = [[k, N]];
+                    P.which = which;
+                    P.cands = [{ value: (N - k) / N, msg: "Je hebt de kans op de andere kleur berekend. Tel de gunstige uitkomsten nog eens." }];
+                } else if (type === "ordered") {
+                    const seq = spec.seq;
+                    const pf = prodFrac(R, B, seq);
+                    factorsAll = pf.factors;
+                    rawNum = pf.num; rawDen = pf.den;
+                    [Tnum, Tden] = simplifyFrac(pf.num, pf.den);
+                    const words = seq.map(c => (c === 1 ? nameOne : nameTwo).w);
+                    notationHtml = `P(${words.join(", ")})`;
+                    const desc = seq.length === 2 ? `eerst een ${(seq[0] === 1 ? nameOne : nameTwo).s} en daarna een ${(seq[1] === 1 ? nameOne : nameTwo).s}`
+                        : seq.every(c => c === seq[0]) ? `${seq.length} keer een ${(seq[0] === 1 ? nameOne : nameTwo).s}` : `in deze volgorde: ${seq.map(c => (c === 1 ? nameOne : nameTwo).s).join(", ")}`;
+                    question = `Bereken de kans op ${desc}.`;
+                    P.seq = seq;
+                    // met terugleggen (veelgemaakte fout)
+                    let wr = 1; seq.forEach(c => { wr *= (c === 1 ? R : B) / N; });
+                    P.cands = [{ value: wr, msg: "Let op: zonder terugleggen! Na elke trekking is er één minder in totaal (en van die kleur)." }];
+                } else if (type === "unordered") {
+                    const k = spec.k;
+                    const seq = Array(k).fill(1).concat(Array(n - k).fill(2));
+                    const pf = prodFrac(R, B, seq);
+                    const nOrd = nCr(n, k);
+                    orders = orderList(n, k, C);
+                    factorsAll = pf.factors;
+                    rawNum = nOrd * pf.num; rawDen = pf.den;
+                    [Tnum, Tden] = simplifyFrac(rawNum, rawDen);
+                    notationHtml = `P(${k} ${nameOne.w}${n - k > 0 ? " en " + (n - k) + " " + nameTwo.w : ""})`;
+                    question = `Bereken de kans op precies ${k} ${k === 1 ? nameOne.s : nameOne.p}${n - k > 0 ? ` en ${n - k} ${n - k === 1 ? nameTwo.s : nameTwo.p}` : ""}.`;
+                    P.k = k; P.nOrd = nOrd; P.orders = orders;
+                    let wr = nOrd; seq.forEach(c => { wr *= (c === 1 ? R : B) / N; });
+                    P.cands = [
+                        { value: pf.num / pf.den, msg: `Je bent de volgordes vergeten. Er zijn ${nOrd} volgordes (bijvoorbeeld ${orders.slice(0, 3).join(", ")}${orders.length > 3 ? ", …" : ""}).` },
+                        { value: wr, msg: "Let op: zonder terugleggen! Na elke trekking is er één minder in totaal (en van die kleur)." }
+                    ];
+                }
+
+                const X = `<span class="math-var">X</span>`;
+                if (type === "laplace" || type === "ordered" || type === "unordered") {
+                    T = Tnum / Tden;
+                    P.target = T; P.Tnum = Tnum; P.Tden = Tden; P.rawNum = rawNum; P.rawDen = rawDen; P.factors = factorsAll;
+                    P.notationHtml = notationHtml;
+                    P.ctx = { labelProb: T, vars: {} };
+                    const ansHtml = `${fracHtml(Tnum, Tden)} ≈ ${nl(roundTo(T, 3), 3)}`;
+                    const calcHtml = type === "laplace" ? fracHtml(rawNum, rawDen)
+                        : type === "ordered" ? `${fracsHtml(factorsAll)} = ${fracHtml(rawNum, rawDen)}`
+                        : `${P.nOrd} · ${fracsHtml(factorsAll)} = ${fracHtml(rawNum, rawDen)}`;
+                    const binomHtml = type === "unordered" ? `binomial(${R}, ${P.k}) · binomial(${B}, ${n - P.k}) / binomial(${N}, ${n})` : "";
+                    P.calcHtml = calcHtml; P.binomHtml = binomHtml;
+                    P.label = `${notationHtml} = ?`;
+                    P.storyHtml = `${intro} <strong>${question}</strong> <span style="color:var(--text-soft)">(Exact als breuk of afgerond op 3 decimalen.)</span>`;
+                    P.equationLatex = `\\text{${C.icon} ${notationHtml}}`;
+                    P.btnHtml = `${C.icon} ${notationHtml}`;
+                    P.notebook = [`${notationHtml} = ${calcHtml}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""} ≈ ${nl(roundTo(T, 3), 3)}`];
+                    if (binomHtml) P.notebook.push(`<span style="color:var(--text-soft)">of: ${binomHtml}</span>`);
+                    P.explanations = [
+                        { title: "Stap 1: De opgave", body: `${intro} ${question}`, rule: "Laplace: P(gebeurtenis) = aantal gunstige uitkomsten / aantal mogelijke uitkomsten." },
+                        { title: "Stap 2: Uitkomsten", body: `Er zijn ${N} ${C.things}: ${R} ${R === 1 ? nameOne.s : nameOne.p} en ${B} ${B === 1 ? nameTwo.s : nameTwo.p}.` + (n ? ` Je pakt er ${n} zonder terugleggen: na elke trekking is er één minder.` : ""), rule: "Zonder terugleggen: bij elke volgende trekking wordt de noemer (en soms de teller) één kleiner." },
+                        { title: "Stap 3: Kansen", body: type === "laplace" ? `Gunstig: ${rawNum}, mogelijk: ${rawDen}, dus ${notationHtml} = ${fracHtml(rawNum, rawDen)}.`
+                            : type === "ordered" ? `Vermenigvuldig de kansen per trekking: ${notationHtml} = ${fracsHtml(factorsAll)}.`
+                            : `Eén volgorde (bijvoorbeeld ${orders[0]}) heeft kans ${fracsHtml(factorsAll)}. Er zijn ${P.nOrd} volgordes (${orders.join(", ")}), dus vermenigvuldig met ${P.nOrd}. Of met combinaties: ${binomHtml}.`,
+                          rule: type === "unordered" ? "Maakt de volgorde niet uit? Vermenigvuldig met het aantal volgordes (= binomial(n, k))." : "Kansen van opeenvolgende trekkingen vermenigvuldig je." },
+                        { title: "Stap 4: Antwoord", body: `${notationHtml} = ${calcHtml}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""} ≈ ${nl(roundTo(T, 3), 3)}.`, rule: "Vereenvoudig de breuk zo ver mogelijk, of rond af op 3 decimalen." }
+                    ];
+                    P.banners = [[], [`${R} ${nameOne.p} + ${B} ${nameTwo.p} = ${N} ${C.things}`],
+                        [`${notationHtml} = ${type === "laplace" ? fracHtml(rawNum, rawDen) : type === "ordered" ? fracsHtml(factorsAll) : P.nOrd + " · " + fracsHtml(factorsAll)}`].concat(binomHtml ? [`<span style="color:var(--text-soft)">of: ${binomHtml}</span>`] : []),
+                        [`= ${fracHtml(rawNum, rawDen)}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""}`, `<strong style="color:var(--emerald-dark)">${notationHtml} = ${ansHtml}</strong>`]];
+                    return P;
+                }
+
+                // ---------- Tabellen: kansverdeling en verwachtingswaarde ----------
+                if (type === "verdeling" || (type === "verwachting" && !spec.game)) {
+                    const xs = []; for (let k = 0; k <= n; k++) xs.push(k);
+                    const fr = xs.map(k => simplifyFrac(nCr(R, k) * nCr(B, n - k), nCr(N, n)));
+                    const probs = fr.map(f => f[0] / f[1]);
+                    const E = xs.reduce((a0, x, i) => a0 + x * probs[i], 0);
+                    P.xs = xs; P.fr = fr; P.probs = probs; P.E = E;
+                    P.xVar = "X";
+                    P.unitHtml = nameOne.p;
+                    P.ctx = { dist: { type: "hyper", N, R, n }, vars: {}, expect: E };
+                    if (spec.mode === "verhaal") P.xCheck = (txt) => checkXDescription(txt, Object.assign({ success: `een ${nameOne.s}` }, C.xspec));
+                    const rows = [{ labelHtml: `P(${X} = x)`, exact: probs, minDec: 3 }];
+                    if (type === "verwachting") rows.push({ labelHtml: `x · P(${X} = x)`, exact: xs.map((x, i) => x * probs[i]), minDec: 3 });
+                    P.tableSpec = {
+                        headHtml: `x`, colHtml: xs.map(String), rows,
+                        solveOnDone: type === "verdeling",
+                        cellHint: (r, c, v) => {
+                            const withRep = nCr(n, xs[c]) * Math.pow(R / N, xs[c]) * Math.pow(B / N, n - xs[c]);
+                            if (r === 0 && Math.abs(v - withRep) < 1e-9) return "Let op: zonder terugleggen (niet binomiaal met terugleggen).";
+                            const one = prodFrac(R, B, Array(xs[c]).fill(1).concat(Array(n - xs[c]).fill(2)));
+                            if (r === 0 && Math.abs(v - one.num / one.den) < 1e-9 && nCr(n, xs[c]) > 1) return `Bij X = ${xs[c]} zijn er ${nCr(n, xs[c])} volgordes: vergeet niet daarmee te vermenigvuldigen.`;
+                            return "";
+                        }
+                    };
+                    const Efr = simplifyFrac(xs.reduce((a0, x, i) => a0 + x * fr[i][0] * (nCr(N, n) / fr[i][1]), 0), nCr(N, n));
+                    P.Efr = Efr;
+                    P.target = E; P.Tnum = Efr[0]; P.Tden = Efr[1];
+                    P.label = type === "verdeling" ? `kansverdeling van X` : `E(X) = ?`;
+                    const qText = type === "verdeling"
+                        ? `X is het aantal ${nameOne.p}. Stel de kansverdeling van X op in een tabel.`
+                        : `X is het aantal ${nameOne.p}. Stel de kansverdeling op en bereken de verwachtingswaarde E(X).`;
+                    P.storyHtml = `${intro} <strong>${spec.mode === "verhaal" ? qText.replace(/^X is het aantal [^.]*\. /, "Wat is het aantal dat je telt (X)? ") : qText}</strong> <span style="color:var(--text-soft)">(Kansen als breuk of op 3 decimalen.)</span>`;
+                    if (spec.mode !== "verhaal") P.storyHtml = `${intro} <strong>${qText}</strong> <span style="color:var(--text-soft)">(Kansen als breuk of op 3 decimalen.)</span>`;
+                    else P.storyHtml = `${intro} <strong>Noem X het aantal ${nameOne.p} en ${type === "verdeling" ? "stel de kansverdeling van X op" : "bereken de verwachtingswaarde van X"}.</strong> <span style="color:var(--text-soft)">(Kansen als breuk of op 3 decimalen.)</span>`;
+                    P.equationLatex = `\\text{${C.icon} ${type === "verdeling" ? "kansverdeling van X" : "E(X)"}}`;
+                    P.btnHtml = `${C.icon} ${type === "verdeling" ? "kansverdeling" : "E(X)"} (${n} trekkingen)`;
+                    P.notationHtml = `E(${X})`;
+                    const tableShow = (withXP) => {
+                        const td = "border:1px solid #cbd5e1; padding:2px 8px; text-align:center;";
+                        return `<table style="border-collapse:collapse; margin:2px 0;"><tr><th style="${td} background:#f1f5f9">x</th>${xs.map(x => `<td style="${td} background:#f1f5f9">${x}</td>`).join("")}</tr>` +
+                            `<tr><th style="${td}">P(${X} = x)</th>${fr.map(f => `<td style="${td}">${fracHtml(f[0], f[1])}</td>`).join("")}</tr>` +
+                            (withXP ? `<tr><th style="${td}">x · P</th>${xs.map((x, i) => `<td style="${td}">${fracHtml(...simplifyFrac(x * fr[i][0], fr[i][1]))}</td>`).join("")}</tr>` : "") + `</table>`;
+                    };
+                    P.tableHtml = tableShow(type === "verwachting");
+                    const EsumHtml = xs.map((x, i) => `${x} · ${fracHtml(fr[i][0], fr[i][1])}`).join(" + ");
+                    P.notebook = (spec.mode === "verhaal" ? [`${X} is aantal ${nameOne.p}`] : []).concat([P.tableHtml])
+                        .concat(type === "verwachting" ? [`E(${X}) = ${EsumHtml} = ${fracHtml(Efr[0], Efr[1])}${Efr[1] !== 1 ? " ≈ " + nl(roundTo(E, 3), 3) : ""}`] : []);
+                    P.explanations = [
+                        { title: "Stap 1: De opgave", body: `${intro} ${qText}`, rule: "Een kansverdeling geeft voor elke waarde x de kans P(X = x). Samen is dat 1." },
+                        { title: "Stap 2: Waarden van X", body: `Je pakt ${n} keer, dus X kan ${xs.slice(0, -1).join(", ")} of ${xs[xs.length - 1]} zijn.`, rule: "Zoek eerst alle mogelijke waarden van X." },
+                        { title: "Stap 3: Kansen", body: `Bereken per waarde de kans: aantal volgordes × product van de breuken (zonder terugleggen), of met combinaties: P(X = k) = binomial(${R}, k) · binomial(${B}, ${n} − k) / binomial(${N}, ${n}).`, rule: "Controle: alle kansen samen zijn 1." },
+                        { title: type === "verdeling" ? "Stap 4: Tabel klaar" : "Stap 4: Verwachtingswaarde", body: type === "verdeling" ? "De kansen tellen op tot 1: de kansverdeling klopt." : `E(X) = Σ x · P(X = x) = ${EsumHtml} = ${fracHtml(Efr[0], Efr[1])}.`, rule: type === "verdeling" ? "Tel als controle de kansen op: dat moet 1 zijn." : "E(X) = Σ x · P(X = x): vermenigvuldig elke waarde met zijn kans en tel op." }
+                    ];
+                    P.banners = [[], [`X = aantal ${nameOne.p}: ${xs.join(", ")}`],
+                        xs.map((x, i) => `P(X = ${x}) = ${fracHtml(fr[i][0], fr[i][1])}`),
+                        type === "verdeling" ? [`Som: ${fr.map(f => fracHtml(f[0], f[1])).join(" + ")} = 1 ✓`] : [`E(X) = ${EsumHtml}`, `<strong style="color:var(--emerald-dark)">E(X) = ${fracHtml(Efr[0], Efr[1])}${Efr[1] !== 1 ? " ≈ " + nl(roundTo(E, 3), 3) : ""}</strong>`]];
+                    return P;
+                }
+
+                // ---------- Spel met winst W ----------
+                const { inzet, pay } = spec.game;          // pay[k] = uitbetaling bij k keer kleur 1
+                const groups = new Map();
+                for (let k = 0; k <= n; k++) {
+                    const w = pay[k] - inzet;
+                    const cnt = nCr(R, k) * nCr(B, n - k);
+                    groups.set(w, (groups.get(w) || 0) + cnt);
+                }
+                const ws = [...groups.keys()].sort((a0, b0) => a0 - b0);
+                const den = nCr(N, n);
+                const fr = ws.map(w => simplifyFrac(groups.get(w), den));
+                const probs = fr.map(f => f[0] / f[1]);
+                const E = ws.reduce((a0, w, i) => a0 + w * probs[i], 0);
+                const Enum = ws.reduce((a0, w) => a0 + w * groups.get(w), 0);
+                const Efr = simplifyFrac(Enum, den);
+                const W = `<span class="math-var">W</span>`;
+                P.xs = ws; P.fr = fr; P.probs = probs; P.E = E; P.Efr = Efr; P.game = spec.game; P.isGame = true;
+                P.target = E; P.Tnum = Efr[0]; P.Tden = Efr[1];
+                P.ctx = { dist: { type: "table", values: ws, probs }, dists: { W: { type: "table", values: ws, probs } }, vars: {}, expect: E };
+                P.tableSpec = {
+                    headHtml: "w (winst in €)", colHtml: ws.map(w => nl(w)),
+                    rows: [{ labelHtml: `P(${W} = w)`, exact: probs, minDec: 3 }, { labelHtml: `w · P(${W} = w)`, exact: ws.map((w, i) => w * probs[i]), minDec: 2 }],
+                    solveOnDone: false,
+                    cellHint: (r, c, v) => {
+                        if (r === 1 && Math.abs(v - (ws[c] + inzet) * probs[c]) < 1e-9) return "Let op: W is de winst, dus uitbetaling min inzet.";
+                        return "";
+                    }
+                };
+                const payTxt = pay.map((u, k) => ({ k, u })).filter(o => o.u > 0).sort((a0, b0) => b0.k - a0.k)
+                    .map(o => `bij ${o.k} ${o.k === 1 ? nameOne.s : nameOne.p} krijg je €${nl(o.u)}`).join(", ");
+                const gameIntro = `${C.intro(R, B)} Bij een spel pak je zonder terugleggen ${n} ${C.things}. De inzet is €${nl(inzet)}; ${payTxt}, anders krijg je niets.`;
+                P.storyHtml = `${gameIntro} <strong>W is de winst (uitbetaling − inzet). Stel de kansverdeling van W op, bereken E(W) en zeg of het spel eerlijk is.</strong> <span style="color:var(--text-soft)">(Exact of afgerond op 2 decimalen.)</span>`;
+                P.label = "E(W) = ?";
+                P.equationLatex = `\\text{${C.icon} spel: E(W)}`;
+                P.btnHtml = `${C.icon} spel: E(W)`;
+                P.notationHtml = `E(${W})`;
+                P.decimals = 2; P.acceptDecimals = [2, 3];
+                const verdict = Math.abs(E) < 1e-9 ? "E(W) = 0, dus het spel is eerlijk." : E < 0 ? "E(W) < 0, dus het spel is nadelig voor de speler." : "E(W) > 0, dus het spel is voordelig voor de speler.";
+                P.verdict = verdict;
+                const td = "border:1px solid #cbd5e1; padding:2px 8px; text-align:center;";
+                P.tableHtml = `<table style="border-collapse:collapse; margin:2px 0;"><tr><th style="${td} background:#f1f5f9">w</th>${ws.map(w => `<td style="${td} background:#f1f5f9">${nl(w)}</td>`).join("")}</tr>` +
+                    `<tr><th style="${td}">P(${W} = w)</th>${fr.map(f => `<td style="${td}">${fracHtml(f[0], f[1])}</td>`).join("")}</tr>` +
+                    `<tr><th style="${td}">w · P</th>${ws.map((w, i) => `<td style="${td}">${fracHtml(...simplifyFrac(w * fr[i][0], fr[i][1]))}</td>`).join("")}</tr></table>`;
+                const EsumHtml = ws.map((w, i) => `${nl(w)} · ${fracHtml(fr[i][0], fr[i][1])}`).join(" + ");
+                P.notebook = [`${W} = winst (uitbetaling − inzet)`, P.tableHtml, `E(${W}) = ${EsumHtml} = ${fracHtml(Efr[0], Efr[1])} ≈ €${nl(roundTo(E, 2), 2)}`, verdict];
+                P.explanations = [
+                    { title: "Stap 1: De opgave", body: gameIntro, rule: "Winst = uitbetaling − inzet. Een spel is eerlijk als E(W) = 0." },
+                    { title: "Stap 2: Waarden van W", body: `Mogelijke winsten: ${ws.map(w => "€" + nl(w)).join(", ")} (uitbetaling min de inzet van €${nl(inzet)}).`, rule: "Trek de inzet af van elke uitbetaling." },
+                    { title: "Stap 3: Kansen", body: `Bereken de kans op elke winst (zonder terugleggen: volgordes × breuken, of met combinaties).`, rule: "Controle: alle kansen samen zijn 1." },
+                    { title: "Stap 4: Verwachtingswaarde", body: `E(W) = ${EsumHtml} = ${fracHtml(Efr[0], Efr[1])} ≈ €${nl(roundTo(E, 2), 2)}. ${verdict}`, rule: "E(W) = Σ w · P(W = w). Negatief: je verliest gemiddeld geld per spel." }
+                ];
+                P.banners = [[], [`W: ${ws.map(w => "€" + nl(w)).join(", ")}`], ws.map((w, i) => `P(W = ${nl(w)}) = ${fracHtml(fr[i][0], fr[i][1])}`),
+                    [`E(W) = ${EsumHtml}`, `<strong style="color:var(--emerald-dark)">E(W) = ${fracHtml(Efr[0], Efr[1])} ≈ €${nl(roundTo(E, 2), 2)}</strong>`, verdict]];
+                return P;
+            }
+
+            // ---------- Generator ----------
+            function generate91(categoryChoice, mode) {
+                const cat = categoryChoice === "mixed" ? randChoice(CAT91) : categoryChoice;
+                const useStory = mode === "verhaal" || (mode === "mixed" && Math.random() < 0.5);
+                const C = useStory ? randChoice(CTX91) : CTX91[0];
+                const m = useStory ? "verhaal" : "kaal";
+                for (let tries = 0; tries < 60; tries++) {
+                    const R = randInt(2, 7), B = randInt(2, 7);
+                    if (cat === "Laplace") return buildP91(cat, { type: "laplace", R, B, n: 0, which: randChoice([1, 1, 2]), ctx: C, mode: m });
+                    if (cat === "Vaste volgorde") {
+                        const n = randChoice([2, 2, 3]);
+                        const seq = Array.from({ length: n }, () => randChoice([1, 2]));
+                        if (seq.filter(c => c === 1).length > R || seq.filter(c => c === 2).length > B) continue;
+                        return buildP91(cat, { type: "ordered", R, B, n, seq, ctx: C, mode: m });
+                    }
+                    if (cat === "Volgorde maakt niet uit") {
+                        const n = randChoice([2, 3, 3]);
+                        const k = randInt(1, n - 1);
+                        if (k > R || n - k > B) continue;
+                        return buildP91(cat, { type: "unordered", R, B, n, k, ctx: C, mode: m });
+                    }
+                    if (cat === "Kansverdeling") {
+                        const n = randChoice([2, 3]);
+                        if (R < n || B < n || R + B > 10) continue;
+                        return buildP91(cat, { type: "verdeling", R, B, n, ctx: C, mode: m });
+                    }
+                    // Verwachtingswaarde: aantal of spel
+                    if (Math.random() < 0.5) {
+                        const n = randChoice([2, 3]);
+                        if (R < n || B < n || R + B > 10) continue;
+                        return buildP91(cat, { type: "verwachting", R, B, n, ctx: C, mode: m });
+                    }
+                    const n = 2;
+                    const inzet = randChoice([1, 2, 2, 3]);
+                    const pay = [0, randChoice([0, inzet, inzet + 1]), randChoice([5, 6, 8, 10])];
+                    if (R + B > 10) continue;
+                    return buildP91(cat, { type: "verwachting", R, B, n, ctx: CTX91[0], mode: m, game: { inzet, pay } });
+                }
+                return buildP91(cat, { type: "laplace", R: 5, B: 3, n: 0, ctx: C, mode: m });
+            }
+
+            // ---------- Nakijken ----------
+            function checkFracStep(raw, P) {
+                let parts;
+                const src = String(raw).trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
+                try { parts = parseChain(src); } catch (e) { return { status: "error", msg: e.message }; }
+                if (parts[0].ast.op !== "prob") return { status: "warning", msg: `Begin met de kansnotatie, bijvoorbeeld ${P.notationHtml} = … Anders is je uitwerking niet volledig.` };
+                if (parts.length < 2) return { status: "warning", msg: `Zet achter ${P.notationHtml} een = en je berekening.` };
+                let vals;
+                try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
+                const T = P.target;
+                for (let i = 1; i < parts.length; i++) {
+                    const tol = partTolerance(parts[i].ast, 1e-9);
+                    if (!(Math.abs(vals[i] - T) <= tol)) {
+                        const c = (P.cands || []).find(cc => Math.abs(cc.value - vals[i]) <= Math.max(tol, 1e-9));
+                        return { status: "error", msg: c ? c.msg : "Deze berekening geeft niet de gevraagde kans. Controleer de breuken (zonder terugleggen!) en de volgordes." };
+                    }
+                }
+                return finalFracCheck(parts[parts.length - 1].ast, P, "Goede tussenstap! Reken uit en vereenvoudig de breuk (of rond af op 3 decimalen).");
+            }
+            // Eindantwoord: vereenvoudigde breuk of afgerond kommagetal
+            function finalFracCheck(ast, P, stepMsg) {
+                const lit = literalInfo(ast);
+                const D = P.decimals;
+                if (lit) {
+                    if (lit.decimals === 0 && Math.abs(lit.value - P.target) < 1e-9) return { status: "solved" };
+                    if (lit.decimals > 0 && isRoundedAnswer(lit, P)) return { status: "solved" };
+                    if (lit.decimals > 0 && lit.decimals < Math.min(...(P.acceptDecimals || [D]))) return { status: "warning", msg: `Rond af op ${D} decimalen, of geef het exacte antwoord als breuk.` };
+                    return { status: "step", msg: `Goede tussenstap! Rond af op ${D} decimalen, of geef het antwoord als breuk.` };
+                }
+                const node = ast.op === "neg" ? ast.expr : ast;
+                if (node.op === "/" && literalInfo(node.left) && literalInfo(node.right) && literalInfo(node.left).decimals === 0 && literalInfo(node.right).decimals === 0) {
+                    const a = literalInfo(node.left).value, b = literalInfo(node.right).value;
+                    if (gcdInt(a, b) === 1) return { status: "solved" };
+                    return { status: "step", msg: `Goed! Vereenvoudig de breuk nog: deel teller en noemer door ${gcdInt(a, b)}.` };
+                }
+                return { status: "step", msg: stepMsg };
+            }
+            function checkExpectStep(raw, P) {
+                let parts;
+                const src = String(raw).trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
+                try { parts = parseChain(src); } catch (e) { return { status: "error", msg: e.message }; }
+                const v = P.isGame ? "W" : "X";
+                if (parts[0].ast.op !== "expect") return { status: "warning", msg: `Begin met E(${v}) = … Anders is je uitwerking niet volledig.` };
+                if (parts.length < 2) return { status: "warning", msg: `Zet achter E(${v}) een = en je berekening: Σ ${v.toLowerCase()} · P(${v} = ${v.toLowerCase()}).` };
+                let vals;
+                try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
+                for (let i = 1; i < parts.length; i++) {
+                    const tol = partTolerance(parts[i].ast, 1e-9);
+                    if (!(Math.abs(vals[i] - P.E) <= tol)) {
+                        const sumP = P.probs.reduce((a0, x) => a0 + x, 0);
+                        if (P.isGame && Math.abs(vals[i] - (P.E + P.game.inzet)) <= Math.max(tol, 1e-9)) return { status: "error", msg: "Dat is de verwachte uitbetaling. De winst W is uitbetaling min inzet." };
+                        return { status: "error", msg: `Dit is niet E(${v}). Vermenigvuldig elke waarde met zijn kans en tel alles op (gebruik de tabel).` + (Math.abs(sumP - 1) > 1e-9 ? "" : "") };
+                    }
+                }
+                return finalFracCheck(parts[parts.length - 1].ast, P, `Goede tussenstap! Reken uit: breuk vereenvoudigen of afronden op ${P.decimals} decimalen.`);
+            }
+
+            // ---------- Animatiescherm ----------
+            function buildVase(P) {
+                const C = P.ctx91;
+                const total = P.N, cols = Math.min(6, Math.max(3, Math.ceil(Math.sqrt(total * 1.4))));
+                const rowsN = Math.ceil(total / cols);
+                const W0 = 170, r = 11, gap = 4;
+                const H0 = rowsN * (2 * r + gap) + 26;
+                const svg = svgEl("svg", { viewBox: `0 0 ${W0} ${H0}`, width: W0, height: H0, style: "display:block; overflow:visible" });
+                svgEl("path", { d: `M 12 4 L 12 ${H0 - 8} Q 12 ${H0 - 2} 20 ${H0 - 2} L ${W0 - 20} ${H0 - 2} Q ${W0 - 12} ${H0 - 2} ${W0 - 12} ${H0 - 8} L ${W0 - 12} 4`, fill: "rgba(219,234,254,0.35)", stroke: "#94a3b8", "stroke-width": 2 }, svg);
+                const balls = [];
+                const order = Array(P.R).fill(1).concat(Array(P.B).fill(2));
+                const startX = (W0 - cols * (2 * r + gap) + gap) / 2 + r;
+                order.forEach((c, i) => {
+                    const row = Math.floor(i / cols), col = i % cols;
+                    const cx = startX + col * (2 * r + gap), cy = H0 - 10 - r - row * (2 * r + gap);
+                    const color = c === 1 ? C.one.color : C.two.color;
+                    const el = svgEl("circle", { cx, cy, r, fill: color, stroke: "#334155", "stroke-width": 1 }, svg);
+                    el.style.transition = "opacity 0.4s ease, transform 0.4s ease";
+                    balls.push({ el, c, taken: false });
+                });
+                return {
+                    svg, balls,
+                    take(c) { const b = balls.find(bb => bb.c === c && !bb.taken); if (b) { b.taken = true; b.el.style.opacity = "0.15"; } },
+                    highlight(c) { balls.forEach(b => { if (b.c === c && !b.taken) { b.el.setAttribute("stroke", "#facc15"); b.el.setAttribute("stroke-width", 3); } }); }
+                };
+            }
+            function chip91(ctx, html, type, badge, anim) { return ctx.chipBox([{ html, type }], { badge, animCls: anim || "anim-enter" }); }
+            function tableStage(P, ctx, upto, withXP) {
+                const vals = [P.fr.map((f, i) => i < upto ? fracText(f[0], f[1]) : "")];
+                if (withXP) vals.push(P.xs.map((x, i) => fracText(...simplifyFrac(x * P.fr[i][0], P.fr[i][1]))));
+                const spec = Object.assign({}, P.tableSpec);
+                if (!withXP) spec.rows = [P.tableSpec.rows[0]];
+                else if (spec.rows.length < 2) spec.rows = [P.tableSpec.rows[0], { labelHtml: "x · P(X = x)", exact: P.xs.map((x, i) => x * P.probs[i]) }];
+                return buildTableEditor(spec, vals, { readOnly: true, displayHtml: (r, c) => {
+                    if (r === 0) return c < upto ? fracHtml(P.fr[c][0], P.fr[c][1]) : "…";
+                    return fracHtml(...simplifyFrac(P.xs[c] * P.fr[c][0], P.fr[c][1]));
+                } });
+            }
+
+            function render91Prev(P, k, ctx) {
+                const boxes = k === 0 ? [chip91(ctx, P.label, "group", "gevraagd", "none")]
+                    : k === 1 ? [chip91(ctx, `${P.N} ${P.ctx91.things}`, "num", null, "none")]
+                    : [chip91(ctx, P.tableSpec ? "kansen per waarde" : P.notationHtml, "var1", null, "none")];
+                boxes.forEach(b => ctx.row.appendChild(b));
+            }
+
+            function render91Step(P, k, ctx) {
+                const col = stageColumn();
+                ctx.row.appendChild(col);
+                const C = P.ctx91;
+                if (k === 0) {
+                    col.appendChild(chipsRow(ctx, [
+                        chip91(ctx, `${P.R} ${C.one.p}`, "num"), chip91(ctx, `${P.B} ${C.two.p}`, "num"),
+                        P.n ? chip91(ctx, `${P.n} keer, zonder terugleggen`, "one") : null,
+                        chip91(ctx, P.label, "group", "gevraagd")
+                    ].filter(Boolean)));
+                    return;
+                }
+                if (k === 1) {
+                    const vase = buildVase(P);
+                    vase.svg.classList.add("anim-enter");
+                    col.appendChild(vase.svg);
+                    if (P.tableSpec) {
+                        ctx.schedule(() => col.appendChild(chipsRow(ctx, P.xs.map(x => chip91(ctx, `${P.isGame ? "W" : "X"} = ${P.isGame ? "€" + nl(x) : x}`, "var2")))), 600);
+                    } else {
+                        col.appendChild(chipsRow(ctx, [chip91(ctx, `totaal: ${P.N}`, "num")]));
+                    }
+                    return;
+                }
+                if (k === 2) {
+                    const vase = buildVase(P);
+                    if (P.type === "laplace") {
+                        col.appendChild(vase.svg);
+                        ctx.schedule(() => { if (!ctx.silent) ctx.Sound.ping(2); vase.highlight(P.which); }, 400);
+                        ctx.schedule(() => {
+                            col.appendChild(chipsRow(ctx, [chip91(ctx, `gunstig: ${P.rawNum}`, "var1"), chip91(ctx, `mogelijk: ${P.rawDen}`, "num"), ctx.dot("→"), chip91(ctx, `${P.notationHtml} = ${fracHtml(P.rawNum, P.rawDen)}`, "group")]));
+                        }, 1000);
+                        return;
+                    }
+                    if (P.type === "ordered" || P.type === "unordered") {
+                        col.appendChild(vase.svg);
+                        const row = chipsRow(ctx, [chip91(ctx, P.notationHtml + " =", "var1")]);
+                        col.appendChild(row);
+                        const seq = P.type === "ordered" ? P.seq : Array(P.k).fill(1).concat(Array(P.n - P.k).fill(2));
+                        if (P.type === "unordered") ctx.schedule(() => { row.appendChild(chip91(ctx, `${P.nOrd}`, "var2", "volgordes")); row.appendChild(ctx.dot("·")); }, 200);
+                        seq.forEach((c, i) => ctx.schedule(() => {
+                            if (!ctx.silent) ctx.Sound.ping(i + 1);
+                            vase.take(c);
+                            if (i > 0) row.appendChild(ctx.dot("·"));
+                            row.appendChild(chip91(ctx, fracHtml(P.factors[i][0], P.factors[i][1]), c === 1 ? "group" : "num", `trekking ${i + 1}`, "anim-flip"));
+                        }, 500 + i * 900));
+                        if (P.type === "unordered") ctx.schedule(() => {
+                            col.appendChild(chipsRow(ctx, [chip91(ctx, P.orders.join(", "), "one", `${P.nOrd} volgordes`), chip91(ctx, P.binomHtml, "one", "of met combinaties")]));
+                        }, 600 + seq.length * 900);
+                        return;
+                    }
+                    // tabellen: kansen één voor één invullen
+                    const wrap = document.createElement("div");
+                    col.appendChild(wrap);
+                    const draw = (u) => { wrap.innerHTML = ""; wrap.appendChild(tableStage(P, ctx, u, false)); };
+                    draw(0);
+                    P.xs.forEach((x, i) => ctx.schedule(() => { if (!ctx.silent) ctx.Sound.ping(i + 1); draw(i + 1); }, 500 + i * 700));
+                    return;
+                }
+                // k === 3: antwoord
+                if (!P.tableSpec) {
+                    const row = chipsRow(ctx, [chip91(ctx, `${P.notationHtml} = ${P.calcHtml}`, "var1")]);
+                    col.appendChild(row);
+                    ctx.schedule(() => {
+                        if (!ctx.silent) ctx.Sound.success();
+                        row.appendChild(ctx.dot("="));
+                        row.appendChild(chip91(ctx, `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`, "group", "antwoord", "anim-flip"));
+                    }, 900);
+                    return;
+                }
+                const isE = P.type === "verwachting";
+                col.appendChild(tableStage(P, ctx, P.xs.length, isE));
+                ctx.schedule(() => {
+                    if (!ctx.silent) ctx.Sound.success();
+                    if (isE) col.appendChild(chip91(ctx, `${P.notationHtml} = ${fracHtml(P.Efr[0], P.Efr[1])}${P.Efr[1] !== 1 ? " ≈ " + nl(roundTo(P.E, P.decimals), P.decimals) : ""}`, "group", "verwachtingswaarde", "anim-flip"));
+                    else col.appendChild(chip91(ctx, "som van de kansen = 1 ✓", "var1", "controle", "anim-flip"));
+                    if (P.verdict) col.appendChild(chip91(ctx, P.verdict, "one", null, "anim-enter"));
+                }, 800);
+            }
+
+            const APP = {
+                categories: [
+                    { name: "Laplace", icon: "🎯", cls: "bg-slate-50 border-slate-200" },
+                    { name: "Vaste volgorde", icon: "➡️", cls: "bg-emerald-50/50 border-emerald-200" },
+                    { name: "Volgorde maakt niet uit", icon: "🔀", cls: "bg-amber-50/50 border-amber-200" },
+                    { name: "Kansverdeling", icon: "📋", cls: "bg-indigo-50/50 border-indigo-200" },
+                    { name: "Verwachtingswaarde", icon: "⚖️", cls: "bg-purple-50/50 border-purple-200" }
+                ],
+                generate: generate91,
+                parseCustom: () => null,
+                customError: "In 9.1 kun je (nog) geen eigen opgave invoeren. Kies een voorbeeld of een willekeurige opgave.",
+                renderStep: render91Step,
+                renderPrev: render91Prev,
+                autoplayExtra: (P, k) => k === 2 ? (P.tableSpec ? 600 + P.xs.length * 700 : 600 + (P.n || 1) * 900) : k === 3 ? 1200 : 600,
+                checkStep: (raw, P) => P.tableSpec ? checkExpectStep(raw, P) : checkFracStep(raw, P),
+                maxUnlocked: (P, q) => (q.steps.length > 0 || q.tableDone) ? 2 : 1,
+                lockHint: (P, q, k) => k === 2 ? (P.tableSpec ? "Vul eerst zelf de tabel in." : "Schrijf eerst zelf de kansnotatie en de berekening op.") : "Maak eerst de opgave zelf af.",
+                emptyMsg: "Schrijf je stap op, bijvoorbeeld P(rood, blauw) = 5/8 · 3/7.",
+                solvedSuffix: "Dit is het juiste antwoord."
+            };
+            APP.EXAMPLES = [
+                buildP91("Laplace", { type: "laplace", R: 5, B: 3, n: 0, which: 1, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Laplace", { type: "laplace", R: 6, B: 4, n: 0, which: 2, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Laplace", { type: "laplace", R: 12, B: 15, n: 0, which: 1, ctx: CTX91[1], mode: "verhaal" }),
+                buildP91("Vaste volgorde", { type: "ordered", R: 5, B: 3, n: 2, seq: [1, 2], ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Vaste volgorde", { type: "ordered", R: 4, B: 6, n: 3, seq: [1, 1, 1], ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Vaste volgorde", { type: "ordered", R: 4, B: 5, n: 2, seq: [2, 1], ctx: CTX91[2], mode: "verhaal" }),
+                buildP91("Volgorde maakt niet uit", { type: "unordered", R: 5, B: 3, n: 2, k: 1, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Volgorde maakt niet uit", { type: "unordered", R: 5, B: 4, n: 3, k: 2, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Volgorde maakt niet uit", { type: "unordered", R: 6, B: 4, n: 3, k: 1, ctx: CTX91[3], mode: "verhaal" }),
+                buildP91("Kansverdeling", { type: "verdeling", R: 3, B: 5, n: 2, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Kansverdeling", { type: "verdeling", R: 4, B: 4, n: 3, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Kansverdeling", { type: "verdeling", R: 3, B: 4, n: 2, ctx: CTX91[1], mode: "verhaal" }),
+                buildP91("Verwachtingswaarde", { type: "verwachting", R: 3, B: 5, n: 2, ctx: CTX91[0], mode: "kaal" }),
+                buildP91("Verwachtingswaarde", { type: "verwachting", R: 4, B: 3, n: 3, ctx: CTX91[2], mode: "verhaal" }),
+                buildP91("Verwachtingswaarde", { type: "verwachting", R: 3, B: 5, n: 2, ctx: CTX91[0], mode: "kaal", game: { inzet: 2, pay: [0, 2, 10] } })
+            ];
+
+                return Object.assign({}, APP, { build: buildP91 });
+            })();
 
             const MOD92 = (function () {
             /* =================================================================
@@ -3364,13 +4035,18 @@
                ronde 2: verbeteren → korte feedback → scoreoverzicht (pdf)
                ================================================================= */
             const LEVELS = {
+                "9.1": ["Laplace", "Vaste volgorde", "Volgorde maakt niet uit", "Kansverdeling", "Verwachtingswaarde"],
                 "9.2": ["P(X = k)", "P(X ≤ k)", "Omzetten", "Tussen twee grenzen", "In woorden"],
                 "9.3": ["Links van een grens", "Rechts van een grens", "Tussen twee grenzen", "In woorden", "Gemengd+"],
                 "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Normaal + binomiaal"]
             };
-            const GEN = { "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
-            const SECTION_NAME = { "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
+            const GEN = { "9.1": MOD91.generate, "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
+            const SECTION_NAME = { "9.1": "9.1 Toevalsvariabelen en verwachtingswaarde", "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
             const ADVICE = {
+                "9.1 Laplace": "KansLab 9.1, niveau 1 (Laplace).",
+                "9.1 Zonder terugleggen": "KansLab 9.1, niveau 2 en 3: breuken vermenigvuldigen en volgordes.",
+                "9.1 Kansverdeling": "KansLab 9.1, niveau 4 (Kansverdeling): controleer dat de kansen samen 1 zijn.",
+                "9.1 Verwachtingswaarde": "KansLab 9.1, niveau 5: E(X) = Σ x · P(X = x).",
                 "9.2 X benoemen": "BinomiaalLab, kies 'Met verhaaltjes' en let op wat een succes is.",
                 "9.2 Kansnotatie": "BinomiaalLab, niveau 3 (Omzetten) en niveau 5 (In woorden).",
                 "9.2 Parameters n en p": "BinomiaalLab, stap 2 van de animatie (Binomiaal herkennen).",
@@ -3407,7 +4083,7 @@
 
             // ---------- Opbouw van een vraag ----------
             function makeQuestion(i, cfg) {
-                const sections = cfg.section === "H9" ? ["9.2", "9.3", "9.4"] : [cfg.section];
+                const sections = cfg.section === "H9" ? ["9.1", "9.2", "9.3", "9.4"] : [cfg.section];
                 const section = sections[i % sections.length];
                 let level;
                 if (cfg.mode === "aantal") level = Math.min(4, Math.floor(i / Math.max(1, cfg.count) * 5));
@@ -3415,7 +4091,17 @@
                 const seed = cfg.code ? hashStr(`${cfg.code.toUpperCase()}|${cfg.section}|${cfg.mode}|${cfg.count}|${i}`) : Math.floor(Math.random() * 4294967296);
                 const P = withSeed(seed, () => GEN[section](LEVELS[section][level], "mixed"));
                 const parts = [];
-                if (section === "9.2") {
+                if (section === "9.1") {
+                    if (P.tableSpec) {
+                        if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.1 Kansverdeling" });
+                        parts.push({ type: "table", label: "Kansverdeling", skill: "9.1 Kansverdeling" });
+                        if (P.type === "verwachting") parts.push({ type: "expect", label: P.isGame ? "E(W)" : "E(X)", skill: "9.1 Verwachtingswaarde" });
+                    } else {
+                        const sk = P.type === "laplace" ? "9.1 Laplace" : "9.1 Zonder terugleggen";
+                        parts.push({ type: "calc91", label: "Berekening", skill: sk });
+                        parts.push({ type: "frac", label: "Antwoord", skill: sk });
+                    }
+                } else if (section === "9.2") {
                     if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.2 X benoemen" });
                     parts.push({ type: "notation", label: "Kansnotatie", skill: "9.2 Kansnotatie" });
                     parts.push({ type: "params", label: "Parameters", skill: "9.2 Parameters n en p" });
@@ -3439,7 +4125,7 @@
                     parts.push({ type: "params", label: "Parameters", skill: "9.4 Parameters μ en σ" });
                     parts.push({ type: "answer", label: "Antwoord", skill: "9.4 Oplossen & afronden" });
                 }
-                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
+                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
                 return { index: i, section, level, problem: P, parts };
             }
 
@@ -3459,11 +4145,13 @@
             function isBlank(part) {
                 if (part.dontKnow) return false;
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
+                if (part.type === "table") return Array.isArray(part.value) && part.value.every(row => row.every(v => !String(v).trim()));
                 return !String(part.value || "").trim();
             }
             const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
+                if (part.type === "table") return part.value.every(row => row.every(v => String(v).trim()));
                 if (part.type === "params") {
                     const spec = PP(q, part).paramSpec;
                     return spec.allowEmpty ? part.value.some(v => String(v).trim()) : part.value.every(v => String(v).trim());
@@ -3476,6 +4164,31 @@
                 if (part.dontKnow) return { ok: false, msg: "Weet ik niet." };
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
+                    if (part.type === "table") {
+                        const r = checkTable(P.tableSpec, part.value);
+                        return r.ok ? { ok: true, msg: "" } : { ok: false, msg: r.msg.replace(/ Controleer de rode vakjes\./, ""), results: r.results };
+                    }
+                    if (part.type === "calc91") {
+                        const r = MOD91.checkStep(part.value, P);
+                        return (r.status === "step" || r.status === "solved") ? { ok: true, msg: "" } : { ok: false, msg: r.msg };
+                    }
+                    if (part.type === "frac" || part.type === "expect") {
+                        const pv = parseCellValue(String(part.value).replace(/^.*[=≈]/, ""));
+                        if (!pv || pv.error) return { ok: false, msg: "Vul een breuk (bijv. 15/56) of een kommagetal in." };
+                        const T = part.type === "expect" ? P.E : P.target;
+                        if (pv.kind === "frac") {
+                            const m = String(part.value).replace(/\s+/g, "").match(/(-?\d+)\/(\d+)$/);
+                            if (Math.abs(pv.value - T) > 1e-9) return { ok: false, msg: part.type === "expect" ? "Dit is niet de verwachtingswaarde." : ((P.cands || []).find(c => Math.abs(c.value - pv.value) < 1e-9) || { msg: "Het antwoord klopt niet." }).msg };
+                            if (m && gcdInt(+m[1], +m[2]) !== 1) return { ok: false, msg: "Juiste waarde, maar vereenvoudig de breuk." };
+                            return { ok: true, msg: "" };
+                        }
+                        if (pv.kind === "int") return Math.abs(pv.value - T) < 1e-9 ? { ok: true, msg: "" } : { ok: false, msg: "Het antwoord klopt niet." };
+                        if (isRoundedAnswer({ value: pv.value, decimals: pv.decimals }, Object.assign({}, P, { target: T }))) return { ok: true, msg: "" };
+                        const tol = 0.5 * Math.pow(10, -pv.decimals) * 1.0001;
+                        if (Math.abs(pv.value - T) <= tol) return { ok: false, msg: `Rond af op ${P.decimals} decimalen (of geef een breuk).` };
+                        if (part.type === "expect" && P.isGame && Math.abs(pv.value - (T + P.game.inzet)) <= tol) return { ok: false, msg: "Dat is de verwachte uitbetaling. De winst W is uitbetaling min inzet." };
+                        return { ok: false, msg: "Het antwoord klopt niet." };
+                    }
                     if (part.type === "xdef") {
                         const r = P.xCheck(part.value);
                         if (r.status === "wrong") return { ok: false, msg: r.msg };
@@ -3549,6 +4262,10 @@
 
             function modelAnswer(q, part) {
                 const P = PP(q, part);
+                if (part.type === "table") return P.tableHtml;
+                if (part.type === "calc91") return `${P.notationHtml} = ${P.calcHtml}`;
+                if (part.type === "frac") return `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`;
+                if (part.type === "expect") return `${P.notationHtml} = ${fracHtml(P.Efr[0], P.Efr[1])}${P.Efr[1] !== 1 ? " ≈ " + nl(roundTo(P.E, P.decimals), P.decimals) : ""}`;
                 if (part.type === "xdef") return `<span class="math-var">${P.xVar || "X"}</span> is aantal ${P.story.unit}`;
                 if (part.type === "notation") return P.nwHtml && P.nwHtml !== P.notationHtml ? `${P.notationHtml} = ${P.nwHtml}` : P.notationHtml;
                 if (part.type === "equation") return P.eqHtml;
@@ -3622,6 +4339,7 @@
 
                 // ---------- Invoervelden per onderdeel ----------
                 const TB_NOTATION = [["P\\left(#?\\right)", "P( )"], ["\\le", "≤"], ["\\ge", "≥"], ["<", "&lt;"], [">", "&gt;"], ["=", "="]];
+                const TB_91 = [["P\\left(#?\\right)", "P( )"], ["\\frac{#?}{#?}", "Breuk a/b"], ["\\cdot", "·"], ["\\operatorname{binomial}\\left(#?\\right)", "binomial("], ["=", "="]];
                 const TB_EQUATION = TB_NOTATION.concat([["\\operatorname{normcdf}\\left(#?\\right)", "normcdf("], ["\\operatorname{invnorm}\\left(#?\\right)", "invnorm("], ["\\mu", "μ"], ["\\sigma", "σ"], ["g", "<i>g</i>"]]);
 
                 function partEditor(q, part, opts = {}) {
@@ -3631,6 +4349,29 @@
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
                     const P = PP(q, part);
+                    if (part.type === "table") {
+                        if (!Array.isArray(part.value)) part.value = P.tableSpec.rows.map(r0 => r0.exact.map(() => ""));
+                        wrap.appendChild(buildTableEditor(P.tableSpec, part.value, { results: opts.results || null, locked, onInput: onChange }));
+                        const tip = document.createElement("span");
+                        tip.className = "text-xs text-slate-500";
+                        tip.textContent = "Breuk (bijv. 3/28) of kommagetal (bijv. 0,107)";
+                        wrap.appendChild(tip);
+                        return wrap;
+                    }
+                    if (part.type === "frac" || part.type === "expect") {
+                        const lab = document.createElement("span");
+                        lab.className = "math-font text-lg";
+                        lab.innerHTML = part.type === "expect" ? `${P.notationHtml} =` : `${P.notationHtml} =`;
+                        const inp = document.createElement("input");
+                        inp.type = "text"; inp.autocomplete = "off"; inp.placeholder = "…"; inp.className = inputCls + " w-36";
+                        inp.value = part.value; inp.disabled = locked;
+                        inp.addEventListener("input", () => { part.value = inp.value; onChange(); });
+                        const tip = document.createElement("span");
+                        tip.className = "text-xs text-slate-500";
+                        tip.textContent = `(vereenvoudigde breuk of afgerond op ${P.decimals} decimalen)`;
+                        wrap.append(lab, inp, tip);
+                        return wrap;
+                    }
                     if (part.type === "xdef") {
                         wrap.innerHTML = `<span class="math-font text-lg"><span class="math-var">${P.xVar || "X"}</span> is aantal</span>`;
                         const inp = document.createElement("input");
@@ -3683,7 +4424,7 @@
                         if (!locked) {
                             const tb = document.createElement("div");
                             tb.className = "mt-1.5 flex flex-wrap gap-1";
-                            (part.type === "equation" ? TB_EQUATION : TB_NOTATION).forEach(([ins, lab]) => {
+                            (part.type === "equation" ? TB_EQUATION : part.type === "calc91" ? TB_91 : TB_NOTATION).forEach(([ins, lab]) => {
                                 const b = document.createElement("button");
                                 b.type = "button";
                                 b.className = "px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800";
@@ -3836,7 +4577,7 @@
                             const top = document.createElement("div");
                             top.className = "flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3";
                             top.innerHTML = `<span class="w-36 shrink-0 text-xs font-bold uppercase tracking-wide pt-2 ${part.r1.ok ? "text-emerald-700" : "text-red-700"}">${part.r1.ok ? "✓" : "✗"} ${part.label}</span>`;
-                            const ed = partEditor(q, part, { locked: part.r1.ok, onChange: () => refreshReviewStatus() });
+                            const ed = partEditor(q, part, { locked: part.r1.ok, results: part.r1.results, onChange: () => refreshReviewStatus() });
                             ed.classList.add("flex-1");
                             top.appendChild(ed);
                             row.appendChild(top);
@@ -3942,6 +4683,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
+                                : part.type === "table" ? part.value.map(row => row.map(v => esc(v || "—")).join(" | ")).join("<br>")
                                 : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·");
                             if (!part.r1.ok) {

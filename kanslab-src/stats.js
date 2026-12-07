@@ -104,7 +104,14 @@
             /* =================================================================
                3. FORMULE-PARSER: KANSNOTATIE P(...), NUMWORKS-FUNCTIES, μ, σ
                ================================================================= */
-            const FUNC_NAMES = ["binompdf", "binomcdf", "invbinom", "normcdfrange", "normalcdf", "normcdf", "normpdf", "invnorm"];
+            const FUNC_NAMES = ["binompdf", "binomcdf", "invbinom", "normcdfrange", "normalcdf", "normcdf", "normpdf", "invnorm", "binomial", "ncr"];
+            function nCr(n, k) {
+                n = Math.round(n); k = Math.round(k);
+                if (k < 0 || k > n) return 0;
+                let r = 1;
+                for (let i = 1; i <= Math.min(k, n - k); i++) r = r * (n - Math.min(k, n - k) + i) / i;
+                return Math.round(r);
+            }
 
             function extractBraceGroup(str, startIdx) {
                 if (str[startIdx] !== "{") return null;
@@ -151,6 +158,7 @@
                 if (/\\placeholder/.test(s)) throw new Error("Vul eerst alle lege vakjes in de formule in.");
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
+                s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -212,6 +220,11 @@
                         }
                         if (ch === "P" && str[i + 1] === "(") {
                             tokens.push({ type: "PROB" });
+                            i++;
+                            continue;
+                        }
+                        if (ch === "E" && str[i + 1] === "(") {          // verwachtingswaarde E(X)
+                            tokens.push({ type: "EXPECT" });
                             i++;
                             continue;
                         }
@@ -305,6 +318,19 @@
                     return parsePrimary();
                 }
                 function parseEvent() {
+                    // Zonder vergelijking met X (bijv. P(rood) of P(2 rood en 1 blauw)): kans met een naam
+                    let depth = 0, hasRel = false, end = pos;
+                    for (; end < tokens.length; end++) {
+                        const tt = tokens[end].type;
+                        if (tt === "LPAREN" || tt === "LBRACE") depth++;
+                        else if (tt === "RPAREN" || tt === "RBRACE") { if (depth === 0) break; depth--; }
+                        else if (depth === 0 && (tt === "REL" || tt === "EQ")) hasRel = true;
+                    }
+                    if (!hasRel) {
+                        if (end === pos) throw new Error("Zet tussen de haakjes van P( ) waar de kans over gaat.");
+                        pos = end;
+                        return { label: true };
+                    }
                     const items = [parseExpr()];
                     const ops = [];
                     while (peek() && (peek().type === "REL" || peek().type === "EQ")) {
@@ -312,7 +338,7 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y"].includes(n.name);
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
                     const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
@@ -333,6 +359,14 @@
                     if (!t) throw new Error("Onvolledige uitdrukking.");
                     if (t.type === "NUMBER") { consume(); return { op: "num", value: t.value, decimals: t.decimals }; }
                     if (t.type === "VAR") { consume(); return { op: "var", name: t.name }; }
+                    if (t.type === "EXPECT") {
+                        consume();
+                        expect("LPAREN", "Schrijf de verwachtingswaarde als E(X).");
+                        if (!peek() || peek().type !== "VAR") throw new Error("Schrijf de verwachtingswaarde als E(X).");
+                        consume();
+                        expect("RPAREN", "Haakje ')' ontbreekt bij E(...).");
+                        return { op: "expect" };
+                    }
                     if (t.type === "PROB") {
                         consume();
                         expect("LPAREN", "Na P hoort een haakje: P(X ≤ 3).");
@@ -423,6 +457,9 @@
                     case "/": return ev(node.left) / ev(node.right);
                     case "^": return Math.pow(ev(node.base), ev(node.exp));
                     case "prob": return evalProb(node.event, ctx);
+                    case "expect":
+                        if (ctx.expect === undefined) throw new Error("E( … ) hoort niet bij deze opgave.");
+                        return ctx.expect;
                     case "func": return evalFunc(node.name, node.args.map(ev));
                     default: return NaN;
                 }
@@ -430,8 +467,24 @@
 
             function evalProb(e, ctx) {
                 const ev = n => evalAst(n, ctx);
+                if (e.label) {
+                    if (ctx.labelProb === undefined) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
+                    return ctx.labelProb;
+                }
                 const d = (ctx.dists && ctx.dists[e.v]) || ctx.dist;
                 const lo = e.lo ? ev(e.lo) : -Infinity, hi = e.hi ? ev(e.hi) : Infinity;
+                const inEvent = k => e.eq ? Math.abs(k - ev(e.eq)) < 1e-9
+                    : (e.loIncl ? k >= lo - 1e-9 : k > lo + 1e-9) && (e.hiIncl ? k <= hi + 1e-9 : k < hi - 1e-9);
+                if (d.type === "hyper") {          // zonder terugleggen: N stuks, R 'succes', n trekkingen
+                    let s0 = 0;
+                    for (let k = 0; k <= d.n; k++) if (inEvent(k)) s0 += nCr(d.R, k) * nCr(d.N - d.R, d.n - k) / nCr(d.N, d.n);
+                    return s0;
+                }
+                if (d.type === "table") {          // kansverdeling uit een tabel
+                    let s0 = 0;
+                    d.values.forEach((v, i) => { if (inEvent(v)) s0 += d.probs[i]; });
+                    return s0;
+                }
                 if (d.type === "binom") {
                     let s = 0;
                     for (let k = 0; k <= d.n; k++) {
@@ -471,6 +524,10 @@
                         need(4, `${name}(a, b, μ, σ), bijvoorbeeld ${name}(45, 55, 50, 4)`);
                         return normCdf(a[1], a[2], a[3]) - normCdf(a[0], a[2], a[3]);
                     case "normpdf": need(3, "normpdf(x, μ, σ)"); return normPdf(a[0], a[1], a[2]);
+                    case "binomial":
+                    case "ncr":
+                        need(2, "binomial(n, k), bijvoorbeeld binomial(8, 2)");
+                        return nCr(a[0], a[1]);
                     case "invnorm":
                         if (a.length === 1) return invNormStd(a[0]);
                         need(3, "invnorm(a, μ, σ), bijvoorbeeld invnorm(0.05, 50, 4)");
@@ -1124,4 +1181,97 @@
                 const Ds = P.acceptDecimals || [P.decimals];
                 const targets = [P.target].concat(P.altTargets || []);
                 return Ds.some(d => lit.decimals <= d && targets.some(t => Math.abs(lit.value - roundTo(t, d)) < 1e-9));
+            }
+
+            /* ---------- Breuken en tabellen (9.1) ---------- */
+            function gcdInt(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+            function simplifyFrac(num, den) { const g = gcdInt(num, den); const sg = den < 0 ? -1 : 1; return [sg * num / g, sg * den / g]; }
+            function fracHtml(num, den) {
+                if (den === 1) return String(num).replace("-", "−");
+                const neg = num < 0;
+                return `${neg ? "−" : ""}<span class="mini-frac"><span class="mini-frac-num">${Math.abs(num)}</span><span class="mini-frac-bar"></span><span class="mini-frac-den">${den}</span></span>`;
+            }
+            function fracText(num, den) { return den === 1 ? String(num) : `${num}/${den}`; }
+
+            // Waarde in een tabelvakje: breuk (3/28), heel getal of kommagetal (0,107)
+            function parseCellValue(str) {
+                const s = String(str || "").trim();
+                if (!s) return null;
+                let parts;
+                try { parts = parseChain(s.replace(/\//g, "/")); } catch (e) { return { error: "Dit is geen getal of breuk." }; }
+                if (parts.length !== 1) return { error: "Vul alleen een getal of breuk in." };
+                const ast = parts[0].ast;
+                let value;
+                try { value = evalAst(ast, { vars: {} }); } catch (e) { return { error: "Dit is geen getal of breuk." }; }
+                if (!Number.isFinite(value)) return { error: "Dit is geen getal of breuk." };
+                const lit = literalInfo(ast);
+                if (lit) return { value, kind: lit.decimals > 0 ? "dec" : "int", decimals: lit.decimals };
+                return { value, kind: "frac", decimals: 99 };
+            }
+            function cellStatus(parsed, exact, minDec) {
+                if (!parsed) return "empty";
+                if (parsed.error) return "bad";
+                if (parsed.kind === "dec") {
+                    const tol = 0.5 * Math.pow(10, -parsed.decimals) * 1.0001 + 1e-12;
+                    if (Math.abs(parsed.value - exact) > tol) return "bad";
+                    return parsed.decimals >= (minDec || 3) ? "ok" : "round";
+                }
+                return Math.abs(parsed.value - exact) < 1e-9 ? "ok" : "bad";
+            }
+
+            // spec: { headHtml, colHtml: [...], rows: [{ labelHtml, exact: [...], minDec }], cellHint(r, c, value) }
+            function checkTable(spec, values) {
+                const results = spec.rows.map((row, r) => row.exact.map((ex, c) => cellStatus(parseCellValue(values[r][c]), ex, row.minDec)));
+                const flat = results.flat();
+                const bad = flat.filter(x => x !== "ok").length;
+                if (!bad) return { ok: true, results, msg: "" };
+                let msg = `${flat.length - bad} van ${flat.length} vakjes goed. Controleer de rode vakjes.`;
+                if (flat.includes("empty")) msg = `Vul alle vakjes in (${flat.filter(x => x === "empty").length} nog leeg).`;
+                if (flat.includes("round")) msg += " Gebruik een breuk of rond af op minstens 3 decimalen.";
+                const pRow = 0;
+                const pv = values[pRow].map(v => parseCellValue(v));
+                if (pv.every(x => x && !x.error)) {
+                    const sum = pv.reduce((a0, x) => a0 + x.value, 0);
+                    if (Math.abs(sum - 1) > 0.002) msg += ` De kansen tellen op tot ${nl(roundTo(sum, 4))} in plaats van 1.`;
+                }
+                if (spec.cellHint) {
+                    for (let r = 0; r < results.length; r++) for (let c = 0; c < results[r].length; c++) {
+                        if (results[r][c] === "bad") {
+                            const pv0 = parseCellValue(values[r][c]);
+                            const h = pv0 && !pv0.error ? spec.cellHint(r, c, pv0.value) : "";
+                            if (h) return { ok: false, results, msg: msg + " " + h };
+                        }
+                    }
+                }
+                return { ok: false, results, msg };
+            }
+
+            function buildTableEditor(spec, values, opts = {}) {
+                const wrap = document.createElement("div");
+                wrap.style.overflowX = "auto";
+                const tbl = document.createElement("table");
+                tbl.className = "math-font";
+                Object.assign(tbl.style, { borderCollapse: "collapse", fontSize: "1rem" });
+                const cellCss = "border:1px solid #cbd5e1; padding:4px 6px; text-align:center; white-space:nowrap;";
+                let html = `<tr><th style="${cellCss} background:#f1f5f9; text-align:left;">${spec.headHtml}</th>` + spec.colHtml.map(h => `<th style="${cellCss} background:#f1f5f9;">${h}</th>`).join("") + `</tr>`;
+                spec.rows.forEach((row, r) => {
+                    html += `<tr><th style="${cellCss} background:#f8fafc; text-align:left; font-weight:600;">${row.labelHtml}</th>`;
+                    row.exact.forEach((ex, c) => {
+                        const res = opts.results ? opts.results[r][c] : null;
+                        const bg = res === "ok" ? "#ecfdf5" : (res === "bad" || res === "round" || res === "empty") ? "#fef2f2" : "#ffffff";
+                        if (opts.readOnly) html += `<td style="${cellCss} background:${bg};">${opts.displayHtml ? opts.displayHtml(r, c) : String(values[r][c] || "").replace(/[<>&]/g, "")}</td>`;
+                        else html += `<td style="${cellCss} background:${bg}; padding:3px;"><input data-r="${r}" data-c="${c}" type="text" autocomplete="off" inputmode="text" placeholder="…" style="width:4.6rem; padding:3px 4px; border:1px solid ${res === "ok" ? "#6ee7b7" : res ? "#fca5a5" : "#cbd5e1"}; border-radius:6px; text-align:center; font-family:inherit;" value="${String(values[r][c] || "").replace(/"/g, "&quot;")}" ${opts.locked && res === "ok" ? "disabled" : ""}></td>`;
+                    });
+                    html += `</tr>`;
+                });
+                tbl.innerHTML = html;
+                if (!opts.readOnly) {
+                    tbl.querySelectorAll("input").forEach(inp => inp.addEventListener("input", () => {
+                        values[+inp.dataset.r][+inp.dataset.c] = inp.value;
+                        if (opts.onInput) opts.onInput();
+                    }));
+                    tbl.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", (e) => { if (e.key === "Enter" && opts.onEnter) { e.preventDefault(); opts.onEnter(); } }));
+                }
+                wrap.appendChild(tbl);
+                return wrap;
             }

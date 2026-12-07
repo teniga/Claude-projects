@@ -47,6 +47,7 @@ def buttons(spec, explore=False):
 # ---------------------------------------------------------------------------
 # HTML-kop (opmaak blijft gelijk, alleen teksten / knoppen per paragraaf)
 # ---------------------------------------------------------------------------
+SRC = rep(SRC, "(^|[^a-zA-Z\ue000-\ue001])([a-zA-Z])(?![a-zA-Z0-9])/g", "(^|[^a-zA-Z\u00C0-\u024F\ue000-\ue001])([a-zA-Z])(?![a-zA-Z\u00C0-\u024F0-9])/g")
 HEAD_END = "    <script>\n        (function () {"
 head_src = SRC[:SRC.index(HEAD_END)]
 
@@ -117,6 +118,16 @@ def build_head(c):
                                     <span id="param-lab-1" class="math-font text-lg text-slate-900 ml-2"><span class="math-var">p</span> =</span>
                                     <input id="param-in-1" type="text" autocomplete="off" placeholder="…" class="w-24 px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
                                     <button id="param-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer ↵</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="table-row" class="hidden mb-3 pb-3 border-b border-blue-100">
+                            <div class="flex items-start gap-3">
+                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide pt-2">Tabel</span>
+                                <div class="flex-1 min-w-0 flex flex-col gap-2">
+                                    <div id="table-wrap"></div>
+                                    <div><button id="table-btn" type="button" class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors">Controleer tabel ↵</button>
+                                    <span class="text-xs text-slate-500 ml-2">Breuk (bijv. 3/28) of kommagetal (bijv. 0,107)</span></div>
                                 </div>
                             </div>
                         </div>
@@ -304,6 +315,11 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         xdefInput.focus();
                         return;
                     }
+                    if (awaitingTable(q)) {
+                        setFeedback("warning", "Vul eerst de tabel in en controleer hem.");
+                        Sound.error();
+                        return;
+                    }
                     if (awaitingParams(q)) {
                         setFeedback("warning", "Vul eerst de parameters in: " + q.problem.paramSpec.fields.map(f => f.label + " = …").join(" en "));
                         Sound.error();
@@ -354,7 +370,36 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
 '''
 
 ui = part_ui
-ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row");
+ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row" && el.id !== "table-row");
+                const tableRow = document.getElementById("table-row");
+                const tableWrap = document.getElementById("table-wrap");
+                const awaitingTable = q => Boolean(q.problem.tableSpec) && !q.solved && !q.tableDone && (!q.problem.xCheck || Boolean(q.xdef));
+                function drawTableEditor(q, results) {
+                    const spec = q.problem.tableSpec;
+                    if (!q.tableDraft) q.tableDraft = spec.rows.map(r0 => r0.exact.map(() => ""));
+                    tableWrap.innerHTML = "";
+                    tableWrap.appendChild(buildTableEditor(spec, q.tableDraft, { results, onEnter: checkTableNow }));
+                }
+                function checkTableNow() {
+                    const q = questions[currentIndex];
+                    if (!q || !awaitingTable(q)) return;
+                    const res = checkTable(q.problem.tableSpec, q.tableDraft);
+                    if (!res.ok) { drawTableEditor(q, res.results); setFeedback("error", res.msg); Sound.error(); return; }
+                    q.tableDone = true;
+                    Sound.ping(3);
+                    if (q.problem.tableSpec.solveOnDone) {
+                        q.steps.push({ latex: "\\text{Tabel ingevuld}", isSolution: true, note: "Tabel goed!" });
+                        q.solved = true;
+                        Sound.success();
+                        setFeedback("solved", "Uitstekend! De kansverdeling klopt.");
+                        loadProblemIntoAnimation(q.problem, 3, false);
+                    } else {
+                        setFeedback("step", `Tabel goed! Bereken nu ${q.problem.notationHtml} met de tabel.`);
+                        loadProblemIntoAnimation(q.problem, 2, false);
+                    }
+                    renderCurrentQuestion();
+                }
+                document.getElementById("table-btn").addEventListener("click", checkTableNow);
                 const paramRow = document.getElementById("param-row");
                 const paramIns = [document.getElementById("param-in-0"), document.getElementById("param-in-1")];
                 const paramLabs = [document.getElementById("param-lab-0"), document.getElementById("param-lab-1")];
@@ -461,6 +506,9 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                         xdefInput.value = q.xdefDraft || "";
                         document.getElementById("xdef-label").innerHTML = `<span class="math-var">${q.problem.xVar || "X"}</span> is aantal`;
                     }
+                    const needT = awaitingTable(q);
+                    tableRow.classList.toggle("hidden", !needT);
+                    if (needT) drawTableEditor(q, null);
                     const needP = awaitingParams(q);
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
@@ -506,6 +554,9 @@ ui = rep(ui, """                    stepsContainer.innerHTML = "";
                             `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ " + (q.problem.xVar || "X") + " benoemd"}</span>`;
                         stepsContainer.appendChild(xr);
                     }
+                    if (q.tableDone && q.problem.tableHtml) {
+                        stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-2 bg-white flex items-start justify-between gap-2"><div class="flex items-start gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase pt-1">Tabel</span><div class="math-font text-slate-900 overflow-x-auto">${q.problem.tableHtml}</div></div><span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ tabel</span></div>`);
+                    }
                     q.steps.forEach((step, idx) => {""")
 ui = rep(ui, "solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? \"stap\" : \"stappen\"}! Dit is de vereenvoudigde afgeleide.`;",
          "const nSteps = q.steps.length + (q.stages || []).reduce((a0, st) => a0 + st.steps.length, 0);\n                        solvedText.textContent = `★ Opgelost in ${nSteps} ${nSteps === 1 ? \"stap\" : \"stappen\"}! ${APP.solvedSuffix}`;")
@@ -529,7 +580,7 @@ ui = rep(ui, """                        row.appendChild(leftSide);
 
 
 def module_wrappers(names):
-    spec = {"MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem")}
+    spec = {"MOD91": ("app-91.js", "buildP91"), "MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem")}
     out = ""
     for name in names:
         js, builder = spec[name]
@@ -564,6 +615,37 @@ TB_COMMON = [
 ]
 
 APPS = [
+    {
+        "file": "kansLab91.html", "js": "app-91.js",
+        "title": "KansLab — 9.1 Toevalsvariabelen en verwachtingswaarde",
+        "logo": "<span class=\"math-var\">E</span>(<span class=\"math-var\">X</span>)",
+        "brand": "KansLab", "badge": "9.1 Toevalsvariabelen en verwachtingswaarde",
+        "subtitle": "Stap voor stap: Laplace, zonder terugleggen, kansverdeling en E(X)",
+        "h1": "9.1 Toevalsvariabelen en verwachtingswaarde",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op met de kansnotatie, bijvoorbeeld P(rood, blauw) = 5/8 · 3/7, en geef het antwoord als vereenvoudigde breuk of afgerond op 3 decimalen. Bij kansverdelingen vul je een tabel in en bereken je E(X).",
+        "options": [
+            ("Laplace", "Niveau 1: Laplace – aantal gunstig / aantal mogelijk"),
+            ("Vaste volgorde", "Niveau 2: Zonder terugleggen, vaste volgorde – breuken vermenigvuldigen"),
+            ("Volgorde maakt niet uit", "Niveau 3: Zonder terugleggen, volgorde maakt niet uit – volgordes of binomial(n, k)"),
+            ("Kansverdeling", "Niveau 4: Kansverdeling opstellen in een tabel"),
+            ("Verwachtingswaarde", "Niveau 5: Verwachtingswaarde E(X), ook bij spellen (eerlijk spel?)"),
+        ],
+        "toolbar": [
+            ("P\\left(#?\\right)", "P( )", "Kansnotatie P( )"),
+            ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren"),
+            ("\\cdot", "·", "Maalpunt"),
+            ("\\left(#?\\right)", "( )", "Haakjes"),
+            ("\\operatorname{binomial}\\left(#?\\right)", "binomial(", "binomial(n, k) = aantal combinaties"),
+            ("E\\left(X\\right)=", "E(X) =", "Verwachtingswaarde"),
+            ("\\approx", "≈", "Afgerond gelijk aan"),
+        ],
+        "steps": ["Opgave", "Uitkomsten", "Kansen", "Antwoord"],
+        "explain_body": "Lees de opgave: wat zit er in de vaas en hoe vaak trek je zonder terugleggen?",
+        "explain_rule": "Laplace: P = aantal gunstig / aantal mogelijk. Zonder terugleggen: breuken vermenigvuldigen.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">P(rood, blauw) = 5/8 · 3/7</code>',
+        "explore_default": "P(rood,\\ blauw)=\\frac{5}{8}\\cdot\\frac{3}{7}",
+    },
     {
         "file": "binomiaalLab.html", "js": "app-binom.js",
         "title": "BinomiaalLab — 9.2 De binomiale verdeling",
@@ -699,7 +781,8 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <label for="section-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Hoofdstuk / onderdeel</label>
                     <select id="section-select" class="w-full sm:w-[30rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.2 t/m 9.4)</option>
+                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.1 t/m 9.4)</option>
+                        <option value="9.1">9.1 Toevalsvariabelen en verwachtingswaarde</option>
                         <option value="9.2">9.2 De binomiale verdeling</option>
                         <option value="9.3">9.3 De normale verdeling</option>
                         <option value="9.4">9.4 De normale verdeling toepassen</option>
@@ -793,7 +876,7 @@ def build_toets():
                "<title>ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen</title>")
     head = rep(head, "    </style>", PRINT_CSS + "    </style>")
     mods = ""
-    mods = module_wrappers(["MOD92", "MOD93", "MOD94"])
+    mods = module_wrappers(["MOD91", "MOD92", "MOD93", "MOD94"])
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
               + part_fmt + read("stats.js") + "\n" + mods + read("toets.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
