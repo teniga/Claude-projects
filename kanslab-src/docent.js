@@ -91,9 +91,36 @@
                     list.forEach(r => last.set(((r.email || r.name) + "|" + r.code + "|" + r.onderdeel).toLowerCase(), r));
                     list = list.filter(r => last.get(((r.email || r.name) + "|" + r.code + "|" + r.onderdeel).toLowerCase()) === r);
                 }
+                if ($("f-merge").checked) list = mergePerStudent(list);
                 const val = r => sortKey === "name" ? r.name.toLowerCase() : sortKey === "score" ? (r.score == null ? -1 : r.score)
                     : sortKey === "ok" ? (r.ok === true ? 2 : r.ok === null ? 1 : 0) : (r.skills[sortKey] ? r.skills[sortKey].pct : -1);
                 return list.slice().sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || a.row - b.row; });
+            }
+            // Alle toetsen van één leerling in één rij: per vaardigheid telt de meest recente uitslag
+            function mergePerStudent(list) {
+                const groups = new Map();
+                list.forEach(r => {
+                    const key = (r.email || r.name).toLowerCase();
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key).push(r);
+                });
+                return [...groups.values()].map(parts => {
+                    if (parts.length === 1) return parts[0];
+                    parts.sort((a, b) => a.row - b.row);
+                    const lastP = parts[parts.length - 1];
+                    const skills = {};
+                    parts.forEach(p0 => Object.keys(p0.skills).forEach(k => { skills[k] = Object.assign({ from: p0.onderdeel }, p0.skills[k]); }));
+                    const pcts = Object.values(skills).map(x => x.pct);
+                    return {
+                        row: 100000 + parts[0].row, merged: true, parts,
+                        name: lastP.name, account: lastP.account, email: lastP.email, date: lastP.date,
+                        code: [...new Set(parts.map(p0 => p0.code))].join(", "),
+                        onderdeel: parts.map(p0 => p0.onderdeel).join(" + "),
+                        score: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length * 10) / 10 : null,
+                        skills,
+                        ok: parts.some(p0 => p0.ok === false) ? false : parts.some(p0 => p0.ok === null) ? null : true
+                    };
+                });
             }
             function usedSkills(list) {
                 const set = new Set();
@@ -115,9 +142,10 @@
                 if (!has) return;
                 const list = visible();
                 const skills = usedSkills(list);
+                if (selected) selected = list.find(x => x.row === selected.row) || null;
 
                 // Samenvatting
-                const scores = list.map(r => r.score).filter(v => v != null);
+                const scores = [].concat(...list.map(r => r.merged ? r.parts.map(p0 => p0.score) : [r.score])).filter(v => v != null);
                 const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
                 const bad = list.filter(r => r.ok === false).length;
                 const skillAvg = {};
@@ -127,7 +155,7 @@
                 });
                 const weakest = skills.filter(k => skillAvg[k]).sort((a, b) => skillAvg[a].avg - skillAvg[b].avg).slice(0, 3).filter(k => skillAvg[k].avg < 80);
                 $("summary").innerHTML = `
-                    <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">Inzendingen</div><div class="text-2xl font-extrabold text-slate-900">${list.length}</div><div class="text-xs text-slate-500">${records.length} geplakt in totaal</div></div>
+                    <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${$("f-merge").checked ? "Leerlingen" : "Inzendingen"}</div><div class="text-2xl font-extrabold text-slate-900">${list.length}</div><div class="text-xs text-slate-500">${records.length} geplakt in totaal</div></div>
                     <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">Gemiddelde score</div><div class="text-2xl font-extrabold ${avg == null ? "text-slate-400" : avg >= 80 ? "text-emerald-700" : avg >= 55 ? "text-amber-600" : "text-red-700"}">${avg == null ? "–" : String(Math.round(avg * 10) / 10).replace(".", ",") + "%"}</div><div class="text-xs text-slate-500">${scores.length ? `laagste ${String(Math.min(...scores)).replace(".", ",")}% · hoogste ${String(Math.max(...scores)).replace(".", ",")}%` : ""}</div></div>
                     <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">Controlecode</div><div class="text-2xl font-extrabold ${bad ? "text-red-700" : "text-emerald-700"}">${bad ? `${bad} ✗` : "alles ✓"}</div><div class="text-xs text-slate-500">${bad ? "aangepast na het openen van Forms" : "niets aangepast"}</div></div>
                     <div class="lab-card p-3 sm:col-span-2 lg:col-span-1"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Klassikaal herhalen</div>${weakest.length ? weakest.map(k => `<div class="flex items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-800">${esc(k)}</span><span class="px-1.5 rounded text-xs font-bold ${pctClass(skillAvg[k].avg)}">${pctText(skillAvg[k].avg)}</span></div>`).join("") : `<div class="text-sm font-semibold text-emerald-700">Alle vaardigheden gemiddeld ≥ 80%</div>`}</div>`;
@@ -139,13 +167,13 @@
                 skills.forEach(k => { const s = k.slice(0, 3); if (!secs.length || secs[secs.length - 1].s !== s) secs.push({ s, n: 1 }); else secs[secs.length - 1].n++; });
                 let html = `<table class="w-full border-collapse text-sm"><thead>
                     <tr><th colspan="2" class="sticky left-0 bg-white"></th>${secs.map(x => `<th colspan="${x.n}" class="px-1 py-1 text-xs font-extrabold border-l-2 border-white ${SEC_COLOR[x.s] || "bg-slate-50 text-slate-700"}">§${esc(x.s)}</th>`).join("")}<th></th></tr>
-                    <tr class="border-b border-slate-200">${th("name", "Leerling", "text-left sticky left-0 bg-white min-w-[10rem]")}${th("score", "Score", "text-center")}${skills.map(k => th(k, `<span class="block leading-tight text-[0.7rem]" title="${esc(k)}">${esc(SHORT[k] || k.replace(/^9\.\d\s*/, ""))}</span>`, "text-center w-16")).join("")}${th("ok", "Code", "text-center")}</tr></thead><tbody>`;
+                    <tr class="border-b border-slate-200">${th("name", "Leerling", "text-left sticky left-0 bg-white min-w-[10rem]")}${th("score", $("f-merge").checked ? `<span title="Bij samengevoegde leerlingen: gemiddelde van de vaardigheden (Ø)">Score</span>` : "Score", "text-center")}${skills.map(k => th(k, `<span class="block leading-tight text-[0.7rem]" title="${esc(k)}">${esc(SHORT[k] || k.replace(/^9\.\d\s*/, ""))}</span>`, "text-center w-16")).join("")}${th("ok", "Code", "text-center")}</tr></thead><tbody>`;
                 list.forEach(r => {
-                    const isSel = selected === r;
+                    const isSel = selected && selected.row === r.row;
                     html += `<tr data-row="${r.row}" class="border-b border-slate-100 cursor-pointer ${isSel ? "bg-blue-50" : "hover:bg-slate-50"}">
-                        <td class="sticky left-0 ${isSel ? "bg-blue-50" : "bg-white"} px-1.5 py-1"><div class="font-semibold ${r.ok === false ? "text-red-700" : "text-slate-900"} leading-tight">${esc(r.name)}</div><div class="text-[0.7rem] text-slate-500 leading-tight">${esc(r.code)}${r.date ? " · " + esc(r.date.split(" ")[0]) : ""}</div></td>
-                        <td class="px-1 py-1 text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(r.score)}">${r.score == null ? "–" : String(r.score).replace(".", ",") + "%"}</span></td>
-                        ${skills.map(k => { const s = r.skills[k]; return `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-bold ${pctClass(s ? s.pct : null)}" title="${s ? `${esc(k)}: ${s.r1}/${s.total} in één keer goed${s.r2 ? `, ${s.r2} verbeterd` : ""}` : "niet getoetst"}">${pctText(s ? s.pct : null)}</div></td>`; }).join("")}
+                        <td class="sticky left-0 ${isSel ? "bg-blue-50" : "bg-white"} px-1.5 py-1"><div class="font-semibold ${r.ok === false ? "text-red-700" : "text-slate-900"} leading-tight">${esc(r.name)}</div><div class="text-[0.7rem] text-slate-500 leading-tight">${r.merged ? `${r.parts.length} toetsen samengevoegd` : esc(r.code)}${r.date ? " · " + esc(r.date.split(" ")[0]) : ""}</div></td>
+                        <td class="px-1 py-1 text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(r.score)}" title="${r.merged ? "gemiddelde van de vaardigheden (Ø) over " + r.parts.length + " toetsen" : ""}">${r.score == null ? "–" : (r.merged ? "Ø " : "") + String(r.score).replace(".", ",") + "%"}</span></td>
+                        ${skills.map(k => { const s = r.skills[k]; return `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-bold ${pctClass(s ? s.pct : null)}" title="${s ? `${esc(k)}: ${s.r1}/${s.total} in één keer goed${s.r2 ? `, ${s.r2} verbeterd` : ""}${s.from ? ` (uit: ${esc(s.from)})` : ""}` : "niet getoetst"}">${pctText(s ? s.pct : null)}</div></td>`; }).join("")}
                         <td class="px-1 py-1 text-center font-bold ${r.ok === true ? "text-emerald-600" : r.ok === null ? "text-slate-400" : "text-red-600"}" title="${r.ok === true ? "ongewijzigd" : r.ok === null ? "geen controlecode (ingestuurd met een oudere versie van de toets)" : "aangepast na het openen van Forms"}">${r.ok === true ? "✓" : r.ok === null ? "?" : "✗"}</td></tr>`;
                 });
                 html += `</tbody><tfoot><tr class="border-t-2 border-slate-300"><td class="sticky left-0 bg-white px-1.5 py-1.5 font-extrabold text-slate-800">Klasgemiddelde</td><td class="text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(avg)}">${avg == null ? "–" : Math.round(avg) + "%"}</span></td>${skills.map(k => `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-extrabold ring-2 ring-slate-300 ${pctClass(skillAvg[k] ? skillAvg[k].avg : null)}" title="${skillAvg[k] ? skillAvg[k].n + " leerlingen" : ""}">${pctText(skillAvg[k] ? skillAvg[k].avg : null)}</div></td>`).join("")}<td></td></tr></tfoot></table>`;
@@ -156,8 +184,8 @@
                     render();
                 }));
                 $("grid").querySelectorAll("tr[data-row]").forEach(el => el.addEventListener("click", () => {
-                    const r = records.find(x => x.row === +el.getAttribute("data-row"));
-                    selected = selected === r ? null : r;
+                    const r = list.find(x => x.row === +el.getAttribute("data-row"));
+                    selected = selected && selected.row === r.row ? null : r;
                     render();
                     if (selected) $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
                 }));
@@ -178,10 +206,10 @@
                         <div>
                             <div class="text-xl font-extrabold text-slate-900">${esc(r.name)}</div>
                             <div class="text-xs text-slate-500">${r.account && r.account !== r.name ? `account: ${esc(r.account)} · ` : ""}${esc(r.email)}${r.date ? " · " + esc(r.date) : ""}</div>
-                            <div class="text-xs text-slate-500">${esc(r.onderdeel)} · toetscode ${esc(r.code)} · ${esc(r.r1txt)} · ${esc(r.r2txt)}</div>
+                            ${r.merged ? `<div class="text-xs text-slate-500 mt-0.5">Samengevoegd uit ${r.parts.length} toetsen (per vaardigheid de meest recente uitslag):</div><ul class="text-xs text-slate-600 list-disc pl-4">${r.parts.map(p0 => `<li>${esc(p0.onderdeel)} · toetscode ${esc(p0.code)} · <strong>${p0.score == null ? "–" : String(p0.score).replace(".", ",") + "%"}</strong>${p0.date ? " · " + esc(p0.date) : ""}${p0.ok === false ? ' · <span class="text-red-700 font-bold">✗ aangepast</span>' : ""}</li>`).join("")}</ul>` : `<div class="text-xs text-slate-500">${esc(r.onderdeel)} · toetscode ${esc(r.code)} · ${esc(r.r1txt)} · ${esc(r.r2txt)}</div>`}
                             ${r.ok === true ? "" : r.ok === null ? `<div class="mt-1 text-sm font-semibold text-slate-600">? Geen controlecode: ingestuurd met een oudere versie van de toets.</div>` : `<div class="mt-1 text-sm font-bold text-red-700">✗ De gegevens zijn aangepast na het openen van Forms. Vertrouw deze uitslag niet.</div>`}
                         </div>
-                        <div class="flex items-center gap-2"><span class="text-3xl font-extrabold ${r.score >= 80 ? "text-emerald-700" : r.score >= 55 ? "text-amber-600" : "text-red-700"}">${r.score == null ? "–" : String(r.score).replace(".", ",") + "%"}</span>
+                        <div class="flex items-center gap-2"><span class="text-3xl font-extrabold ${r.score >= 80 ? "text-emerald-700" : r.score >= 55 ? "text-amber-600" : "text-red-700"}">${r.score == null ? "–" : (r.merged ? "Ø " : "") + String(r.score).replace(".", ",") + "%"}</span>
                             <button id="detail-close" type="button" class="no-print px-2 py-1 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">✕</button></div>
                     </div>
                     <table class="w-full mt-2">${rows}</table>
@@ -208,7 +236,7 @@
                 try { localStorage.removeItem(STORE_KEY); } catch (e) { /* geen opslag */ }
                 load("", false);
             });
-            ["f-code", "f-onderdeel", "f-latest"].forEach(id => $(id).addEventListener("change", render));
+            ["f-code", "f-onderdeel", "f-latest", "f-merge"].forEach(id => $(id).addEventListener("change", render));
             $("f-search").addEventListener("input", render);
             $("print-btn").addEventListener("click", () => window.print());
 

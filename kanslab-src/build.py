@@ -770,6 +770,7 @@ DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <select id="f-onderdeel" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
                 <input id="f-search" type="search" placeholder="Zoek leerling" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg w-40">
                 <label class="flex items-center gap-1.5 text-sm text-slate-700"><input id="f-latest" type="checkbox" checked> alleen laatste inzending per leerling</label>
+                <label class="flex items-center gap-1.5 text-sm text-slate-700" title="Alle toetsen van één leerling in één rij; per vaardigheid de meest recente uitslag"><input id="f-merge" type="checkbox"> per leerling samenvoegen</label>
                 <span class="ml-auto flex items-center gap-1.5 text-xs text-slate-600">
                     <span class="inline-block w-3 h-3 rounded bg-emerald-500"></span>≥ 80%
                     <span class="inline-block w-3 h-3 rounded bg-amber-400 ml-1"></span>50–80%
