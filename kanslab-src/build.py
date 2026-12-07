@@ -732,6 +732,87 @@ APPS = [
     },
 ]
 
+DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
+    <div class="max-w-7xl w-full space-y-3">
+        <header class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-700 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0" aria-hidden="true">▦</div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">DocentLab</span>
+                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · H9</span>
+                    </div>
+                    <div class="text-xs text-slate-500">Resultaten van de diagnostische toets per leerling en per vaardigheid</div>
+                </div>
+            </div>
+            <div class="flex gap-2 no-print">
+                <button id="print-btn" type="button" class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl">🖨 Afdrukken / pdf</button>
+            </div>
+        </header>
+
+        <section class="lab-card p-4 space-y-2 no-print">
+            <div class="text-sm font-extrabold text-slate-800">Resultaten plakken</div>
+            <p class="text-sm text-slate-600">Open in Forms de antwoorden in Excel. Selecteer alle rijen (klik op de rijnummers, of <strong>Ctrl+A</strong>), kopieer met <strong>Ctrl+C</strong> en plak hieronder met <strong>Ctrl+V</strong>. De kopregel mag mee. De gegevens blijven alleen in deze browser.</p>
+            <textarea id="paste-input" rows="3" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" placeholder="Plak hier de rijen uit Excel"></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="paste-btn" type="button" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-sm">Inlezen</button>
+                <button id="demo-btn" type="button" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-sm">Voorbeeld bekijken</button>
+                <button id="clear-btn" type="button" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-sm">Wissen</button>
+                <span id="paste-msg" class="text-sm font-semibold"></span>
+            </div>
+        </section>
+
+        <section id="empty" class="lab-card p-8 text-center text-slate-500">Nog geen resultaten. Plak de rijen uit Excel, of klik op <strong>Voorbeeld bekijken</strong>.</section>
+
+        <section id="overview" class="hidden space-y-3">
+            <div class="lab-card px-4 py-2.5 flex flex-wrap items-center gap-2 no-print">
+                <select id="f-code" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
+                <select id="f-onderdeel" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
+                <input id="f-search" type="search" placeholder="Zoek leerling" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg w-40">
+                <label class="flex items-center gap-1.5 text-sm text-slate-700"><input id="f-latest" type="checkbox" checked> alleen laatste inzending per leerling</label>
+                <span class="ml-auto flex items-center gap-1.5 text-xs text-slate-600">
+                    <span class="inline-block w-3 h-3 rounded bg-emerald-500"></span>≥ 80%
+                    <span class="inline-block w-3 h-3 rounded bg-amber-400 ml-1"></span>50–80%
+                    <span class="inline-block w-3 h-3 rounded bg-red-500 ml-1"></span>&lt; 50%
+                    <span class="inline-block w-3 h-3 rounded bg-slate-200 ml-1"></span>niet getoetst
+                </span>
+            </div>
+            <div id="summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            <div class="lab-card p-2 sm:p-3">
+                <div class="text-xs text-slate-500 px-1 pb-1 no-print">Klik op een kolomkop om te sorteren, klik op een leerling voor details en advies.</div>
+                <div id="grid" class="overflow-x-auto"></div>
+            </div>
+            <div id="detail" class="hidden lab-card p-4 print-avoid-break"></div>
+        </section>
+    </div>
+"""
+
+DOCENT_CSS = """
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .lab-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+            .print-avoid-break { break-inside: avoid; }
+            #grid { overflow: visible !important; }
+        }
+"""
+
+
+def build_docent():
+    head = SRC[:SRC.index("<body")]
+    head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
+               "<title>DocentLab — Klassenoverzicht H9</title>")
+    head = rep(head, "    </style>", DOCENT_CSS + "    </style>")
+    script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
+              + read("shared-toets.js") + "\n" + read("docent.js")
+              + "        })();\n    </script>\n</body>\n</html>\n")
+    out = head + DOCENT_BODY + script
+    with open(os.path.join(ROOT, "docentH9.html"), "w", encoding="utf-8") as f:
+        f.write(out)
+    print("gebouwd: docentH9.html", len(out), "tekens")
+
+
 if __name__ == "__main__":
     import sys
     only = sys.argv[1:]
@@ -808,15 +889,6 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div id="setup-error" class="hidden px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-800 text-sm font-semibold"></div>
                 <button id="start-btn" type="button" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors text-base">Start toets</button>
             </div>
-            <details id="teacher-check" class="mt-8 pt-4 border-t border-slate-200 text-sm text-slate-600">
-                <summary class="cursor-pointer font-semibold text-slate-500 hover:text-slate-700">Voor de docent: ingestuurde resultaten controleren</summary>
-                <div class="mt-3 space-y-2">
-                    <p>Open in Forms de antwoorden in Excel. Selecteer de rijen van de kolom <strong>Naam</strong> tot en met <strong>Vaardigheden</strong> (of hele rijen), kopieer ze en plak ze hieronder. Per rij zie je of de gegevens na het insturen zijn aangepast.</p>
-                    <textarea id="check-input" rows="5" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" placeholder="Plak hier de rijen uit Excel"></textarea>
-                    <button id="check-btn" type="button" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg">Controleren</button>
-                    <div id="check-output"></div>
-                </div>
-            </details>
         </section>
 
         <!-- RONDE 1: MAKEN -->
@@ -889,7 +961,7 @@ def build_toets():
     mods = ""
     mods = module_wrappers(["MOD91", "MOD92", "MOD93", "MOD94"])
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
-              + part_fmt + read("stats.js") + "\n" + mods + read("toets.js")
+              + part_fmt + read("stats.js") + "\n" + mods + read("shared-toets.js") + read("toets.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
     out = head + TOETS_BODY + script
     with open(os.path.join(ROOT, "toetsH9.html"), "w", encoding="utf-8") as f:
@@ -901,3 +973,4 @@ if __name__ == "__main__":
     import sys as _sys
     if not _sys.argv[1:] or "toetsH9.html" in _sys.argv[1:]:
         build_toets()
+        build_docent()
