@@ -1,0 +1,13 @@
+{
+  "fps": 30,
+  "steps": [
+    {"id": "probleem", "title": "Het probleem", "dur": 34},
+    {"id": "som", "title": "De som is weer normaal", "dur": 26},
+    {"id": "gem", "title": "Gemiddelden optellen", "dur": 22},
+    {"id": "valkuil", "title": "De valkuil", "dur": 38},
+    {"id": "onafh", "title": "Voorwaarde: onafhankelijk", "dur": 32},
+    {"id": "meer", "title": "Meer dan twee", "dur": 26},
+    {"id": "reken", "title": "Rekenvoorbeeld", "dur": 34},
+    {"id": "samen", "title": "Samenvatting", "dur": 24}
+  ]
+}
