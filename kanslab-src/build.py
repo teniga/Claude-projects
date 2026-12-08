@@ -917,9 +917,23 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div id="review-skills" class="p-3 rounded-xl bg-slate-50 border border-slate-200"></div>
             </div>
             <div id="review-list" class="space-y-3"></div>
-            <div class="lab-card px-4 py-3 flex flex-wrap items-center justify-between gap-2 sticky bottom-2">
+            <div class="lab-card px-3 sm:px-4 py-2.5 flex flex-col gap-2 sticky bottom-2 z-20 shadow-lg">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold uppercase tracking-wide text-slate-500 mr-1">Vragen</span>
+                    <div id="review-nav" class="flex flex-wrap gap-1"></div>
+                    <span class="ml-auto flex items-center gap-2 text-[0.7rem] text-slate-500">
+                        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-emerald-200 border border-emerald-400"></span>goed</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-red-200 border border-red-400"></span>verbeteren</span>
+                        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3 rounded bg-sky-200 border border-sky-400"></span>aangepast</span>
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="review-status" class="text-sm font-semibold text-slate-700"></span>
+                <span class="flex flex-wrap gap-2">
+                <button id="next-fix" type="button" class="px-3 py-1.5 text-sm bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow-sm">Volgende om te verbeteren →</button>
                 <button id="submit-2" type="button" class="px-4 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-40 disabled:pointer-events-none text-white font-bold rounded-lg shadow-sm">Verbeteringen inleveren</button>
+                </span>
+                </div>
             </div>
         </section>
 

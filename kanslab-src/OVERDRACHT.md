@@ -66,7 +66,24 @@ cd kanslab-src && python3 build.py
   - De leerling klikt zelf op Verzenden.
   - Formulier: "H9 D-toets resultaten". Alleen voor de eigen school, met "Naam opnemen" aan.
 - **Controlecode**: aan het eind van VAARDIGHEDEN staat `|| controlecode: XXXXXX`, een hash over alle velden. Forms kan vakken niet vergrendelen; zo is achteraf zichtbaar of er iets is aangepast. Niet waterdicht, maar het werkt goed als afschrikking.
+- **Schermtoetsenbord**: elk formuleveld heeft een knop "⌨ Toetsenbord" (MathLive). De pagina krijgt onderaan ruimte zodat niets achter het toetsenbord verdwijnt. Bij een andere vraag of een ander scherm klapt het toetsenbord in. Gewone invulvakjes gebruiken het eigen toetsenbord van de iPad.
+- **Verbeterronde (na ronde 1)**:
+  - vragen die helemaal goed zijn: lichtgroen en ingeklapt;
+  - vragen met fouten: lichtrood, met per onderdeel rood "verbeter dit" en na een wijziging blauw "aangepast";
+  - een vaste balk onderaan met genummerde knoppen per vraag (groen ✓ / rood ✗ / blauw ✎) en de knop **"Volgende om te verbeteren →"**, die naar het volgende foute vakje springt en het selecteert.
 - Let op: als je de toetsgeneratie verandert, geven bestaande toetscodes andere vragen.
+
+## Wensenlijst toetsmodule (verzameld na lessen in de klas)
+Gedaan:
+- Insturen via Forms, met controlecode.
+- Leerlingvriendelijke tekst bij de toetscode.
+- Schermtoetsenbord altijd te openen.
+- Kleuren en navigatie in de verbeterronde.
+
+Nog open, voor ideeën en nieuwe hoofdstukken:
+- Hetzelfde kleursysteem en dezelfde navigatiebalk ook in ronde 1 (bijv. de knoppen per vraag grijs = leeg, blauw = ingevuld).
+- Docentmodus (wat erin moet, beslist de docent nog).
+- Totaaloverzicht over alle hoofdstukken, automatisch inlezen en de accountnaam tonen (zie hieronder).
 
 ## Docentoverzicht (`docentH9.html`)
 - De docent kopieert de Forms-antwoorden uit Excel (Ctrl+A, Ctrl+C) en plakt ze.

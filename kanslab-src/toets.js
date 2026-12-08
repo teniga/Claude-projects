@@ -235,7 +235,33 @@
                 await customElements.whenDefined("math-field");
                 const $ = id => document.getElementById(id);
                 const screens = ["setup-screen", "exam-screen", "review-screen", "result-screen"];
-                const show = id => screens.forEach(s => $(s).classList.toggle("hidden", s !== id));
+                const show = id => { hideKb(); screens.forEach(s => $(s).classList.toggle("hidden", s !== id)); };
+                // Schermtoetsenbord (MathLive): altijd te openen met de knop; de pagina schuift mee zodat niets eronder verdwijnt
+                const KB = window.mathVirtualKeyboard;
+                function hideKb() { try { if (KB && KB.visible) KB.hide(); } catch (e) { /* geen toetsenbord */ } }
+                try {
+                    if (KB) KB.addEventListener("geometrychange", () => {
+                        const h = KB.visible && KB.boundingRect ? KB.boundingRect.height : 0;
+                        document.body.style.paddingBottom = h ? (h + 16) + "px" : "";
+                    });
+                } catch (e) { /* oudere MathLive */ }
+                function kbButton(mf) {
+                    const b = document.createElement("button");
+                    b.type = "button";
+                    b.className = "px-2 py-1 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded";
+                    b.innerHTML = "⌨ Toetsenbord";
+                    b.title = "Schermtoetsenbord openen of sluiten";
+                    b.addEventListener("mousedown", e => e.preventDefault());
+                    b.addEventListener("click", () => {
+                        try {
+                            if (KB && KB.visible) { KB.hide(); return; }
+                            mf.focus();
+                            if (KB) KB.show();
+                            setTimeout(() => mf.scrollIntoView({ behavior: "smooth", block: "center" }), 350);
+                        } catch (e) { mf.focus(); }
+                    });
+                    return b;
+                }
 
                 let cfg = null, questions = [], current = 0, phase = "ronde1", timerId = null, endTime = 0, timeUp = false;
 
@@ -375,6 +401,7 @@
                         if (!locked) {
                             const tb = document.createElement("div");
                             tb.className = "mt-1.5 flex flex-wrap gap-1";
+                            tb.appendChild(kbButton(mf));
                             (part.type === "equation" ? TB_EQUATION : part.type === "calc91" ? TB_91 : TB_NOTATION).forEach(([ins, lab]) => {
                                 const b = document.createElement("button");
                                 b.type = "button";
@@ -412,7 +439,9 @@
                 }
 
                 // ---------- Ronde 1: maken ----------
+                let lastExamIndex = -1;
                 function renderExam() {
+                    if (lastExamIndex !== current) { hideKb(); lastExamIndex = current; }
                     $("exam-name").textContent = cfg.name;
                     $("exam-phase").textContent = "Ronde 1: maken (geen feedback)";
                     const pills = $("exam-pills");
@@ -514,21 +543,36 @@
                     const good = questions.reduce((a, q) => a + q.parts.filter(pt0 => pt0.r1.ok).length, 0);
                     $("review-intro").innerHTML = (auto ? `<div class="mb-2 font-bold text-red-700">⏱ De tijd is om. Je werk is automatisch ingeleverd.</div>` : "") +
                         `Ronde 1: <strong>${good} van ${total}</strong> onderdelen goed (${Math.round(good / total * 100)}%). ` +
-                        (good === total ? "Alles goed, knap gedaan!" : "Verbeter de onderdelen met een ✗. Je ziet wat er mis is, maar nog niet het goede antwoord. Een verbeterd onderdeel telt voor ¾ punt.");
+                        (good === total ? "Alles goed, knap gedaan!" : `Verbeter de <span class="px-1.5 rounded bg-red-100 text-red-800 font-bold">rode</span> onderdelen. Je ziet wat er mis is, maar nog niet het goede antwoord. Een verbeterd onderdeel telt voor ¾ punt. Gebruik de knop <strong>Volgende om te verbeteren →</strong> onderaan om er snel naartoe te gaan.`);
                     renderSkillTable($("review-skills"), false);
                     const list = $("review-list");
                     list.innerHTML = "";
-                    questions.forEach(q => {
+                    questions.forEach((q, qi) => {
+                        const nWrong = q.parts.filter(pt0 => !pt0.r1.ok).length;
                         const card = document.createElement("div");
-                        card.className = "lab-card overflow-hidden";
-                        card.appendChild(opgaveBlock(q));
-                        q.parts.forEach(part => {
+                        card.id = `rq-${qi}`;
+                        card.className = "lab-card overflow-hidden scroll-mt-4 border-2 " + (nWrong ? "border-red-300" : "border-emerald-300");
+                        const head = opgaveBlock(q);
+                        head.classList.remove("bg-slate-50");
+                        head.classList.add(nWrong ? "bg-red-50" : "bg-emerald-50");
+                        const chip = document.createElement("div");
+                        chip.className = "mb-1.5";
+                        chip.innerHTML = nWrong
+                            ? `<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-red-600 text-white">✗ ${nWrong} ${nWrong === 1 ? "onderdeel" : "onderdelen"} verbeteren</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">✓ Helemaal goed</span>`;
+                        head.insertBefore(chip, head.firstChild);
+                        card.appendChild(head);
+                        const body = document.createElement("div");
+                        q.parts.forEach((part, pi) => {
                             const row = document.createElement("div");
-                            row.className = "px-4 py-3 border-t border-slate-100 " + (part.r1.ok ? "bg-emerald-50/40" : "bg-white");
+                            row.id = `rp-${qi}-${pi}`;
+                            row.className = "px-4 py-3 border-t border-slate-100 border-l-4 scroll-mt-24 transition-colors";
                             const top = document.createElement("div");
                             top.className = "flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3";
-                            top.innerHTML = `<span class="w-36 shrink-0 text-xs font-bold uppercase tracking-wide pt-2 ${part.r1.ok ? "text-emerald-700" : "text-red-700"}">${part.r1.ok ? "✓" : "✗"} ${part.label}</span>`;
-                            const ed = partEditor(q, part, { locked: part.r1.ok, results: part.r1.results, onChange: () => refreshReviewStatus() });
+                            const lab = document.createElement("span");
+                            lab.className = "w-36 shrink-0 text-xs font-bold uppercase tracking-wide pt-2";
+                            top.appendChild(lab);
+                            const ed = partEditor(q, part, { locked: part.r1.ok, results: part.r1.results, onChange: () => { paintRow(row, lab, part); refreshReviewStatus(); } });
                             ed.classList.add("flex-1");
                             top.appendChild(ed);
                             row.appendChild(top);
@@ -543,21 +587,75 @@
                                 dk.type = "button";
                                 dk.className = "mt-1.5 sm:ml-[9.75rem] px-2 py-0.5 text-xs font-semibold rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-600";
                                 dk.textContent = "Weet ik niet";
-                                dk.addEventListener("click", () => { part.dontKnow = true; dk.textContent = "Weet ik niet ✓"; refreshReviewStatus(); });
+                                dk.addEventListener("click", () => { part.dontKnow = true; dk.textContent = "Weet ik niet ✓"; paintRow(row, lab, part); refreshReviewStatus(); });
                                 row.appendChild(dk);
                             }
-                            card.appendChild(row);
+                            paintRow(row, lab, part);
+                            body.appendChild(row);
                         });
+                        if (!nWrong) {
+                            // Helemaal goed: ingeklapt, zodat leerlingen niet hoeven te zoeken
+                            body.classList.add("hidden");
+                            const tg = document.createElement("button");
+                            tg.type = "button";
+                            tg.className = "w-full px-4 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-t border-emerald-200 text-left";
+                            tg.textContent = "▸ Bekijk je antwoorden";
+                            tg.addEventListener("click", () => { body.classList.toggle("hidden"); tg.textContent = body.classList.contains("hidden") ? "▸ Bekijk je antwoorden" : "▾ Verberg je antwoorden"; });
+                            card.appendChild(tg);
+                        }
+                        card.appendChild(body);
                         list.appendChild(card);
                     });
                     refreshReviewStatus();
                 }
+                function paintRow(row, lab, part) {
+                    row.classList.remove("bg-emerald-50", "border-l-emerald-400", "bg-red-50", "border-l-red-500", "bg-sky-50", "border-l-sky-500");
+                    let state, txt;
+                    if (part.r1.ok) { state = ["bg-emerald-50", "border-l-emerald-400"]; txt = `<span class="text-emerald-700">✓ ${part.label}</span>`; }
+                    else if (partChanged(part)) { state = ["bg-sky-50", "border-l-sky-500"]; txt = `<span class="text-sky-700">✎ ${part.label}</span><span class="block normal-case font-semibold text-sky-600 mt-0.5">aangepast</span>`; }
+                    else { state = ["bg-red-50", "border-l-red-500"]; txt = `<span class="text-red-700">✗ ${part.label}</span><span class="block normal-case font-semibold text-red-600 mt-0.5">verbeter dit</span>`; }
+                    row.classList.add(...state);
+                    lab.innerHTML = txt;
+                }
+                function focusRow(row) {
+                    row.scrollIntoView({ behavior: "smooth", block: "center" });
+                    row.classList.add("ring-4", "ring-amber-300");
+                    setTimeout(() => row.classList.remove("ring-4", "ring-amber-300"), 1400);
+                    const el = row.querySelector("math-field:not([read-only]), input:not([disabled])");
+                    if (el) setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }, 350);
+                }
+                function nextToFix() {
+                    let target = null;
+                    questions.some((q, qi) => q.parts.some((part, pi) => { if (!part.r1.ok && !partChanged(part)) { target = $(`rp-${qi}-${pi}`); return true; } return false; }));
+                    return target;
+                }
+                $("next-fix").addEventListener("click", () => { const r = nextToFix(); if (r) focusRow(r); });
                 function refreshReviewStatus() {
                     const wp = wrongParts();
                     const changed = wp.filter(({ part }) => partChanged(part)).length;
                     $("review-status").textContent = wp.length ? `${changed} van ${wp.length} foute onderdelen aangepast` : "Geen foute onderdelen.";
                     $("submit-2").disabled = changed < wp.length;
                     $("submit-2").textContent = wp.length ? "Verbeteringen inleveren" : "Naar het scoreoverzicht";
+                    $("next-fix").classList.toggle("hidden", changed >= wp.length);
+                    const nav = $("review-nav");
+                    nav.innerHTML = "";
+                    questions.forEach((q, qi) => {
+                        const wrong = q.parts.filter(pt0 => !pt0.r1.ok);
+                        const open = wrong.filter(pt0 => !partChanged(pt0)).length;
+                        const b = document.createElement("button");
+                        b.type = "button";
+                        b.className = "min-w-[2rem] px-1.5 py-0.5 rounded text-xs font-extrabold border " + (!wrong.length
+                            ? "bg-emerald-100 border-emerald-400 text-emerald-800"
+                            : open ? "bg-red-100 border-red-400 text-red-800" : "bg-sky-100 border-sky-400 text-sky-800");
+                        b.textContent = String(qi + 1) + (open ? ` ✗${open > 1 ? open : ""}` : wrong.length ? " ✎" : " ✓");
+                        b.title = !wrong.length ? "helemaal goed" : open ? `${open} onderdeel/onderdelen nog verbeteren` : "alles aangepast";
+                        b.addEventListener("click", () => {
+                            const firstOpen = q.parts.findIndex(pt0 => !pt0.r1.ok && !partChanged(pt0));
+                            if (firstOpen >= 0) focusRow($(`rp-${qi}-${firstOpen}`));
+                            else $(`rq-${qi}`).scrollIntoView({ behavior: "smooth", block: "start" });
+                        });
+                        nav.appendChild(b);
+                    });
                 }
                 $("submit-2").addEventListener("click", () => {
                     wrongParts().forEach(({ q, part }) => { part.r2 = checkPart(q, part); });
