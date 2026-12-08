@@ -855,6 +855,7 @@
                                 </div>
                             </div>
                         </div>
+                        <div id="form-row" class="hidden mb-3 pb-3 border-b border-blue-100"></div>
                         <div id="param-row" class="hidden mb-3 pb-3 border-b border-blue-100">
                             <div class="flex items-center gap-3">
                                 <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
@@ -1374,6 +1375,8 @@
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
                 s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
+                // Steekproefgemiddelde X̄ (\overline{X}, \bar{X}, X̄) → intern teken Ξ
+                s = s.replace(/\\(?:overline|bar)\s*\{\s*X\s*\}|\\(?:overline|bar)\s*X|X\u0304/g, "Ξ");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -1448,6 +1451,7 @@
                         continue;
                     }
                     if (ch === "μ" || ch === "σ") { tokens.push({ type: "VAR", name: ch }); i++; continue; }
+                    if (ch === "Ξ") { tokens.push({ type: "VAR", name: "X̄" }); i++; continue; }
                     if (ch === "\\") {
                         let cmd = "\\";
                         i++;
@@ -1553,7 +1557,7 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w"].includes(n.name);
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w", "X̄", "S"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
                     const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
@@ -1662,7 +1666,7 @@
                     case "num": return node.value;
                     case "var": {
                         if (Object.prototype.hasOwnProperty.call(ctx.vars || {}, node.name)) return ctx.vars[node.name];
-                        if (["X", "x", "Y", "y"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
+                        if (["X", "x", "Y", "y", "X̄", "S"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
                         throw new Error(`Onbekende letter: ${node.name}`);
                     }
                     case "neg": return -ev(node.expr);
@@ -3315,7 +3319,8 @@
 
                 // Oefenmodus: een stap gaat pas open als de leerling dat deel zelf goed heeft gedaan
                 const curQ = questions[currentIndex];
-                const practiceQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved) ? curQ : null;
+                const practiceQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved && !curQ.answerDone) ? curQ : null;
+                const ownQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem) ? curQ : null;
                 const maxOpen = (practiceQ && APP.maxUnlocked) ? APP.maxUnlocked(activeAnimProblem, practiceQ) : 3;
                 const isOpen = i => i <= maxOpen || Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(i));
 
@@ -3373,6 +3378,9 @@
 
                 const ctx = {
                     silent, Sound, speed: speedMult, hideAnswer, hideCalc, hideParams,
+                    // Invulrijen (H11): null = verkenmodus (alles tonen), anders de al goed ingevulde rijen
+                    formsDone: ownQ ? Object.assign({}, ownQ.formsDone || {}) : null,
+                    solved: ownQ ? Boolean(ownQ.solved) : true,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -3523,7 +3531,7 @@
 
                 // Invoerregel en 'opgelost'-balk (vervangt de invoer zodra de opgave is opgelost)
                 const inputRow = formulaInput.closest("div.px-4.py-3");
-                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row" && el.id !== "table-row");
+                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row" && el.id !== "table-row" && el.id !== "form-row");
                 const tableRow = document.getElementById("table-row");
                 const tableWrap = document.getElementById("table-wrap");
                 const awaitingTable = q => Boolean(q.problem.tableSpec) && !q.solved && !q.tableDone && (!q.problem.xCheck || Boolean(q.xdef));
@@ -3606,6 +3614,125 @@
                 xdefBtn.addEventListener("click", checkXdef);
                 xdefInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkXdef(); } });
                 xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });
+                /* ---------- Invulrijen (H11): hypothesen, beslissing, conclusie, ... ----------
+                   P.forms = [{ id, phase: "pre"|"post", tag, badge, promptHtml,
+                                fields: [{ type: "text"|"choice", labelHtml, options, width, numeric, br, after, optional }],
+                                check(vals, q) -> { status: "ok"|"typo"|"wrong", msg }, summaryHtml(vals), askMsg, okMsg, animStep }]
+                   pre: vóór de formulestappen; post: na het goede antwoord.
+                   Met P.noFormula is de opgave klaar na de laatste rij. */
+                const formRow = document.getElementById("form-row");
+                function pendingForm(q) {
+                    if (!q || q.solved || !q.problem.forms) return null;
+                    if (q.problem.xCheck && !q.xdef) return null;
+                    const done = q.formsDone || {};
+                    for (const f of q.problem.forms) {
+                        if (done[f.id]) continue;
+                        if (f.phase === "post" && !q.answerDone) return null;
+                        return f;
+                    }
+                    return null;
+                }
+                const FBTN = "px-2.5 py-1 text-sm rounded-lg border font-semibold transition-colors ";
+                function drawForm(q, f) {
+                    q.formDraft = q.formDraft || {};
+                    const d = q.formDraft[f.id] || (q.formDraft[f.id] = f.fields.map(() => ""));
+                    formRow.innerHTML = "";
+                    const wrap = document.createElement("div");
+                    wrap.className = "flex items-start gap-3";
+                    wrap.innerHTML = `<span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide pt-2">${f.tag || "Invullen"}</span>`;
+                    const body = document.createElement("div");
+                    body.className = "flex-1 min-w-0 flex flex-col gap-2";
+                    if (f.promptHtml) body.insertAdjacentHTML("beforeend", `<div class="text-sm text-slate-600">${formatMathText(f.promptHtml)}</div>`);
+                    let line = null;
+                    const newLine = () => { line = document.createElement("div"); line.className = "flex flex-wrap items-center gap-2"; body.appendChild(line); };
+                    newLine();
+                    const texts = [];
+                    f.fields.forEach((fl, i) => {
+                        if (fl.br && line.children.length) newLine();
+                        if (fl.labelHtml) line.insertAdjacentHTML("beforeend", `<span class="math-font ${fl.type === "choice" ? "text-base" : "text-lg"} text-slate-900">${formatMathText(fl.labelHtml)}</span>`);
+                        if (fl.type === "choice") {
+                            const g = document.createElement("div");
+                            g.className = "inline-flex flex-wrap gap-1.5";
+                            fl.options.forEach((opt, oi) => {
+                                const b = document.createElement("button");
+                                b.type = "button";
+                                const sel = d[i] === String(oi);
+                                b.className = FBTN + (sel ? "bg-blue-600 border-blue-600 text-white" : "bg-white border-slate-300 text-slate-800 hover:bg-blue-50 hover:border-blue-300");
+                                b.innerHTML = formatMathText(opt);
+                                b.addEventListener("click", () => { d[i] = String(oi); drawForm(q, f); });
+                                g.appendChild(b);
+                            });
+                            line.appendChild(g);
+                        } else {
+                            const inp = document.createElement("input");
+                            inp.type = "text";
+                            inp.autocomplete = "off";
+                            if (fl.numeric) inp.setAttribute("inputmode", "decimal");
+                            inp.placeholder = fl.placeholder || "…";
+                            inp.className = (fl.width || "w-24") + " px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200";
+                            inp.value = d[i] || "";
+                            inp.addEventListener("input", () => { d[i] = inp.value; });
+                            inp.addEventListener("keydown", (e) => {
+                                if (e.key !== "Enter") return;
+                                e.preventDefault();
+                                const k = texts.indexOf(inp);
+                                if (k < texts.length - 1 && !texts[k + 1].value.trim()) texts[k + 1].focus(); else checkForm();
+                            });
+                            texts.push(inp);
+                            line.appendChild(inp);
+                        }
+                        if (fl.after) line.insertAdjacentHTML("beforeend", `<span class="math-font text-lg text-slate-900">${formatMathText(fl.after)}</span>`);
+                    });
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors";
+                    btn.textContent = "Controleer ↵";
+                    btn.addEventListener("click", checkForm);
+                    if (f.fields.some(fl => fl.br)) newLine();
+                    line.appendChild(btn);
+                    wrap.appendChild(body);
+                    formRow.appendChild(wrap);
+                    return texts;
+                }
+                function checkForm() {
+                    const q = questions[currentIndex];
+                    const f = pendingForm(q);
+                    if (!f) return;
+                    const vals = ((q.formDraft && q.formDraft[f.id]) || f.fields.map(() => "")).map(v => String(v).trim());
+                    const miss = f.fields.findIndex((fl, i) => !fl.optional && vals[i] === "");
+                    if (miss >= 0) { setFeedback("warning", f.fields[miss].type === "choice" ? "Maak bij elk onderdeel een keuze." : "Vul alle vakjes in."); Sound.error(); return; }
+                    const res = f.check(vals, q) || { status: "ok" };
+                    if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
+                    q.formsDone = Object.assign({}, q.formsDone || {});
+                    q.formsDone[f.id] = { vals, note: res.status === "typo" ? res.msg : "", html: f.summaryHtml ? f.summaryHtml(vals) : vals.join(" ") };
+                    const next = pendingForm(q);
+                    if (!next && (f.phase === "post" || q.problem.noFormula)) {
+                        q.solved = true;
+                        Sound.success();
+                        setFeedback("solved", (res.status === "typo" ? res.msg + " " : "") + (q.problem.solvedMsg || "Uitstekend! Alles klopt."));
+                        loadProblemIntoAnimation(q.problem, 3, false);
+                        renderCurrentQuestion();
+                        return;
+                    }
+                    Sound.ping(3);
+                    const msg = [res.status === "typo" ? "Goed! " + res.msg : "Goed!", f.okMsg || "", next ? (next.askMsg || "") : (q.problem.afterFormsMsg || "")].filter(Boolean).join(" ");
+                    setFeedback("step", msg);
+                    if (f.animStep !== undefined) loadProblemIntoAnimation(q.problem, f.animStep, false);
+                    renderCurrentQuestion();
+                    if (f.animStep === undefined) renderAnimStep(true);
+                }
+                // Al ingevulde rijen in het stappenoverzicht
+                function formSummaryRows(P, q, phase) {
+                    (P.forms || []).filter(f => f.phase === phase && q.formsDone && q.formsDone[f.id]).forEach(f => {
+                        const fd = q.formsDone[f.id];
+                        const r = document.createElement("div");
+                        r.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
+                        r.innerHTML = `<div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">${f.tag || ""}</span><span class="math-font text-base font-semibold text-slate-900">${formatMathText(fd.html)}</span></div>` +
+                            `<span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${fd.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${fd.note.replace(/"/g, "")}">${fd.note ? "✓ let op" : "✓ " + (f.badge || "goed")}</span>`;
+                        stepsContainer.appendChild(r);
+                    });
+                }
+
                 const solvedBar = document.createElement("div");
                 solvedBar.className = "hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg border bg-emerald-50 border-emerald-400 text-emerald-900";
                 const solvedText = document.createElement("span");
@@ -3914,6 +4041,11 @@
                         xdefInput.focus();
                         return;
                     }
+                    if (pendingForm(q)) {
+                        setFeedback("warning", "Vul eerst de rij hierboven in en controleer die.");
+                        Sound.error();
+                        return;
+                    }
                     if (awaitingTable(q)) {
                         setFeedback("warning", "Vul eerst de tabel in en controleer hem.");
                         Sound.error();
@@ -3937,11 +4069,23 @@
                         q.steps.push({ latex: raw, isSolution: true, note: "Deel 1 goed!" });
                         q.stages = (q.stages || []).concat([{ problem: q.problem, steps: q.steps, xdef: q.xdef, params: q.params }]);
                         q.problem = q.problem.nextStage;
-                        q.steps = []; q.params = null; q.calcShown = false; q.valueFound = false; q.xdef = null;
+                        q.steps = []; q.params = null; q.calcShown = false; q.valueFound = false; q.xdef = null; q.answerDone = false;
                         q.helpSteps = []; q.xdefDraft = ""; q.paramDraft = null; q.currentInput = "";
                         Sound.success();
                         setFeedback("step", q.problem.stageMsg || "Deel 1 goed! Ga verder met deel 2.");
                         loadProblemIntoAnimation(q.problem, 0, false);
+                        renderCurrentQuestion();
+                        return;
+                    }
+                    if (res.status === "solved" && (q.problem.forms || []).some(f => f.phase === "post")) {
+                        // Antwoord goed; daarna nog de beslissing/conclusie in de invulrij
+                        q.steps.push({ latex: raw, isSolution: true, answer: true, note: "Juist!" });
+                        q.answerDone = true;
+                        q.currentInput = "";
+                        Sound.ping(3);
+                        const nf = pendingForm(q);
+                        setFeedback("step", (q.problem.answerMsg || "Goed, dit antwoord klopt!") + (nf && nf.askMsg ? " " + nf.askMsg : ""));
+                        loadProblemIntoAnimation(q.problem, 3, false);
                         renderCurrentQuestion();
                         return;
                     }
@@ -4079,6 +4223,7 @@
                     };
                     (q.stages || []).forEach((st, si) => {
                         stageHead(`Deel ${si + 1} · ${st.problem.stageName || ""} ✓`, true);
+                        formSummaryRows(st.problem, q, "pre");
                         st.steps.forEach((step, idx) => {
                             const r = document.createElement("div");
                             r.className = "px-4 py-1.5 bg-white flex items-center justify-between gap-2";
@@ -4106,6 +4251,7 @@
                             `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ " + (q.problem.xVar || "X") + " benoemd"}</span>`;
                         stepsContainer.appendChild(xr);
                     }
+                    formSummaryRows(q.problem, q, "pre");
                     if (q.tableDone && q.problem.tableHtml) {
                         stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-2 bg-white flex items-start justify-between gap-2"><div class="flex items-start gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase pt-1">Tabel</span><div class="math-font text-slate-900 overflow-x-auto">${q.problem.tableHtml}</div></div><span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ tabel</span></div>`);
                     }
@@ -4152,6 +4298,8 @@
                                 q.solved = q.steps.some(s => s.isSolution);
                                 if (!q.steps.some(s => s.calc)) q.params = null;
                                 q.valueFound = q.steps.some(s => s.valueFound);
+                                q.answerDone = q.steps.some(s => s.answer);
+                                if (!q.answerDone && q.formsDone) (q.problem.forms || []).filter(f => f.phase === "post").forEach(f => { delete q.formsDone[f.id]; });
                                 q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);
@@ -4172,6 +4320,7 @@
                         }
                     });
 
+                    formSummaryRows(q.problem, q, "post");
                     stepsContainer.scrollTop = stepsContainer.scrollHeight;
                     formulaInput.value = q.currentInput || "";
                     renderFeedbackBox(q.lastFeedback);
@@ -4180,7 +4329,7 @@
                     nextBtn.textContent = currentIndex === total - 1 ? "Eindoverzicht →" : "Volgende vraag →";
 
                     // Opgelost: geen nieuwe stap meer vragen
-                    inputParts.forEach(el => el.classList.toggle("hidden", q.solved));
+                    inputParts.forEach(el => el.classList.toggle("hidden", q.solved || Boolean(pendingForm(q))));
                     solvedBar.classList.toggle("hidden", !q.solved);
                     notebookBox.classList.toggle("hidden", !q.solved || !q.problem.notebook);
                     if (q.solved) {
@@ -4206,13 +4355,16 @@
                     const needT = awaitingTable(q);
                     tableRow.classList.toggle("hidden", !needT);
                     if (needT) drawTableEditor(q, null);
+                    const needF = pendingForm(q);
+                    formRow.classList.toggle("hidden", !needF);
+                    const formTexts = needF ? drawForm(q, needF) : [];
                     const needP = awaitingParams(q);
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
                         q.problem.paramSpec.fields.forEach((f, i) => { paramLabs[i].innerHTML = f.labelHtml + " ="; paramIns[i].value = (q.paramDraft && q.paramDraft[i]) || ""; });
                     }
                     if (!q.solved && activeScreenMode === "practice") {
-                        if (needX) xdefInput.focus(); else if (needP) paramIns[0].focus(); else formulaInput.focus();
+                        if (needX) xdefInput.focus(); else if (needF) { if (formTexts.length && !formTexts[0].value) formTexts[0].focus(); } else if (needP) paramIns[0].focus(); else formulaInput.focus();
                     }
                 }
 

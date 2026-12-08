@@ -159,6 +159,8 @@
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
                 s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
+                // Steekproefgemiddelde X̄ (\overline{X}, \bar{X}, X̄) → intern teken Ξ
+                s = s.replace(/\\(?:overline|bar)\s*\{\s*X\s*\}|\\(?:overline|bar)\s*X|X\u0304/g, "Ξ");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -233,6 +235,7 @@
                         continue;
                     }
                     if (ch === "μ" || ch === "σ") { tokens.push({ type: "VAR", name: ch }); i++; continue; }
+                    if (ch === "Ξ") { tokens.push({ type: "VAR", name: "X̄" }); i++; continue; }
                     if (ch === "\\") {
                         let cmd = "\\";
                         i++;
@@ -338,7 +341,7 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w"].includes(n.name);
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w", "X̄", "S"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
                     const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
@@ -447,7 +450,7 @@
                     case "num": return node.value;
                     case "var": {
                         if (Object.prototype.hasOwnProperty.call(ctx.vars || {}, node.name)) return ctx.vars[node.name];
-                        if (["X", "x", "Y", "y"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
+                        if (["X", "x", "Y", "y", "X̄", "S"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
                         throw new Error(`Onbekende letter: ${node.name}`);
                     }
                     case "neg": return -ev(node.expr);
