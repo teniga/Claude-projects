@@ -1,0 +1,112 @@
+# Overdracht: oefenlabs, diagnostische toets en docentoverzicht (wiskunde, 5 vwo)
+
+Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
+
+## Context
+- Docent wiskunde, 5 vwo. Methode **Getal & Ruimte, 13e editie**. Rekenmachine: **NumWorks**.
+- Alles is **Nederlandstalig**: teksten, meldingen en uitleg.
+- De leerlingen gebruiken de labs in de klas, ook op iPads. Ze zijn er erg enthousiast over.
+- Werkwijze van de docent: **eerst overleggen en het voorstel laten bevestigen, pas daarna bouwen.** Kleine fixes die de docent zelf meldt, mogen direct.
+
+## Bestanden (in de root van de repo)
+| Bestand | Inhoud |
+|---|---|
+| `eLab.html` | Differentiëren met e-machten (ketting- en productregel). Dit is ook de **bron** van de engine: layout, animatiepodium en formatter. |
+| `kansLab91.html` | §9.1: Laplace, zonder terugleggen, kansverdeling (tabel), verwachtingswaarde, spellen |
+| `binomiaalLab.html` | §9.2: binomiale verdeling |
+| `normaalLab.html` | §9.3: normale verdeling |
+| `normaalToepassenLab.html` | §9.4: onbekende μ/σ, kansvergelijking, normaal + binomiaal (twee delen) |
+| `toetsH9.html` | Diagnostische toets H9 (§9.1 t/m §9.4), voor leerlingen |
+| `docentH9.html` | Klassenoverzicht, **alleen voor de docent** |
+
+Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN.
+
+## Bouwen
+Bewerk nooit de html in de root. Bewerk de bronnen in `kanslab-src/` en bouw daarna opnieuw:
+```
+cd kanslab-src && python3 build.py
+```
+- `build.py` haalt delen uit `eLab.html` en plakt ze aan elkaar met `rep()`. `rep()` controleert hoe vaak een ankertekst voorkomt; als een anker niet klopt, stopt de build met een melding.
+  - Let op: de formatter in `eLab.html` bevat onzichtbare tekens (``), en sommige ankers ook.
+- `stats.js` is de gedeelde rekenkern:
+  - de parser voor `P(...)`, `E(X)`, binompdf/binomcdf/normcdf/normcdfrange/invnorm/binomial;
+  - de controles (notatie, stappen, afronding, "X is aantal …" met tolerantie voor typfouten);
+  - de tabel- en breukhulpjes;
+  - de **nagebootste NumWorks-schermen** (Kansrekenen-app: parameterscherm, rekenscherm, grafiek, μ/σ onder de grafiek).
+- `app-*.js` zijn de modules per paragraaf. Elke module heeft de interface `APP`: `generate`, `parseCustom`, `renderStep`, `checkStep`, `maxUnlocked`, `lockHint`, `categories`, `EXAMPLES` enzovoort. De lab-configuratie staat in `APPS` in `build.py`.
+- `toets.js` bevat de logica van de toets. `shared-toets.js` bevat `ADVICE` (de vaardigheden met oefenadvies) en de controlecode. Die gebruikt zowel de toets als het docentoverzicht.
+- `docent.js` is het klassenoverzicht.
+
+## Didactische wensen van de docent (belangrijk)
+- Notatie is **altijd** `P(X = …)` / `P(X ≤ …)` enz. De leerling schrijft eerst de notatie **zonder antwoord**, en zet die daarna om naar de NumWorks-vorm met ≤ of ≥. Bij de normale verdeling geldt alleen ≤/≥ als goed.
+- Volgorde van de stappen:
+  1. notatie;
+  2. "X is aantal …" (bij verhaaltjes; typfouten benoemen, niet fout rekenen);
+  3. `n = … p = …` of `μ = … σ = …` invullen;
+  4. de NumWorks-schermen;
+  5. het antwoord.
+- Animatiestappen zitten **op slot** tot de leerling dat deel zelf gedaan heeft. Met de knop "Toch laten zien (hulp)" ziet de leerling alles; in de samenvatting staat dan "met hulp".
+- Laat **nooit** vooraf het antwoord zien. Tijdens het oefenen staat alleen het parameterscherm in beeld. Het volledige rekenscherm verschijnt pas nadat de leerling zelf een waarde heeft ingevuld.
+- Aan het eind staat het blok **"Zo staat het in je schrift"**, met "binomiaal/normaal verdeeld met …".
+- Onbekende μ/σ: in de NumWorks laat je dat veld **leeg**; de waarde staat onder de grafiek.
+- Bereiken zijn minstens 3 staven breed. Grenzen liggen minstens 2 uit elkaar.
+- Na de laatste goede stap en bij een nieuwe vraag gaat het **toetsenbord van de iPad dicht**.
+- Bij §9.1 zijn een breuk én een kommagetal allebei goed. Er staat geen kansboom bij, maar breuken vermenigvuldigen mag wel. Spellen werken met W = uitbetaling − inzet.
+- Een leerling kiest zelf: kale opgaven of verhaaltjes.
+
+## Diagnostische toets (`toetsH9.html`)
+- Instellingen: naam, onderdeel (H9 compleet of één paragraaf), vast aantal vragen of op tijd, en een **toetscode** (dezelfde getallen voor iedereen, via een zaadje) of willekeurig.
+- Verloop:
+  1. Ronde 1 zonder feedback.
+  2. Feedback per onderdeel, zonder het antwoord.
+  3. Ronde 2: verbeteren (een verbeterd onderdeel telt voor ¾ punt).
+  4. Scoreoverzicht per vaardigheid, met advies.
+  5. Afdrukken of pdf.
+- Knop **"Resultaat insturen naar docent"**: opent een **vooraf ingevulde Microsoft Forms-link**. Die staat als `FORMS_URL` in `toets.js`, met de velden NAAM, CODE, ONDERDEEL, SCORE, RONDE1, RONDE2, VAARDIGHEDEN.
+  - De leerling klikt zelf op Verzenden.
+  - Formulier: "H9 D-toets resultaten". Alleen voor de eigen school, met "Naam opnemen" aan.
+- **Controlecode**: aan het eind van VAARDIGHEDEN staat `|| controlecode: XXXXXX`, een hash over alle velden. Forms kan vakken niet vergrendelen; zo is achteraf zichtbaar of er iets is aangepast. Niet waterdicht, maar het werkt goed als afschrikking.
+- **Schermtoetsenbord**: elk formuleveld heeft een knop "⌨ Toetsenbord" (MathLive). De pagina krijgt onderaan ruimte zodat niets achter het toetsenbord verdwijnt. Bij een andere vraag of een ander scherm klapt het toetsenbord in. Gewone invulvakjes gebruiken het eigen toetsenbord van de iPad.
+- **Verbeterronde (na ronde 1)**:
+  - vragen die helemaal goed zijn: lichtgroen en ingeklapt;
+  - vragen met fouten: lichtrood, met per onderdeel rood "verbeter dit" en na een wijziging blauw "aangepast";
+  - een vaste balk onderaan met genummerde knoppen per vraag (groen ✓ / rood ✗ / blauw ✎) en de knop **"Volgende om te verbeteren →"**, die naar het volgende foute vakje springt en het selecteert.
+- Let op: als je de toetsgeneratie verandert, geven bestaande toetscodes andere vragen.
+
+## Wensenlijst toetsmodule (verzameld na lessen in de klas)
+Gedaan:
+- Insturen via Forms, met controlecode.
+- Leerlingvriendelijke tekst bij de toetscode.
+- Schermtoetsenbord altijd te openen.
+- Kleuren en navigatie in de verbeterronde.
+
+Nog open, voor ideeën en nieuwe hoofdstukken:
+- Hetzelfde kleursysteem en dezelfde navigatiebalk ook in ronde 1 (bijv. de knoppen per vraag grijs = leeg, blauw = ingevuld).
+- Docentmodus (wat erin moet, beslist de docent nog).
+- Totaaloverzicht over alle hoofdstukken, automatisch inlezen en de accountnaam tonen (zie hieronder).
+
+## Docentoverzicht (`docentH9.html`)
+- De docent kopieert de Forms-antwoorden uit Excel (Ctrl+A, Ctrl+C) en plakt ze.
+  - Het inlezen negeert regeleinden. Een inzending wordt herkend aan de cel met de controlecode of aan de vaardighedencel, ook bij oude inzendingen zonder code.
+- Het overzicht toont:
+  - een kleurenoverzicht leerling × vaardigheid (groen ≥ 80, oranje 50–80, rood < 50, grijs = niet getoetst) met klasgemiddelde;
+  - de 3 zwakste vaardigheden, de controle (✓ / ✗ / ? = geen code) en details plus advies per leerling;
+  - filters op toetscode en onderdeel, zoeken, "alleen laatste inzending";
+  - **"per leerling samenvoegen"** (standaard aan, op e-mailadres; per vaardigheid de meest recente uitslag, score als Ø van de vaardigheden).
+- De gegevens blijven alleen in de browser (localStorage).
+
+## Plannen voor later (met de docent besproken, nog niet gebouwd)
+1. **Nieuw hoofdstuk** (H10 enz.): dezelfde opzet met labs per paragraaf en een toets. Vaardigheden beginnen met het paragraafnummer (bijv. "10.2 …") en komen in `ADVICE`.
+2. **Totaaloverzicht over alle hoofdstukken**:
+   - één Forms-formulier voor alle toetsen;
+   - één docentbestand (bijv. `docentLab.html`) met leerling × hoofdstuk, doorklikken naar de vaardigheden, een leerlingkaart (afdrukbaar), groei tussen eerste en laatste poging, en de zwakste vaardigheden per klas over het jaar.
+3. **Automatisch inlezen** van de Forms-resultaten, zonder kopiëren en plakken.
+4. In het overzicht de **accountnaam** uit Forms tonen in plaats van de getypte naam.
+5. **Docentmodus**: de docent denkt nog na over wat erin moet.
+
+## Testen
+- Er zijn geen testbestanden in de repo. Er is getest met Playwright (Chromium is voorgeïnstalleerd), met een kleine harness die de html laadt en MathLive/Tailwind lokaal aanbiedt:
+  - de functies van `APP` aanroepen met goede en foute invoer;
+  - de UI doorklikken;
+  - screenshots bekijken, ook op telefoonbreedte.
+- Doe na elke wijziging een snelle regressietest van alle labs en de toets.
