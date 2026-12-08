@@ -108,6 +108,7 @@ sub{font-size:70%}
    <button class="btn" id="again" type="button" title="Scène opnieuw">↺ Scène</button>
    <button class="btn" id="speed" type="button" title="Snelheid">1×</button>
    <button class="btn" id="voice" type="button" title="Ondertitels laten voorlezen">Voorlezen</button>
+   <select class="btn" id="vsel" hidden aria-label="Kies een stem"></select>
    <button class="btn" id="fs" type="button" title="Volledig scherm">⛶</button>
    <span class="time" id="time">0:00 / 0:00</span>
   </div>
@@ -154,7 +155,23 @@ function fs(s){ // tekst -> SVG tspans
  return s.replace(/√\{([^}]*)\}/g,'√($1)')
   .replace(/([μσXYS])_(\w+)/g,'$1<tspan dy="0.32em" font-size="68%">$2</tspan><tspan dy="-0.32em">​</tspan>');
 }
-function speak(s){return s.replace(/<[^>]+>/g,'').replace(/√\{([^}]*)\}/g,'wortel van $1').replace(/μ_?/g,'mu ').replace(/σ_?/g,'sigma ').replace(/²/g,' kwadraat').replace(/≈/g,' is ongeveer ').replace(/≤/g,' kleiner dan of gelijk aan ').replace(/_/g,' ')}
+const LT=a=>({X:'iks',Y:'ij',S:'es'}[a]||a);
+function speak(s){return s.replace(/<[^>]+>/g,'')
+ .replace(/σ_(\w+)²/g,(m,a)=>'de variantie van '+LT(a)).replace(/σ_(\w+)/g,(m,a)=>'de standaardafwijking van '+LT(a)).replace(/μ_(\w+)/g,(m,a)=>'het gemiddelde van '+LT(a))
+ .replace(/μ = /g,'gemiddelde ').replace(/σ = /g,'standaardafwijking ').replace(/σ/g,'standaardafwijking').replace(/μ/g,'gemiddelde').replace(/√\{([^}]*)\}/g,'de wortel uit $1').replace(/(\d)²/g,'$1 kwadraat')
+ .replace(/P\(S ≤ (\d+)\)/g,'de kans dat es hoogstens $1 is').replace(/≈/g,' ongeveer ').replace(/≤/g,' hoogstens ')
+ .replace(/(^|[^A-Za-z])([XYS])(?![A-Za-z])/g,(m,a,b)=>a+LT(b)).replace(/\+/g,' plus ').replace(/=/g,' is ').replace(/…/g,', ').replace(/–/g,' ')}
+let voices=[],vsel=null,speaking=false,spk=0,lastSub='',holdT=0;
+function esc(x){return String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')}
+function loadVoices(){if(!('speechSynthesis' in window))return;
+ const rank=v=>(/natural|neural|online|premium|enhanced|verbeterd|google|xander|fleur|claire/i.test(v.name)?0:2)+(/nl[-_]NL/i.test(v.lang)?0:1);
+ voices=speechSynthesis.getVoices().filter(v=>/^nl/i.test(v.lang)).sort((a,b)=>rank(a)-rank(b));
+ const sel=document.getElementById('vsel');
+ sel.innerHTML=voices.length?voices.map((v,i)=>`<option value="${i}">${esc(v.name)}</option>`).join(''):'<option>Standaardstem</option>';
+ if(!voices.includes(vsel))vsel=voices[0]||null;if(vsel)sel.value=voices.indexOf(vsel)}
+function say(s){if(!voice||!('speechSynthesis' in window))return;
+ try{speechSynthesis.cancel();const id=++spk;const u=new SpeechSynthesisUtterance(speak(s));u.lang=vsel?vsel.lang:'nl-NL';if(vsel)u.voice=vsel;u.rate=.95*speed;u.pitch=1;
+  u.onend=u.onerror=()=>{if(id===spk)speaking=false};speaking=true;holdT=0;speechSynthesis.speak(u)}catch(e){speaking=false}}
 
 /* ---------- SVG-hulpjes ---------- */
 function E(tag,a={},p=layer){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
@@ -217,7 +234,7 @@ function bot(x,y,s=1){
 function bord(s,cls=''){const d=document.createElement('div');d.className='ln '+cls;d.innerHTML=fh(s);bordEl.querySelector('.empty')?.remove();bordEl.appendChild(d);
  A(d,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],.5);d.scrollIntoView({block:'nearest'});}
 function sub(s){subEl.innerHTML='<span>'+fh(s)+'</span>';A(subEl,[{opacity:.2},{opacity:1}],.4);
- if(voice&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speak(s));u.lang='nl-NL';u.rate=1.05*speed;speechSynthesis.speak(u)}catch(e){}}}
+ lastSub=s;say(s)}
 
 /* ---------- scènes ---------- */
 const SC=[
@@ -389,9 +406,9 @@ const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 function runCues(){while(ci<cues.length&&cues[ci][0]<=t){cues[ci][1]();ci++}}
 function go(i,keep=playing){
  layer.innerHTML='';bordEl.innerHTML='<div class="empty">Hier verschijnt de berekening van deze scène.</div>';
- try{speechSynthesis.cancel()}catch(e){}
+ try{speechSynthesis.cancel()}catch(e){}speaking=false;
  sc=Math.max(0,Math.min(SC.length-1,i));t=0;ci=0;playing=keep;
- cues=SC[sc].b().sort((a,b)=>a[0]-b[0]);
+ cues=SC[sc].b().sort((a,b)=>a[0]-b[0]);cues.forEach(c=>c.s=/\bsub\(/.test(c[1].toString()));
  document.getElementById('bordtitle').textContent=`Bord · scène ${sc+1}: ${SC[sc].t}`;
  [...chips.children].forEach((c,k)=>{c.classList.toggle('cur',k===sc);c.classList.toggle('done',k<sc)});
  chips.children[sc].scrollIntoView({block:'nearest',inline:'nearest'});
@@ -407,8 +424,11 @@ function setPlay(p){
 }
 function frame(now){
  const dt=Math.min(.1,(now-last)/1000);last=now;
- if(playing){t+=dt*speed;runCues();
-  if(t>=SC[sc].dur){if(sc<SC.length-1)go(sc+1,true);else{t=SC[sc].dur;setPlay(false)}}}
+ if(playing){const nt=t+dt*speed;
+  let hold=voice&&speaking&&((ci<cues.length&&cues[ci].s&&nt>=cues[ci][0])||nt>=SC[sc].dur);
+  if(hold){holdT+=dt;if(holdT>15)speaking=false}  // vangnet als de stem nooit 'klaar' meldt
+  else{t=nt;runCues();
+   if(t>=SC[sc].dur){if(sc<SC.length-1)go(sc+1,true);else{t=SC[sc].dur;setPlay(false)}}}}
  const done=SC.slice(0,sc).reduce((s,x)=>s+x.dur,0)+Math.min(t,SC[sc].dur);
  document.getElementById('progbar').style.width=(done/TOTAL*100)+'%';
  document.getElementById('time').textContent=fmt(done)+' / '+fmt(TOTAL);
@@ -424,7 +444,10 @@ chips.onclick=e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)};
 const SPEEDS=[1,1.25,1.5,.75];
 $('speed').onclick=()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];$('speed').textContent=String(speed).replace('.',',')+'×';
  for(const a of document.getAnimations())if(a.playState!=='finished'&&a.effect&&a.effect.getTiming().iterations!==Infinity)a.updatePlaybackRate(speed)};
-$('voice').onclick=()=>{if(!('speechSynthesis' in window)){$('voice').textContent='Niet beschikbaar';return}voice=!voice;$('voice').classList.toggle('on',voice);$('voice').textContent=voice?'Voorlezen aan':'Voorlezen';if(!voice)try{speechSynthesis.cancel()}catch(e){}};
+$('voice').onclick=()=>{if(!('speechSynthesis' in window)){$('voice').textContent='Niet beschikbaar';return}voice=!voice;$('voice').classList.toggle('on',voice);$('voice').textContent=voice?'Voorlezen aan':'Voorlezen';$('vsel').hidden=!voice;
+ if(voice){loadVoices();if(lastSub)say(lastSub)}else{try{speechSynthesis.cancel()}catch(e){}speaking=false}};
+$('vsel').onchange=e=>{vsel=voices[+e.target.value]||null;if(lastSub)say(lastSub)};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 $('fs').onclick=()=>{const p=$('player');try{document.fullscreenElement?document.exitFullscreen():(p.requestFullscreen||p.webkitRequestFullscreen).call(p)}catch(e){}};
 document.addEventListener('keydown',e=>{if(e.target.closest('button,input,textarea'))return;
  if(e.key===' '){e.preventDefault();setPlay(!playing)}else if(e.key==='ArrowRight')go(sc+1);else if(e.key==='ArrowLeft')go(sc-1)});
