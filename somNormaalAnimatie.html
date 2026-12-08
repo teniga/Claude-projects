@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Som van normale verdelingen</title>
-<meta name="claude:search" content="Whiteboard-animatie over de som van normaal verdeelde toevalsvariabelen, voor wiskunde A in 5 vwo. Een hand tekent en schrijft de hele uitleg op één groot whiteboard: potten pindakaas, klokvormen, gemiddelden optellen, varianties optellen met Pythagoras, onafhankelijkheid en een rekenvoorbeeld met de NumWorks. Met ondertitels, voorlezen, de uitwerking zoals in je schrift en een korte quiz.">
+<meta name="claude:search" content="Whiteboard-animatie over de som van normaal verdeelde toevalsvariabelen, voor wiskunde A in 5 vwo. Een hand tekent en schrijft de hele uitleg op één groot whiteboard: potten pindakaas, klokvormen, gemiddelden optellen, varianties optellen met Pythagoras, onafhankelijkheid en een rekenvoorbeeld met de NumWorks. Met ondertitels, de uitwerking zoals in je schrift en een korte quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
@@ -106,8 +106,6 @@ sub{font-size:70%}
     <button class="btn" id="next" type="button" aria-label="Volgende stap">⏭</button>
     <button class="btn" id="again" type="button" title="Stap opnieuw">↺ Stap</button>
     <button class="btn" id="speed" type="button" title="Snelheid">1×</button>
-    <button class="btn" id="voice" type="button" title="Ondertitels laten voorlezen">Voorlezen</button>
-    <select class="btn" id="vsel" hidden aria-label="Kies een stem"></select>
     <button class="btn" id="fs" type="button" title="Volledig scherm">⛶</button>
     <span class="time" id="time">0:00 / 0:00</span>
    </div>
@@ -430,10 +428,6 @@ chips.onclick=e=>{const b=e.target.closest('.chip');if(b)go(+b.dataset.i)};
 const SPEEDS=[1,1.25,1.5,.75];
 $('speed').onclick=()=>{speed=SPEEDS[(SPEEDS.indexOf(speed)+1)%SPEEDS.length];$('speed').textContent=String(speed).replace('.',',')+'×';
  for(const a of document.getAnimations())if(a.playState!=='finished')a.updatePlaybackRate(speed)};
-$('voice').onclick=()=>{if(!('speechSynthesis' in window)){$('voice').textContent='Niet beschikbaar';return}voice=!voice;$('voice').classList.toggle('on',voice);$('voice').textContent=voice?'Voorlezen aan':'Voorlezen';$('vsel').hidden=!voice;
- if(voice){loadVoices();if(lastSub)say(lastSub)}else{try{speechSynthesis.cancel()}catch(e){}speaking=false}};
-$('vsel').onchange=e=>{vsel=voices[+e.target.value]||null;if(lastSub)say(lastSub)};
-if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 $('fs').onclick=()=>{const p=$('player');try{document.fullscreenElement?document.exitFullscreen():(p.requestFullscreen||p.webkitRequestFullscreen).call(p)}catch(e){}};
 document.addEventListener('keydown',e=>{if(e.target.closest('button,input,textarea,select'))return;
  if(e.key===' '){e.preventDefault();setPlay(!playing)}else if(e.key==='ArrowRight')go(sc+1);else if(e.key==='ArrowLeft')go(sc-1)});
