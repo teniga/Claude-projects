@@ -1378,6 +1378,8 @@
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
                 s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
+                // "n boven k" als matrix met haakjes (pmatrix of \left( matrix \right))
+                s = s.replace(/(?:\\left\s*\()?\s*\\begin\{[pbBvV]?matrix\}\s*([^{}\\&]+?)\s*\\\\\s*([^{}\\&]+?)\s*\\end\{[pbBvV]?matrix\}\s*(?:\\right\s*\))?/g, "binomial($1,$2)");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -2409,6 +2411,14 @@
                 if (den === 1) return String(num).replace("-", "−");
                 const neg = num < 0;
                 return `${neg ? "−" : ""}<span class="mini-frac"><span class="mini-frac-num">${Math.abs(num)}</span><span class="mini-frac-bar"></span><span class="mini-frac-den">${den}</span></span>`;
+            }
+            // "n boven k": twee getallen boven elkaar tussen haakjes
+            function combHtml(n, k) {
+                const par = c => `<span style="font-size:1.75em; line-height:1; font-weight:300; position:relative; top:-0.04em">${c}</span>`;
+                return `<span style="display:inline-flex; align-items:center; vertical-align:middle; margin:0 1px">${par("(")}<span style="display:inline-flex; flex-direction:column; align-items:center; line-height:1.1; font-size:0.85em; padding:0 1px"><span>${n}</span><span>${k}</span></span>${par(")")}</span>`;
+            }
+            function fracOfHtml(numHtml, denHtml) {
+                return `<span class="mini-frac"><span class="mini-frac-num">${numHtml}</span><span class="mini-frac-bar"></span><span class="mini-frac-den">${denHtml}</span></span>`;
             }
             function fracText(num, den) { return den === 1 ? String(num) : `${num}/${den}`; }
 

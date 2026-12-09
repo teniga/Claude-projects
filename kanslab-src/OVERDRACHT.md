@@ -52,6 +52,15 @@ cd kanslab-src && python3 build.py
 - Bereiken zijn minstens 3 staven breed. Grenzen liggen minstens 2 uit elkaar.
 - Na de laatste goede stap en bij een nieuwe vraag gaat het **toetsenbord van de iPad dicht**.
 - Bij §9.1 zijn een breuk én een kommagetal allebei goed. Er staat geen kansboom bij, maar breuken vermenigvuldigen mag wel. Spellen werken met W = uitbetaling − inzet.
+- §9.1 "volgorde maakt niet uit" kent twee routes, en beide zijn goed (ook in de toets):
+  1. **Hoofdroute** (animatie en schrift): aantal volgordes als combinatiegetal × breuken, bijv. (3 boven 1) · 5/8 · 4/7 · 3/6. Een gewoon getal 3, (3 boven 2) en binomial(3,1) zijn ook goed.
+  2. **Laplace met combinaties**: (5 boven 2) · (3 boven 1) / (8 boven 3).
+  - "n boven k" voer je in met de knop ( n k ) (`\binom`); een pmatrix wordt ook herkend.
+  - Gerichte meldingen bij veelgemaakte fouten:
+    - de noemer vergeten;
+    - de volgordes er dubbel in;
+    - de getallen omgedraaid;
+    - de volgordes vergeten.
 - Een leerling kiest zelf: kale opgaven of verhaaltjes.
 
 ## Diagnostische toets (`toetsH9.html`)

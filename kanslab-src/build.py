@@ -626,7 +626,7 @@ APPS = [
         "options": [
             ("Laplace", "Niveau 1: Laplace – aantal gunstig / aantal mogelijk"),
             ("Vaste volgorde", "Niveau 2: Zonder terugleggen, vaste volgorde – breuken vermenigvuldigen"),
-            ("Volgorde maakt niet uit", "Niveau 3: Zonder terugleggen, volgorde maakt niet uit – volgordes of binomial(n, k)"),
+            ("Volgorde maakt niet uit", "Niveau 3: Zonder terugleggen, volgorde maakt niet uit – (n boven k) · breuken, of Laplace met combinaties"),
             ("Kansverdeling", "Niveau 4: Kansverdeling opstellen in een tabel"),
             ("Verwachtingswaarde", "Niveau 5: Verwachtingswaarde E(X), ook bij spellen (eerlijk spel?)"),
         ],
@@ -635,7 +635,8 @@ APPS = [
             ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren"),
             ("\\cdot", "·", "Maalpunt"),
             ("\\left(#?\\right)", "( )", "Haakjes"),
-            ("\\operatorname{binomial}\\left(#?\\right)", "binomial(", "binomial(n, k) = aantal combinaties"),
+            ("\\binom{#?}{#?}", "( <sup>n</sup><sub>k</sub> )", "n boven k: aantal combinaties"),
+            ("\\operatorname{binomial}\\left(#?\\right)", "binomial(", "binomial(n, k) = n boven k, zoals op de NumWorks"),
             ("E\\left(X\\right)=", "E(X) =", "Verwachtingswaarde"),
             ("\\approx", "≈", "Afgerond gelijk aan"),
         ],
