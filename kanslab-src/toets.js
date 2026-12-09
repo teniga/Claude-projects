@@ -316,7 +316,7 @@
 
                 // ---------- Invoervelden per onderdeel ----------
                 const TB_NOTATION = [["P\\left(#?\\right)", "P( )"], ["\\le", "≤"], ["\\ge", "≥"], ["<", "&lt;"], [">", "&gt;"], ["=", "="]];
-                const TB_91 = [["P\\left(#?\\right)", "P( )"], ["\\frac{#?}{#?}", "Breuk a/b"], ["\\cdot", "·"], ["\\operatorname{binomial}\\left(#?\\right)", "binomial("], ["=", "="]];
+                const TB_91 = [["P\\left(#?\\right)", "P( )"], ["\\frac{#?}{#?}", "Breuk a/b"], ["\\cdot", "·"], ["\\binom{#?}{#?}", "( <sup>n</sup><sub>k</sub> )"], ["\\operatorname{binomial}\\left(#?\\right)", "binomial("], ["=", "="]];
                 const TB_EQUATION = TB_NOTATION.concat([["\\operatorname{normcdf}\\left(#?\\right)", "normcdf("], ["\\operatorname{invnorm}\\left(#?\\right)", "invnorm("], ["\\mu", "μ"], ["\\sigma", "σ"], ["g", "<i>g</i>"]]);
 
                 function partEditor(q, part, opts = {}) {

@@ -98,10 +98,17 @@
                     notationHtml = `P(${k} ${nameOne.w}${n - k > 0 ? " en " + (n - k) + " " + nameTwo.w : ""})`;
                     question = `Bereken de kans op precies ${k} ${k === 1 ? nameOne.s : nameOne.p}${n - k > 0 ? ` en ${n - k} ${n - k === 1 ? nameTwo.s : nameTwo.p}` : ""}.`;
                     P.k = k; P.nOrd = nOrd; P.orders = orders;
+                    P.kOrd = Math.min(k, n - k);          // aantal volgordes als (3 boven 1), zoals in het boek
                     let wr = nOrd; seq.forEach(c => { wr *= (c === 1 ? R : B) / N; });
+                    const cR = nCr(R, k), cB = nCr(B, n - k), cN = nCr(N, n);
+                    P.comb = { cR, cB, cN };
                     P.cands = [
-                        { value: pf.num / pf.den, msg: `Je bent de volgordes vergeten. Er zijn ${nOrd} volgordes (bijvoorbeeld ${orders.slice(0, 3).join(", ")}${orders.length > 3 ? ", …" : ""}).` },
-                        { value: wr, msg: "Let op: zonder terugleggen! Na elke trekking is er één minder in totaal (en van die kleur)." }
+                        { value: pf.num / pf.den, msg: `Je bent het aantal volgordes vergeten. Er zijn (${n} boven ${Math.min(k, n - k)}) = ${nOrd} volgordes (bijvoorbeeld ${orders.slice(0, 3).join(", ")}${orders.length > 3 ? ", …" : ""}).` },
+                        { value: wr, msg: "Let op: zonder terugleggen! Na elke trekking is er één minder in totaal (en van die kleur)." },
+                        { value: cR * cB, msg: `Bij Laplace met combinaties deel je nog door het aantal mogelijke uitkomsten: (${N} boven ${n}) = ${cN}.` },
+                        { value: cR * cB / cN * nOrd, msg: "Bij Laplace met combinaties zitten de volgordes er al in. Je hoeft niet meer met het aantal volgordes te vermenigvuldigen." },
+                        { value: 0, msg: `Controleer de combinaties: bovenaan staat het aantal waaruit je kiest, onderaan hoeveel je er kiest, bijvoorbeeld (${R} boven ${k}).` },
+                        { value: nOrd * nCr(R, k) / cN, msg: "Gebruik bij Laplace met combinaties voor elke kleur een eigen combinatie: gunstig = (rood boven …) · (blauw boven …)." }
                     ];
                 }
 
@@ -114,26 +121,31 @@
                     const ansHtml = `${fracHtml(Tnum, Tden)} ≈ ${nl(roundTo(T, 3), 3)}`;
                     const calcHtml = type === "laplace" ? fracHtml(rawNum, rawDen)
                         : type === "ordered" ? `${fracsHtml(factorsAll)} = ${fracHtml(rawNum, rawDen)}`
-                        : `${P.nOrd} · ${fracsHtml(factorsAll)} = ${fracHtml(rawNum, rawDen)}`;
-                    const binomHtml = type === "unordered" ? `binomial(${R}, ${P.k}) · binomial(${B}, ${n - P.k}) / binomial(${N}, ${n})` : "";
+                        : `${combHtml(n, P.kOrd)} · ${fracsHtml(factorsAll)} = ${fracHtml(rawNum, rawDen)}`;
+                    // Andere manier: Laplace met combinaties
+                    const lapNumHtml = type === "unordered" ? (n - P.k > 0 ? `${combHtml(R, P.k)} · ${combHtml(B, n - P.k)}` : combHtml(R, P.k)) : "";
+                    const binomHtml = type === "unordered" ? fracOfHtml(lapNumHtml, combHtml(N, n)) : "";
+                    const lapCalcHtml = type === "unordered" ? `${binomHtml} = ${fracOfHtml(n - P.k > 0 ? `${P.comb.cR} · ${P.comb.cB}` : `${P.comb.cR}`, `${P.comb.cN}`)}${P.comb.cR * P.comb.cB !== Tnum || P.comb.cN !== Tden ? " = " + fracHtml(Tnum, Tden) : ""}` : "";
+                    P.lapCalcHtml = lapCalcHtml;
+                    P.binomInlineHtml = type === "unordered" ? `${lapNumHtml} / ${combHtml(N, n)}` : "";
                     P.calcHtml = calcHtml; P.binomHtml = binomHtml;
                     P.label = `${notationHtml} = ?`;
                     P.storyHtml = `${intro} <strong>${question}</strong> <span style="color:var(--text-soft)">(Exact als breuk of afgerond op 3 decimalen.)</span>`;
                     P.equationLatex = `\\text{${C.icon} ${notationHtml}}`;
                     P.btnHtml = `${C.icon} ${notationHtml}`;
                     P.notebook = [`${notationHtml} = ${calcHtml}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""} ≈ ${nl(roundTo(T, 3), 3)}`];
-                    if (binomHtml) P.notebook.push(`<span style="color:var(--text-soft)">of: ${binomHtml}</span>`);
+                    if (binomHtml) P.notebook.push(`<span style="color:var(--text-soft)">of (Laplace met combinaties): ${notationHtml} = ${lapCalcHtml}</span>`);
                     P.explanations = [
                         { title: "Stap 1: De opgave", body: `${intro} ${question}`, rule: "Laplace: P(gebeurtenis) = aantal gunstige uitkomsten / aantal mogelijke uitkomsten." },
                         { title: "Stap 2: Uitkomsten", body: `Er zijn ${N} ${C.things}: ${R} ${R === 1 ? nameOne.s : nameOne.p} en ${B} ${B === 1 ? nameTwo.s : nameTwo.p}.` + (n ? ` Je pakt er ${n} zonder terugleggen: na elke trekking is er één minder.` : ""), rule: "Zonder terugleggen: bij elke volgende trekking wordt de noemer (en soms de teller) één kleiner." },
                         { title: "Stap 3: Kansen", body: type === "laplace" ? `Gunstig: ${rawNum}, mogelijk: ${rawDen}, dus ${notationHtml} = ${fracHtml(rawNum, rawDen)}.`
                             : type === "ordered" ? `Vermenigvuldig de kansen per trekking: ${notationHtml} = ${fracsHtml(factorsAll)}.`
-                            : `Eén volgorde (bijvoorbeeld ${orders[0]}) heeft kans ${fracsHtml(factorsAll)}. Er zijn ${P.nOrd} volgordes (${orders.join(", ")}), dus vermenigvuldig met ${P.nOrd}. Of met combinaties: ${binomHtml}.`,
-                          rule: type === "unordered" ? "Maakt de volgorde niet uit? Vermenigvuldig met het aantal volgordes (= binomial(n, k))." : "Kansen van opeenvolgende trekkingen vermenigvuldig je." },
+                            : `Eén volgorde (bijvoorbeeld ${orders[0]}) heeft kans ${fracsHtml(factorsAll)}. Er zijn ${combHtml(n, P.kOrd)} = ${P.nOrd} volgordes (${orders.join(", ")}), dus ${notationHtml} = ${combHtml(n, P.kOrd)} · ${fracsHtml(factorsAll)}. Andere manier (Laplace met combinaties): gunstig ${lapNumHtml}, mogelijk ${combHtml(N, n)}, dus ${notationHtml} = ${binomHtml}.`,
+                          rule: type === "unordered" ? "Maakt de volgorde niet uit? Vermenigvuldig met het aantal volgordes (n boven k). Op de NumWorks: (5 boven 2) = binomial(5,2)." : "Kansen van opeenvolgende trekkingen vermenigvuldig je." },
                         { title: "Stap 4: Antwoord", body: `${notationHtml} = ${calcHtml}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""} ≈ ${nl(roundTo(T, 3), 3)}.`, rule: "Vereenvoudig de breuk zo ver mogelijk, of rond af op 3 decimalen." }
                     ];
                     P.banners = [[], [`${R} ${nameOne.p} + ${B} ${nameTwo.p} = ${N} ${C.things}`],
-                        [`${notationHtml} = ${type === "laplace" ? fracHtml(rawNum, rawDen) : type === "ordered" ? fracsHtml(factorsAll) : P.nOrd + " · " + fracsHtml(factorsAll)}`].concat(binomHtml ? [`<span style="color:var(--text-soft)">of: ${binomHtml}</span>`] : []),
+                        [`${notationHtml} = ${type === "laplace" ? fracHtml(rawNum, rawDen) : type === "ordered" ? fracsHtml(factorsAll) : combHtml(n, P.kOrd) + " · " + fracsHtml(factorsAll)}`].concat(binomHtml ? [`<span style="color:var(--text-soft)">of: ${binomHtml}</span>`] : []),
                         [`= ${fracHtml(rawNum, rawDen)}${rawNum !== Tnum ? " = " + fracHtml(Tnum, Tden) : ""}`, `<strong style="color:var(--emerald-dark)">${notationHtml} = ${ansHtml}</strong>`]];
                     return P;
                 }
@@ -295,7 +307,16 @@
             }
 
             // ---------- Nakijken ----------
+            // (2 boven 5) i.p.v. (5 boven 2): getallen in een combinatie omgedraaid
+            function swappedComb(raw) {
+                const src = String(raw);
+                const res = [/\\binom\{\s*(\d+)\s*\}\{\s*(\d+)\s*\}/g, /binomial\}?\s*(?:\\left)?\s*\(\s*(\d+)\s*,\s*(\d+)/g, /\\begin\{[pbBvV]?matrix\}\s*(\d+)\s*\\\\\s*(\d+)/g];
+                for (const re of res) { let m; while ((m = re.exec(src))) { if (+m[1] < +m[2]) return [m[1], m[2]]; } }
+                return null;
+            }
             function checkFracStep(raw, P) {
+                const sw = swappedComb(raw);
+                if (sw) return { status: "error", msg: `De getallen in de combinatie staan omgedraaid: (${sw[0]} boven ${sw[1]}) kan niet. Bovenaan staat het aantal waaruit je kiest, onderaan hoeveel je er kiest, dus (${sw[1]} boven ${sw[0]}).` };
                 let parts;
                 const src = String(raw).trim().replace(/(?:=|\\approx|≈)\s*$/, "").trim();
                 try { parts = parseChain(src); } catch (e) { return { status: "error", msg: e.message }; }
@@ -435,7 +456,7 @@
                         const row = chipsRow(ctx, [chip91(ctx, P.notationHtml + " =", "var1")]);
                         col.appendChild(row);
                         const seq = P.type === "ordered" ? P.seq : Array(P.k).fill(1).concat(Array(P.n - P.k).fill(2));
-                        if (P.type === "unordered") ctx.schedule(() => { row.appendChild(chip91(ctx, `${P.nOrd}`, "var2", "volgordes")); row.appendChild(ctx.dot("·")); }, 200);
+                        if (P.type === "unordered") ctx.schedule(() => { row.appendChild(chip91(ctx, combHtml(P.n, P.kOrd), "var2", `${P.nOrd} volgordes`)); row.appendChild(ctx.dot("·")); }, 200);
                         seq.forEach((c, i) => ctx.schedule(() => {
                             if (!ctx.silent) ctx.Sound.ping(i + 1);
                             vase.take(c);
@@ -443,7 +464,7 @@
                             row.appendChild(chip91(ctx, fracHtml(P.factors[i][0], P.factors[i][1]), c === 1 ? "group" : "num", `trekking ${i + 1}`, "anim-flip"));
                         }, 500 + i * 900));
                         if (P.type === "unordered") ctx.schedule(() => {
-                            col.appendChild(chipsRow(ctx, [chip91(ctx, P.orders.join(", "), "one", `${P.nOrd} volgordes`), chip91(ctx, P.binomHtml, "one", "of met combinaties")]));
+                            col.appendChild(chipsRow(ctx, [chip91(ctx, P.orders.join(", "), "one", `${combHtml(P.n, P.kOrd)} = ${P.nOrd} volgordes`), chip91(ctx, P.binomInlineHtml, "one", "of: Laplace met combinaties")]));
                         }, 600 + seq.length * 900);
                         return;
                     }
