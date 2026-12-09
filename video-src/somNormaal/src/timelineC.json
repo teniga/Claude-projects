@@ -1,0 +1,11 @@
+{
+  "fps": 30,
+  "steps": [
+    {"id": "idee", "title": "Het idee", "dur": 26},
+    {"id": "gem", "title": "Het gemiddelde", "dur": 18},
+    {"id": "sd", "title": "De standaardafwijking", "dur": 26},
+    {"id": "sim", "title": "Simulatie", "dur": 32},
+    {"id": "wet", "title": "De wortel-n-wet", "dur": 18},
+    {"id": "vb", "title": "Voorbeeld: flesjes", "dur": 34}
+  ]
+}
