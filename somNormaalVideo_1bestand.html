@@ -81,7 +81,7 @@ const $=id=>document.getElementById(id);
 function fh(s){ // tekst -> HTML met formules
  return s.replace(/√\{([^}]*)\}/g,'<span class="rt">√<span class="ra">$1</span></span>')
   .replace(/([μσ])_(\w+)/g,'<i>$1</i><sub>$2</sub>')
-  .replace(/(^|[^A-Za-z<\/])([XYSPn])(?![A-Za-z])/g,'$1<i>$2</i>');
+  .replace(/(^|[^A-Za-zÀ-ÿ<\/])([XYSPn])(?![A-Za-zÀ-ÿ])/g,'$1<i>$2</i>');
 }
 
 const CH=[{"t": 0, "title": "Het probleem"}, {"t": 34, "title": "De som is weer normaal"}, {"t": 60, "title": "Gemiddelden optellen"}, {"t": 82, "title": "De valkuil"}, {"t": 120, "title": "Voorwaarde: onafhankelijk"}, {"t": 152, "title": "Meer dan twee"}, {"t": 178, "title": "Rekenvoorbeeld"}, {"t": 212, "title": "Samenvatting"}];
