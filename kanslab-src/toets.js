@@ -533,7 +533,8 @@
                 }
 
                 // ---------- Feedback ronde 1 + ronde 2: verbeteren ----------
-                function partChanged(part) { return JSON.stringify([part.value, part.dontKnow]) !== part.r1value; }
+                // Afgehandeld: aangepast, of in de verbeterronde bewust "Weet ik niet" gekozen (ook als dat in ronde 1 al zo was)
+                function partChanged(part) { return JSON.stringify([part.value, part.dontKnow]) !== part.r1value || Boolean(part.reviewDk && part.dontKnow); }
                 function wrongParts() { const out = []; questions.forEach(q => q.parts.forEach(part => { if (!part.r1.ok) out.push({ q, part }); })); return out; }
 
                 function statusBadge(cls, txt) { return `<span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold ${cls}">${txt}</span>`; }
@@ -587,7 +588,7 @@
                                 dk.type = "button";
                                 dk.className = "mt-1.5 sm:ml-[9.75rem] px-2 py-0.5 text-xs font-semibold rounded bg-white border border-slate-300 hover:bg-slate-100 text-slate-600";
                                 dk.textContent = "Weet ik niet";
-                                dk.addEventListener("click", () => { part.dontKnow = true; dk.textContent = "Weet ik niet ✓"; paintRow(row, lab, part); refreshReviewStatus(); });
+                                dk.addEventListener("click", () => { part.dontKnow = true; part.reviewDk = true; dk.textContent = "Weet ik niet ✓"; paintRow(row, lab, part); refreshReviewStatus(); });
                                 row.appendChild(dk);
                             }
                             paintRow(row, lab, part);
@@ -612,7 +613,7 @@
                     row.classList.remove("bg-emerald-50", "border-l-emerald-400", "bg-red-50", "border-l-red-500", "bg-sky-50", "border-l-sky-500");
                     let state, txt;
                     if (part.r1.ok) { state = ["bg-emerald-50", "border-l-emerald-400"]; txt = `<span class="text-emerald-700">✓ ${part.label}</span>`; }
-                    else if (partChanged(part)) { state = ["bg-sky-50", "border-l-sky-500"]; txt = `<span class="text-sky-700">✎ ${part.label}</span><span class="block normal-case font-semibold text-sky-600 mt-0.5">aangepast</span>`; }
+                    else if (partChanged(part)) { state = ["bg-sky-50", "border-l-sky-500"]; txt = `<span class="text-sky-700">✎ ${part.label}</span><span class="block normal-case font-semibold text-sky-600 mt-0.5">${part.dontKnow ? "weet ik niet" : "aangepast"}</span>`; }
                     else { state = ["bg-red-50", "border-l-red-500"]; txt = `<span class="text-red-700">✗ ${part.label}</span><span class="block normal-case font-semibold text-red-600 mt-0.5">verbeter dit</span>`; }
                     row.classList.add(...state);
                     lab.innerHTML = txt;
