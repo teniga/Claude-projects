@@ -8,6 +8,13 @@ Gebruik:  python3 kanslab-src/build.py
 import html
 import os
 
+# Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
+# Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
+VERSION = "1.2.0"
+VERSION_DATE = "10-12-2026"
+VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
+               f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 SRC = open(os.path.join(ROOT, "eLab.html"), encoding="utf-8").read()
@@ -53,10 +60,10 @@ head_src = SRC[:SRC.index(HEAD_END)]
 
 
 def build_head(c):
-    h = head_src
+    h = head_src.replace("<head>", f'<head>\n    <meta name="version" content="{VERSION}">', 1)
     h = rep(h, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>", f"<title>{c['title']}</title>")
     h = rep(h, "(<span class=\"math-var\">e</span><sup>x</sup>)′", c["logo"])
-    h = rep(h, ">e-Lab</span>", f">{c['brand']}</span>")
+    h = rep(h, ">e-Lab</span>", f">{c['brand']}</span>{VERSION_TAG}")
     h = rep(h, "                            Kettingregel &amp; Productregel\n", f"                            {c['badge']}\n")
     h = rep(h, "Stap-voor-stap regel herkennen, differentiëren en samenvoegen met live animatiehulp", c["subtitle"])
     h = rep(h, "                    Differentiëren van e-machten: Kettingregel &amp; Productregel\n", f"                    {c['h1']}\n")
@@ -779,7 +786,7 @@ DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">DocentLab</span>
-                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · H9</span>
+                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · H9</span>{VERSION_TAG}
                     </div>
                     <div class="text-xs text-slate-500">Resultaten van de diagnostische toets per leerling en per vaardigheid</div>
                 </div>
@@ -847,7 +854,7 @@ def build_docent():
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
               + read("shared-toets.js") + "\n" + read("docent.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
-    out = head + DOCENT_BODY + script
+    out = head + DOCENT_BODY.replace("{VERSION_TAG}", VERSION_TAG) + script
     with open(os.path.join(ROOT, "docentH9.html"), "w", encoding="utf-8") as f:
         f.write(out)
     print("gebouwd: docentH9.html", len(out), "tekens")
@@ -879,7 +886,7 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">ToetsLab</span>
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span>{VERSION_TAG}
                     </div>
                     <p class="text-xs text-slate-500 hidden sm:block">Eerst alles maken, dan feedback, verbeteren en een scoreoverzicht</p>
                 </div>
@@ -1017,7 +1024,7 @@ def build_toets():
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
               + part_fmt + read("stats.js") + "\n" + mods + read("shared-toets.js") + read("toets.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
-    out = head + TOETS_BODY + script
+    out = head + TOETS_BODY.replace("{VERSION_TAG}", VERSION_TAG) + script
     with open(os.path.join(ROOT, "toetsH9.html"), "w", encoding="utf-8") as f:
         f.write(out)
     print("gebouwd: toetsH9.html", len(out), "tekens")

@@ -48,6 +48,7 @@ Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN
   - `"kaal_text"` in `APPS`.
 
 ## Bouwen
+- **Versienummer**: `VERSION` en `VERSION_DATE` bovenaan `build.py`. Dat nummer staat rechtsboven in elke pagina en als `<meta name="version">`. **Verhoog het bij elke wijziging** (de docent controleert er de upload mee). Patch (1.2.x) voor een kleine fix, minor (1.x.0) voor een nieuw lab of nieuwe functie.
 Bewerk nooit de html in de root. Bewerk de bronnen in `kanslab-src/` en bouw daarna opnieuw:
 ```
 cd kanslab-src && python3 build.py
