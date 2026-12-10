@@ -1,17 +1,8 @@
             /* =================================================================
-               DIAGNOSTISCHE TOETS — HOOFDSTUK 9
+               DIAGNOSTISCHE TOETS (algemeen; het hoofdstuk staat in CH)
                Ronde 1: maken zonder feedback → feedback per onderdeel →
                ronde 2: verbeteren → korte feedback → scoreoverzicht (pdf)
                ================================================================= */
-            const LEVELS = {
-                "9.1": ["Laplace", "Vaste volgorde", "Volgorde maakt niet uit", "Kansverdeling", "Verwachtingswaarde"],
-                "9.2": ["P(X = k)", "P(X ≤ k)", "Omzetten", "Tussen twee grenzen", "In woorden"],
-                "9.3": ["Links van een grens", "Rechts van een grens", "Tussen twee grenzen", "In woorden", "Gemengd+"],
-                "9.4": ["Grens links", "Grens rechts", "Onbekende μ", "Onbekende σ", "Normaal + binomiaal"]
-            };
-            const GEN = { "9.1": MOD91.generate, "9.2": MOD92.generate, "9.3": MOD93.generate, "9.4": MOD94.generate };
-            const SECTION_NAME = { "9.1": "9.1 Toevalsvariabelen en verwachtingswaarde", "9.2": "9.2 Binomiale verdeling", "9.3": "9.3 Normale verdeling", "9.4": "9.4 Normale verdeling toepassen" };
-
             // ---------- Toeval met zaadje (zelfde toets voor iedereen met dezelfde code) ----------
             function hashStr(str) {
                 let h = 2166136261;
@@ -34,49 +25,16 @@
 
             // ---------- Opbouw van een vraag ----------
             function makeQuestion(i, cfg) {
-                const sections = cfg.section === "H9" ? ["9.1", "9.2", "9.3", "9.4"] : [cfg.section];
+                const sections = cfg.section === CH.id ? CH.sections : [cfg.section];
                 const section = sections[i % sections.length];
+                const nLv = CH.LEVELS[section].length;
                 let level;
-                if (cfg.mode === "aantal") level = Math.min(4, Math.floor(i / Math.max(1, cfg.count) * 5));
-                else level = Math.min(4, Math.floor(i / (sections.length === 1 ? 2 : sections.length)));
+                if (cfg.mode === "aantal") level = Math.min(nLv - 1, Math.floor(i / Math.max(1, cfg.count) * nLv));
+                else level = Math.min(nLv - 1, Math.floor(i / (sections.length === 1 ? 2 : sections.length)));
                 const seed = cfg.code ? hashStr(`${cfg.code.toUpperCase()}|${cfg.section}|${cfg.mode}|${cfg.count}|${i}`) : Math.floor(Math.random() * 4294967296);
-                const P = withSeed(seed, () => GEN[section](LEVELS[section][level], "mixed"));
-                const parts = [];
-                if (section === "9.1") {
-                    if (P.tableSpec) {
-                        if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.1 Kansverdeling" });
-                        parts.push({ type: "table", label: "Kansverdeling", skill: "9.1 Kansverdeling" });
-                        if (P.type === "verwachting") parts.push({ type: "expect", label: P.isGame ? "E(W)" : "E(X)", skill: "9.1 Verwachtingswaarde" });
-                    } else {
-                        const sk = P.type === "laplace" ? "9.1 Laplace" : "9.1 Zonder terugleggen";
-                        parts.push({ type: "calc91", label: "Berekening", skill: sk });
-                        parts.push({ type: "frac", label: "Antwoord", skill: sk });
-                    }
-                } else if (section === "9.2") {
-                    if (P.xCheck) parts.push({ type: "xdef", label: "X is aantal …", skill: "9.2 X benoemen" });
-                    parts.push({ type: "notation", label: "Kansnotatie", skill: "9.2 Kansnotatie" });
-                    parts.push({ type: "params", label: "Parameters", skill: "9.2 Parameters n en p" });
-                    parts.push({ type: "answer", label: "Antwoord", skill: "9.2 NumWorks & afronden" });
-                } else if (section === "9.3") {
-                    parts.push({ type: "notation", label: "Kansnotatie", skill: "9.3 Kansnotatie" });
-                    parts.push({ type: "params", label: "Parameters", skill: "9.3 Parameters μ en σ" });
-                    parts.push({ type: "answer", label: "Antwoord", skill: "9.3 NumWorks & afronden" });
-                } else if (P.nextStage) {
-                    // Normaal + binomiaal: onderdelen van deel 1 (P) en deel 2 (P.nextStage)
-                    const P2 = P.nextStage;
-                    parts.push({ type: "notation", label: "Deel 1 · kansnotatie", skill: "9.4 Normaal → kans p", P });
-                    parts.push({ type: "params", label: "Deel 1 · μ en σ", skill: "9.4 Normaal → kans p", P });
-                    parts.push({ type: "answer", label: "Deel 1 · kans p", skill: "9.4 Normaal → kans p", P });
-                    parts.push({ type: "xdef", label: "Deel 2 · Y is aantal …", skill: "9.4 Binomiaal met p", P: P2 });
-                    parts.push({ type: "notation", label: "Deel 2 · kansnotatie", skill: "9.4 Binomiaal met p", P: P2 });
-                    parts.push({ type: "params", label: "Deel 2 · n en p", skill: "9.4 Binomiaal met p", P: P2 });
-                    parts.push({ type: "answer", label: "Deel 2 · antwoord", skill: "9.4 Binomiaal met p", P: P2 });
-                } else {
-                    parts.push({ type: "equation", label: "Kansvergelijking", skill: "9.4 Kansvergelijking" });
-                    parts.push({ type: "params", label: "Parameters", skill: "9.4 Parameters μ en σ" });
-                    parts.push({ type: "answer", label: "Antwoord", skill: "9.4 Oplossen & afronden" });
-                }
-                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
+                const P = withSeed(seed, () => CH.GEN[section](CH.LEVELS[section][level], "mixed"));
+                const parts = CH.makeParts(section, P);
+                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.form ? pt0.form.fields.map(() => "") : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
                 return { index: i, section, level, problem: P, parts };
             }
 
@@ -95,6 +53,7 @@
             const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             function isBlank(part) {
                 if (part.dontKnow) return false;
+                if (CH.isBlank) { const b0 = CH.isBlank(part); if (b0 !== undefined) return b0; }
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
                 if (part.type === "table") return Array.isArray(part.value) && part.value.every(row => row.every(v => !String(v).trim()));
                 return !String(part.value || "").trim();
@@ -102,6 +61,7 @@
             const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
+                if (CH.filled) { const f0 = CH.filled(part); if (f0 !== undefined) return f0; }
                 if (part.type === "table") return part.value.every(row => row.every(v => String(v).trim()));
                 if (part.type === "params") {
                     const spec = PP(q, part).paramSpec;
@@ -115,6 +75,8 @@
                 if (part.dontKnow) return { ok: false, msg: "Weet ik niet." };
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
+                    if (part.check) return part.check(part.value);
+                    if (CH.checkPart) { const c0 = CH.checkPart(q, part, P); if (c0) return c0; }
                     if (part.type === "table") {
                         const r = checkTable(P.tableSpec, part.value);
                         return r.ok ? { ok: true, msg: "" } : { ok: false, msg: r.msg.replace(/ Controleer de rode vakjes\./, ""), results: r.results };
@@ -149,7 +111,7 @@
                         const r = P.paramSpec.check(part.value.map(v => String(v)));
                         return r.status === "wrong" ? { ok: false, msg: r.msg } : { ok: true, msg: r.status === "typo" ? r.msg : "" };
                     }
-                    if (part.type === "notation") return checkNotationPart(P, part.value, q.section === "9.2" || q.section === "9.3" || Boolean(part.P));
+                    if (part.type === "notation") return checkNotationPart(P, part.value, CH.needNw ? CH.needNw(q, part) : (q.section === "9.2" || q.section === "9.3" || Boolean(part.P)));
                     if (part.type === "equation") {
                         const P2 = Object.assign(Object.create(P), {
                             exampleEqHtml: "P( … ) = de gegeven kans",
@@ -213,6 +175,8 @@
 
             function modelAnswer(q, part) {
                 const P = PP(q, part);
+                if (part.model) return part.model;
+                if (CH.modelAnswer) { const m0 = CH.modelAnswer(q, part, P); if (m0) return m0; }
                 if (part.type === "table") return P.tableHtml;
                 if (part.type === "calc91") return `${P.notationHtml} = ${P.calcHtml}`;
                 if (part.type === "frac") return `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`;
@@ -271,17 +235,24 @@
                     $("minutes-input").disabled = !$("mode-tijd").checked;
                     $("code-input").disabled = !$("seed-code").checked;
                 };
+                // Klas uit de link (bijv. toetsH1.html?klas=4V1): vast ingevuld
+                try {
+                    const urlKlas = new URLSearchParams(location.search).get("klas");
+                    if (urlKlas) { $("klas-input").value = urlKlas.trim().replace(/\s+/g, "").toUpperCase(); $("klas-input").readOnly = true; $("klas-input").classList.add("text-slate-500"); $("klas-note").textContent = "De klas staat in de link van je docent."; }
+                } catch (e) { /* geen link-parameters */ }
                 ["mode-aantal", "mode-tijd", "seed-random", "seed-code"].forEach(id => $(id).addEventListener("change", syncSetup));
                 syncSetup();
 
                 $("start-btn").addEventListener("click", () => {
                     const name = $("name-input").value.trim();
                     if (!name) { $("setup-error").textContent = "Vul eerst je naam in."; $("setup-error").classList.remove("hidden"); return; }
+                    const klas = $("klas-input").value.trim().replace(/\s+/g, "").toUpperCase();
+                    if (!klas) { $("setup-error").textContent = "Vul je klas in (bijvoorbeeld 4V1)."; $("setup-error").classList.remove("hidden"); return; }
                     const code = $("seed-code").checked ? $("code-input").value.trim() : "";
                     if ($("seed-code").checked && !code) { $("setup-error").textContent = "Vul de toetscode in die je docent heeft gegeven."; $("setup-error").classList.remove("hidden"); return; }
                     $("setup-error").classList.add("hidden");
                     cfg = {
-                        name, code,
+                        name, code, klas,
                         section: $("section-select").value,
                         mode: $("mode-aantal").checked ? "aantal" : "tijd",
                         count: Math.max(3, Math.min(30, parseInt($("count-input").value, 10) || 8)),
@@ -326,6 +297,7 @@
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
                     const P = PP(q, part);
+                    if (CH.editor) { const e0 = CH.editor(part, locked, onChange); if (e0) { wrap.appendChild(e0); return wrap; } }
                     if (part.type === "table") {
                         if (!Array.isArray(part.value)) part.value = P.tableSpec.rows.map(r0 => r0.exact.map(() => ""));
                         wrap.appendChild(buildTableEditor(P.tableSpec, part.value, { results: opts.results || null, locked, onInput: onChange }));
@@ -402,7 +374,7 @@
                             const tb = document.createElement("div");
                             tb.className = "mt-1.5 flex flex-wrap gap-1";
                             tb.appendChild(kbButton(mf));
-                            (part.type === "equation" ? TB_EQUATION : part.type === "calc91" ? TB_91 : TB_NOTATION).forEach(([ins, lab]) => {
+                            (part.tb || (part.type === "equation" ? TB_EQUATION : part.type === "calc91" ? TB_91 : TB_NOTATION)).forEach(([ins, lab]) => {
                                 const b = document.createElement("button");
                                 b.type = "button";
                                 b.className = "px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800";
@@ -420,7 +392,7 @@
                 function opgaveBlock(q) {
                     const box = document.createElement("div");
                     box.className = "px-4 py-3 bg-slate-50 border-b border-slate-200";
-                    const head = `<div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Vraag ${q.index + 1} · ${SECTION_NAME[q.section]}</div>`;
+                    const head = `<div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Vraag ${q.index + 1} · ${CH.SECTION_NAME[q.section]}</div>`;
                     if (q.problem.storyHtml) {
                         box.innerHTML = head + `<div class="text-sm sm:text-base text-slate-800 leading-snug">${formatMathText(q.problem.comboStoryHtml || q.problem.storyHtml)}</div>`;
                     } else {
@@ -442,7 +414,7 @@
                 let lastExamIndex = -1;
                 function renderExam() {
                     if (lastExamIndex !== current) { hideKb(); lastExamIndex = current; }
-                    $("exam-name").textContent = cfg.name;
+                    $("exam-name").textContent = cfg.klas ? `${cfg.name} · ${cfg.klas}` : cfg.name;
                     $("exam-phase").textContent = "Ronde 1: maken (geen feedback)";
                     const pills = $("exam-pills");
                     pills.innerHTML = "";
@@ -702,7 +674,7 @@
                     const pctv = Math.round(points / total * 1000) / 10;
                     const date = new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
                     $("result-head").innerHTML = `
-                        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Diagnostische toets · ${cfg.section === "H9" ? "Hoofdstuk 9 Kansverdelingen" : SECTION_NAME[cfg.section]}</div>
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Diagnostische toets · ${cfg.section === CH.id ? CH.title : CH.SECTION_NAME[cfg.section]}${cfg.klas ? " · klas " + esc(cfg.klas) : ""}</div>
                         <div class="flex flex-wrap items-end justify-between gap-3 mt-1">
                             <div>
                                 <div class="text-2xl font-extrabold text-slate-900">${esc(cfg.name)}</div>
@@ -718,8 +690,10 @@
                     skillStats().forEach((st, skill) => skillTxt.push(`${skill}: ${Math.round(st.points / st.total * 100)}% (${st.r1}/${st.total}${st.r2 ? ` +${st.r2} verb.` : ""})`));
                     lastResult = {
                         NAAM: cfg.name,
+                        KLAS: cfg.klas,
+                        HOOFDSTUK: CH.id,
                         CODE: cfg.code ? cfg.code.toUpperCase() : "geen (eigen getallen)",
-                        ONDERDEEL: `${cfg.section === "H9" ? "H9 compleet" : SECTION_NAME[cfg.section]} · ${questions.length} vragen${cfg.mode === "tijd" ? ` · ${cfg.minutes} min` : ""}`,
+                        ONDERDEEL: `klas ${cfg.klas} · ${cfg.section === CH.id ? CH.all : CH.SECTION_NAME[cfg.section]} · ${questions.length} vragen${cfg.mode === "tijd" ? ` · ${cfg.minutes} min` : ""}`,
                         SCORE: String(pctv).replace(".", ","),
                         RONDE1: `${r1} van ${total} in één keer goed`,
                         RONDE2: `${r2} verbeterd · ${total - r1 - r2} fout`,
@@ -747,9 +721,10 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
+                                : CH.own && CH.own(part) != null ? CH.own(part)
                                 : part.type === "table" ? part.value.map(row => row.map(v => esc(v || "—")).join(" | ")).join("<br>")
                                 : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
-                                : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·");
+                                : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\text\{([^{}]*)\}/g, "$1").replace(/\{,\}/g, ",");
                             if (!part.r1.ok) {
                                 const fb = part.r2 ? part.r2.msg : part.r1.msg;
                                 note = `<div class="text-xs text-slate-600 sm:ml-[9.75rem]">${part.r2 && part.r2.ok ? "Nu goed. " : (fb ? "✗ " + formatMathText(fb) + " " : "")}Uitwerking: <strong class="math-font">${formatMathText(modelAnswer(q, part))}</strong></div>`;
@@ -765,6 +740,11 @@
                 $("print-btn").addEventListener("click", () => window.print());
                 // ---------- Insturen via Microsoft Forms (vooraf ingevulde link) ----------
                 const FORMS_URL = "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=QErq7NnXAka_yoF3EoWAnNaBXtXWeX5Bu1kdvpDc4tdURUtNTVdLSktQMzhLUkQ4RFE2OEo1VE1CRy4u&r8a9868e5ee4143cead4264fdde8b0946=NAAM&ra59ae5e831d643e69c955617551290e2=CODE&ra9b57b3c8a05450facb6f400084f5bf4=ONDERDEEL&r7b77f612022446cfad5c7abcedbf00e8=SCORE&r8787722e154644a9b4c467b3d1c306a3=RONDE1&r682c9907417145dd866ae131f71eeb19=RONDE2&r1cf6eaf6a05e46c5960315c2ba4082b9=VAARDIGHEDEN";
+                // Eigen formulier per klas (vooraf ingevulde link met NAAM, KLAS, HOOFDSTUK, CODE, ONDERDEEL, SCORE, RONDE1, RONDE2, VAARDIGHEDEN).
+                // Een klas zonder eigen formulier gebruikt FORMS_URL; de klas staat dan in ONDERDEEL ("klas 4V1 · …").
+                const KLAS_FORMS = {
+                    // "4V1": "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=…&r…=NAAM&r…=KLAS&…",
+                };
                 let lastResult = null;
                 function sealResult(res) {
                     const base = FIELDS.map(k => res[k]);
@@ -773,7 +753,8 @@
                     return res;
                 }
                 function formsLink(res) {
-                    return FORMS_URL.replace(/=(NAAM|CODE|ONDERDEEL|SCORE|RONDE1|RONDE2|VAARDIGHEDEN)(?=&|$)/g, (m, key) => "=" + encodeURIComponent(res[key] || ""));
+                    const url = (cfg && KLAS_FORMS[cfg.klas]) || FORMS_URL;
+                    return url.replace(/=(NAAM|KLAS|HOOFDSTUK|CODE|ONDERDEEL|SCORE|RONDE1|RONDE2|VAARDIGHEDEN)(?=&|$)/g, (m, key) => "=" + encodeURIComponent(res[key] || ""));
                 }
                 $("send-btn").addEventListener("click", () => {
                     if (!lastResult) return;
