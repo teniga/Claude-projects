@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta name="version" content="1.7.0">
+    <meta name="version" content="1.7.1">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ToetsLab — 11.4 Binomiale toetsen</title>
+    <title>WortelLab — 11.1 De wortel-n-wet</title>
 
     <!-- Tailwind CSS voor responsieve layout en strak onderwijsontwerp -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -662,17 +662,17 @@
         <header class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm math-font shrink-0" aria-hidden="true">
-                    p₀
+                    √<span class="math-var">n</span>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-slate-900 text-base tracking-tight">ToetsLab</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.7.0 · 10-12-2026</span>
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">WortelLab</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.7.1 · 10-12-2026</span>
                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            11.4 Binomiale toetsen
+                            11.1 De wortel-n-wet
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 hidden sm:block">
-                        Stap voor stap: hypothesen over p, overschrijdingskans en kritiek gebied
+                        Stap voor stap: som en gemiddelde, verschillende variabelen, kansen en de steekproefgrootte
                     </p>
                 </div>
             </div>
@@ -712,10 +712,10 @@
                     Nederlandse Wiskundige Notatie
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                    11.4 Binomiale toetsen
+                    11.1 De wortel-n-wet
                 </h1>
                 <p class="text-slate-600 mt-1">
-                    Stel het aantal vragen, het niveau en het soort opgaven in. Bij een binomiale toets telt X het aantal successen en gaan de hypothesen over de kans p. Onder H₀ is X binomiaal verdeeld. Bereken de overschrijdingskans (de waarneming hoort er zelf bij) of bepaal het kritieke gebied met P(X ≥ g) ≤ α, en neem een besluit met een conclusie in de context.
+                    Stel het aantal vragen, het niveau en het soort opgaven in. Bij een som S van n onafhankelijke waarnemingen geldt E(S) = n · E(X) en σ(S) = √n · σ(X). Bij het gemiddelde X̄ geldt E(X̄) = E(X) en σ(X̄) = σ(X) / √n. Bij kansen schrijf je eerst de kansnotatie op, bijvoorbeeld P(S > 820) =, en reken je daarna met de NumWorks.
                 </p>
             </div>
 
@@ -752,10 +752,11 @@
                         class="w-full sm:w-[40rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                     >
                         <option value="mixed" selected>Gemengd (alle niveaus door elkaar)</option>
-                        <option value="Hypothesen en X">Niveau 1: X benoemen en de hypothesen over p opstellen</option>
-                        <option value="Overschrijdingskans">Niveau 2: Eenzijdig toetsen met de overschrijdingskans</option>
-                        <option value="Tweezijdig toetsen">Niveau 3: Tweezijdig toetsen – vergelijk met ½α</option>
-                        <option value="Kritiek gebied">Niveau 4: Het kritieke gebied bepalen met P(X ≥ g) ≤ α</option>
+                        <option value="Som S">Niveau 1: Som S – E(S) = n · E(X), σ(S) = √n · σ(X)</option>
+                        <option value="Gemiddelde X̄">Niveau 2: Gemiddelde X̄ – E(X̄) = E(X), σ(X̄) = σ(X) / √n</option>
+                        <option value="Verschillende variabelen">Niveau 3: Som van verschillende variabelen – varianties optellen</option>
+                        <option value="Kans met S of X̄">Niveau 4: Kans berekenen met een som of gemiddelde</option>
+                        <option value="Steekproefgrootte n">Niveau 5: Steekproefgrootte n bepalen</option>
                     </select>
                 </div>
 
@@ -896,9 +897,9 @@
                                 <button type="button" data-insert="&lt;" title="Kleiner dan" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">&lt;</button>
                                 <button type="button" data-insert="&gt;" title="Groter dan" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">&gt;</button>
                                 <button type="button" data-insert="\approx" title="Afgerond gelijk aan" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">≈</button>
-                                <button type="button" data-insert="g" title="Grens g van het kritieke gebied" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800"><span class="math-var">g</span></button>
-                                <button type="button" data-insert="\operatorname{binomcdf}\left(#?\right)" title="binomcdf(m, n, p) = P(X ≤ m)" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">binomcdf(</button>
-                                <button type="button" data-insert="\operatorname{binompdf}\left(#?\right)" title="binompdf(m, n, p) = P(X = m)" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">binompdf(</button>
+                                <button type="button" data-insert="\overline{X}" title="Steekproefgemiddelde X̄" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">X̄</button>
+                                <button type="button" data-insert="S" title="Som S" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800"><span class="math-var">S</span></button>
+                                <button type="button" data-insert="\operatorname{normcdf}\left(#?\right)" title="normcdf(a, μ, σ) = P(X ≤ a)" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">normcdf(</button>
                                 <button type="button" data-insert="1-" title="Complement: 1 − …" class="quick-insert px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">1 −</button>
                             </div>
 
@@ -949,7 +950,7 @@
                         </button>
                         <button id="step-tab-1" class="step-tab" type="button">
                             <span class="step-tab-num">Stap 2</span>
-                            <span class="step-tab-label">Hypothesen</span>
+                            <span class="step-tab-label">Wortel-n-wet</span>
                         </button>
                         <button id="step-tab-2" class="step-tab" type="button">
                             <span class="step-tab-num">Stap 3</span>
@@ -957,7 +958,7 @@
                         </button>
                         <button id="step-tab-3" class="step-tab" type="button">
                             <span class="step-tab-num">Stap 4</span>
-                            <span class="step-tab-label">NumWorks &amp; besluit</span>
+                            <span class="step-tab-label">NumWorks &amp; antwoord</span>
                         </button>
                     </div>
 
@@ -984,10 +985,10 @@
                             </span>
                         </div>
                         <p id="explain-body" class="text-xs text-slate-600 leading-relaxed">
-                            Lees de opgave: wat telt X, wat wordt er beweerd (H₀) en wat wordt er vermoed (H₁)?
+                            Lees de opgave: gaat het om één waarneming, een som S of een gemiddelde X̄?
                         </p>
                         <div class="pt-1 border-t border-slate-200/80 text-[11px] font-semibold text-indigo-900">
-                            📌 <span id="explain-rule">Bij een binomiale toets hoort de waarneming zelf bij de overschrijdingskans.</span>
+                            📌 <span id="explain-rule">Som: E × n en σ × √n. Gemiddelde: E blijft gelijk en σ / √n.</span>
                         </div>
                     </div>
 
@@ -1080,9 +1081,9 @@
                         <button type="button" data-explore-insert="&lt;" title="Kleiner dan" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">&lt;</button>
                         <button type="button" data-explore-insert="&gt;" title="Groter dan" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">&gt;</button>
                         <button type="button" data-explore-insert="\approx" title="Afgerond gelijk aan" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">≈</button>
-                        <button type="button" data-explore-insert="g" title="Grens g van het kritieke gebied" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800"><span class="math-var">g</span></button>
-                        <button type="button" data-explore-insert="\operatorname{binomcdf}\left(#?\right)" title="binomcdf(m, n, p) = P(X ≤ m)" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">binomcdf(</button>
-                        <button type="button" data-explore-insert="\operatorname{binompdf}\left(#?\right)" title="binompdf(m, n, p) = P(X = m)" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">binompdf(</button>
+                        <button type="button" data-explore-insert="\overline{X}" title="Steekproefgemiddelde X̄" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">X̄</button>
+                        <button type="button" data-explore-insert="S" title="Som S" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800"><span class="math-var">S</span></button>
+                        <button type="button" data-explore-insert="\operatorname{normcdf}\left(#?\right)" title="normcdf(a, μ, σ) = P(X ≤ a)" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">normcdf(</button>
                         <button type="button" data-explore-insert="1-" title="Complement: 1 − …" class="explore-quick px-2 py-1 text-xs font-semibold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">1 −</button>
                     </div>
 
@@ -3385,483 +3386,508 @@
             }
 
             /* =================================================================
-               6. OPGAVEN 11.4 — BINOMIALE TOETSEN
-                  hypothesen over p, overschrijdingskans (eenzijdig/tweezijdig), kritiek gebied
+               6. OPGAVEN 11.1 — DE WORTEL-N-WET
+                  som S, gemiddelde X̄, som van verschillende variabelen, kansen, n bepalen
                ================================================================= */
-            const CAT_BH = "Hypothesen en X";
-            const CAT_BP = "Overschrijdingskans";
-            const CAT_B2 = "Tweezijdig toetsen";
-            const CAT_BK = "Kritiek gebied";
+            const CAT_SOM = "Som S";
+            const CAT_GEM = "Gemiddelde X̄";
+            const CAT_VER = "Verschillende variabelen";
+            const CAT_KANS = "Kans met S of X̄";
+            const CAT_N = "Steekproefgrootte n";
 
-            const BT_STORIES = [
-                { icon: "🪙", p0s: [{ v: 0.5 }], ns: [20, 25, 30, 40, 50], sides: ["gt", "lt", "ne"],
-                  claim: () => "Een munt is zuiver als de kans op kop 0,5 is.",
-                  susp: { gt: "Daan vermoedt dat zijn munt vaker op kop valt.", lt: "Iris vermoedt dat haar munt minder vaak op kop valt.", ne: "Sem wil onderzoeken of zijn munt zuiver is." },
-                  h1: { gt: () => "de munt vaker op kop valt", lt: () => "de munt minder vaak op kop valt", ne: () => "de munt niet zuiver is" },
-                  h0: () => "de munt zuiver is",
-                  obs: (n, k) => `Er wordt ${n} keer met de munt gegooid; ${k} keer valt er kop.`, xUnit: "keer kop",
-                  groups: [["kop", "koppen"]], forbid: ["munt", "munten"], xMsg: "X telt hoe vaak er kop valt." },
-                { icon: "🎲", p0s: [{ v: 1 / 6, frac: "1/6" }], ns: [30, 36, 48, 60], sides: ["gt", "ne"],
-                  claim: () => "Bij een zuivere dobbelsteen is de kans op een zes 1/6.",
-                  susp: { gt: "Lotte vermoedt dat haar dobbelsteen vaker zes geeft.", ne: "Een spelfabrikant controleert of een dobbelsteen zuiver is wat het aantal zessen betreft." },
-                  h1: { gt: () => "de dobbelsteen vaker zes geeft", ne: () => "de kans op een zes afwijkt van 1/6" },
-                  h0: () => "de kans op een zes 1/6 is",
-                  obs: (n, k) => `Er wordt ${n} keer gegooid; ${k} keer valt er een zes.`, xUnit: "zessen",
-                  groups: [["zes", "zessen", "6"]], forbid: ["geen", "niet"], xMsg: "X telt het aantal zessen." },
-                { icon: "💊", p0s: [{ v: 0.6 }, { v: 0.7 }, { v: 0.5 }], ns: [20, 25, 30, 40], sides: ["gt"],
-                  claim: (p) => `Een bestaand medicijn helpt bij ${Math.round(p * 100)}% van de patiënten.`,
-                  susp: { gt: "Een fabrikant claimt dat zijn nieuwe medicijn bij meer patiënten helpt." },
-                  h1: { gt: (p) => `het nieuwe medicijn bij meer dan ${Math.round(p * 100)}% van de patiënten helpt` },
-                  h0: (p) => `het nieuwe medicijn bij ${Math.round(p * 100)}% van de patiënten helpt`,
-                  obs: (n, k) => `Van ${n} patiënten die het nieuwe medicijn krijgen, worden er ${k} beter.`, xUnit: "patiënten die beter worden",
-                  groups: [["patienten", "patient", "mensen", "personen"], ["beter", "geholpen", "genezen", "geneest", "helpt", "werkt"]], forbid: ["niet"], xMsg: "X telt het aantal patiënten dat beter wordt." },
-                { icon: "🌱", p0s: [{ v: 0.9 }, { v: 0.85 }, { v: 0.8 }], ns: [30, 40, 50], sides: ["lt"],
-                  claim: (p) => `Volgens de verpakking kiemt ${Math.round(p * 100)}% van de zaadjes.`,
-                  susp: { lt: "Een tuinier vermoedt dat er minder zaadjes kiemen." },
-                  h1: { lt: (p) => `minder dan ${Math.round(p * 100)}% van de zaadjes kiemt` },
-                  h0: (p) => `${Math.round(p * 100)}% van de zaadjes kiemt`,
-                  obs: (n, k) => `Van ${n} gezaaide zaadjes kiemen er ${k}.`, xUnit: "zaadjes dat kiemt",
-                  groups: [["zaadjes", "zaadje", "zaden", "zaad"], ["kiemt", "kiemen", "ontkiemt", "ontkiemen", "opkomt", "opkomen", "gekiemd"]], forbid: ["niet"], xMsg: "X telt het aantal zaadjes dat kiemt." },
-                { icon: "🏭", p0s: [{ v: 0.1 }, { v: 0.08 }, { v: 0.05 }], ns: [50, 60, 80, 100], sides: ["lt", "gt"],
-                  claim: (p) => `Een machine maakt ${Math.round(p * 100)}% defecte onderdelen.`,
-                  susp: { lt: "Na onderhoud zou de machine minder defecte onderdelen maken.", gt: "De chef vermoedt dat de machine sinds kort meer defecte onderdelen maakt." },
-                  h1: { lt: (p) => `de machine minder dan ${Math.round(p * 100)}% defecte onderdelen maakt`, gt: (p) => `de machine meer dan ${Math.round(p * 100)}% defecte onderdelen maakt` },
-                  h0: (p) => `de machine ${Math.round(p * 100)}% defecte onderdelen maakt`,
-                  obs: (n, k) => `In een steekproef van ${n} onderdelen zijn er ${k} defect.`, xUnit: "defecte onderdelen",
-                  groups: [["defect", "defecte", "kapot", "kapotte", "stuk", "afgekeurd", "afgekeurde"]], forbid: ["goed", "goede", "niet"], xMsg: "X telt het aantal defecte onderdelen." },
-                { icon: "🗳️", p0s: [{ v: 0.3 }, { v: 0.4 }, { v: 0.25 }], ns: [40, 50, 60, 80], sides: ["ne", "gt", "lt"],
-                  claim: (p) => `Vorig jaar was ${Math.round(p * 100)}% van de leerlingen lid van een sportclub.`,
-                  susp: { ne: "De gymsectie wil weten of dat percentage dit jaar veranderd is.", gt: "De gymsectie vermoedt dat het percentage dit jaar hoger is.", lt: "De gymsectie vermoedt dat het percentage dit jaar lager is." },
-                  h1: { ne: (p) => `het percentage leden is veranderd`, gt: (p) => `meer dan ${Math.round(p * 100)}% van de leerlingen lid is`, lt: (p) => `minder dan ${Math.round(p * 100)}% van de leerlingen lid is` },
-                  h0: (p) => `${Math.round(p * 100)}% van de leerlingen lid is`,
-                  obs: (n, k) => `Van ${n} willekeurig gekozen leerlingen zijn er ${k} lid.`, xUnit: "leerlingen dat lid is",
-                  groups: [["leden", "lid", "sportclub", "sportclubleden", "leerlingen"]], forbid: ["niet", "geen"], xMsg: "X telt het aantal leerlingen dat lid is van een sportclub." }
+            const ES = "E(S)", SS = "σ(S)", EXB = `E(${XB})`, SXB = `σ(${XB})`;
+            const sqrtTxt = v => `√${nl(v)}`;
+            // Mooie weergave van σ√n of σ/√n: exact als het uitkomt, anders ook afgerond
+            function exactTxt(v, form) { return Math.abs(v - roundTo(v, 4)) < 1e-9 ? nl(v) : `${form} ≈ ${nl(roundTo(v, 2), 2)}`; }
+
+            const WN_STORIES = [
+                { icon: "🍎", one: "een appel", many: "appels", unit: "gram", mus: [150, 160, 180], sigmas: [10, 12, 15], ns: [6, 8, 9, 10, 16],
+                  base: (m, s) => `Het gewicht van een appel is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  sumWhat: n => `het totale gewicht van een zak met ${n} appels`, meanWhat: n => `het gemiddelde gewicht van ${n} appels`,
+                  sumGroups: [["gewicht", "totale", "totaal", "totaalgewicht", "zak", "som"]], meanGroups: [["gewicht", "gemiddelde", "gemiddeld"]] },
+                { icon: "🥚", one: "een ei", many: "eieren", unit: "gram", mus: [58, 60, 62], sigmas: [3, 4, 5], ns: [6, 10, 12, 30],
+                  base: (m, s) => `Het gewicht van een ei is normaal verdeeld met μ = ${nl(m)} gram en σ = ${nl(s)} gram.`,
+                  sumWhat: n => `het totale gewicht van ${n} eieren`, meanWhat: n => `het gemiddelde gewicht van ${n} eieren`,
+                  sumGroups: [["gewicht", "totale", "totaal", "totaalgewicht", "som"]], meanGroups: [["gewicht", "gemiddelde", "gemiddeld"]] },
+                { icon: "☕", one: "een bekertje koffie", many: "bekertjes", unit: "ml", mus: [150, 180, 200], sigmas: [6, 8, 9], ns: [9, 16, 25, 36],
+                  base: (m, s) => `Een koffieautomaat vult bekertjes. De inhoud is normaal verdeeld met μ = ${nl(m)} ml en σ = ${nl(s)} ml.`,
+                  sumWhat: n => `de totale hoeveelheid koffie in ${n} bekertjes`, meanWhat: n => `de gemiddelde inhoud van ${n} bekertjes`,
+                  sumGroups: [["inhoud", "hoeveelheid", "totale", "totaal", "koffie", "som", "ml"]], meanGroups: [["inhoud", "hoeveelheid", "gemiddelde", "gemiddeld", "koffie"]] },
+                { icon: "🛗", one: "een volwassene", many: "personen", unit: "kg", mus: [75, 80], sigmas: [10, 12, 15], ns: [8, 9, 12, 16],
+                  base: (m, s) => `Het gewicht van een volwassene is normaal verdeeld met μ = ${nl(m)} kg en σ = ${nl(s)} kg.`,
+                  sumWhat: n => `het totale gewicht van ${n} personen in een lift`, meanWhat: n => `het gemiddelde gewicht van ${n} personen`,
+                  sumGroups: [["gewicht", "totale", "totaal", "totaalgewicht", "som"]], meanGroups: [["gewicht", "gemiddelde", "gemiddeld"]] }
+            ];
+            const VER_STORIES = [
+                { icon: "📦", text: (a, b) => `Een pakket bestaat uit een doos en een boek. Het gewicht van de doos is normaal verdeeld met μ = ${nl(a.mu)} gram en σ = ${nl(a.sd)} gram; het gewicht van het boek met μ = ${nl(b.mu)} gram en σ = ${nl(b.sd)} gram. T is het totale gewicht van het pakket.`,
+                  a: { mus: [200, 250, 300], sds: [8, 10, 12] }, b: { mus: [500, 600, 750], sds: [20, 24, 25] }, na: 1 },
+                { icon: "🥚", text: (a, b, k) => `Een doos eieren bevat ${k} eieren. Het gewicht van een ei is normaal verdeeld met μ = ${nl(a.mu)} gram en σ = ${nl(a.sd)} gram; het gewicht van de lege doos met μ = ${nl(b.mu)} gram en σ = ${nl(b.sd)} gram. T is het totale gewicht van een volle doos.`,
+                  a: { mus: [58, 60, 62], sds: [3, 4] }, b: { mus: [20, 25, 30], sds: [1, 2, 3] }, ks: [6, 10, 12] },
+                { icon: "🏃", text: (a, b) => `Bij een estafette lopen twee atleten na elkaar. De tijd van de eerste loper is normaal verdeeld met μ = ${nl(a.mu)} s en σ = ${nl(a.sd)} s; van de tweede loper met μ = ${nl(b.mu)} s en σ = ${nl(b.sd)} s. T is de totale tijd.`,
+                  a: { mus: [11.8, 12.2, 12.5], sds: [0.3, 0.4] }, b: { mus: [11.5, 12, 12.4], sds: [0.2, 0.3, 0.5] }, na: 1 }
             ];
 
-            const pTxtOf = (pObj) => pObj.frac ? pObj.frac : nl(pObj.v);
-
-            function xFormBinom(st) {
+            // Controle van E(…) en σ(…) in de invulrij. kind: "sum" | "mean" | "ver"
+            function eSigmaForm(P) {
+                const eLab = P.kind === "mean" ? EXB : P.kind === "sum" ? ES : "E(T)";
+                const sLab = P.kind === "mean" ? SXB : P.kind === "sum" ? SS : "σ(T)";
                 return {
-                    id: "xdef", phase: "pre", tag: "X", badge: "X benoemd",
-                    promptHtml: "Schrijf eerst op wat X telt.",
-                    modelHtml: `${VX} is het aantal ${st.xUnit}`,
-                    fields: [{ type: "text", labelHtml: `${VX} is het aantal`, width: "flex-1 min-w-[200px]", placeholder: "…………" }],
+                    id: "es", phase: "pre", tag: "E en σ", badge: "E en σ",
+                    promptHtml: `Bereken ${eLab} en ${sLab}. Komt ${sLab} niet mooi uit, rond dan af op 2 decimalen (of schrijf hem exact, bijvoorbeeld 5√10).`,
+                    fields: [{ type: "text", labelHtml: `${eLab} =`, numeric: true, width: "w-28" }, { type: "text", labelHtml: `&nbsp;&nbsp;${sLab} =`, numeric: true, width: "w-28" }],
                     check: (vals) => {
-                        const r = h11TextCheck(vals[0], { groups: st.groups, forbid: st.forbid, strip: /^(x\s+is\s+)?(het\s+)?(aantal\s+)?/, emptyMsg: "Vul in wat X telt: X is het aantal …", wrongMsg: `Dat klopt nog niet. ${st.xMsg.replace("X telt", "Wat telt X?")} ` });
-                        if (r.status === "wrong" && st.forbid && st.forbid.length) return { status: "wrong", msg: `Wat telt X precies? Denk aan het "succes" in deze opgave.` };
-                        return r;
+                        const e = h11Num(vals[0]), s = h11Num(vals[1]);
+                        if (!Number.isFinite(e.v)) return { status: "wrong", msg: `Vul bij ${eLab} een getal in.` };
+                        if (Math.abs(e.v - P.E) > 1e-6) {
+                            if (P.kind === "sum" && Math.abs(e.v - P.mu) < 1e-6) return { status: "wrong", msg: `Voor de som van n = ${P.n} waarden geldt ${ES} = n · E(X) = ${P.n} · ${nl(P.mu)}.` };
+                            if (P.kind === "mean" && Math.abs(e.v - P.mu * P.n) < 1e-6) return { status: "wrong", msg: `Dat is de verwachting van de som. Voor het gemiddelde geldt ${EXB} = E(X).` };
+                            if (P.kind === "ver" && P.k > 1 && Math.abs(e.v - (P.a.mu + P.b.mu)) < 1e-6) return { status: "wrong", msg: `Er zitten ${P.k} eieren in de doos: E(T) = ${P.k} · ${nl(P.a.mu)} + ${nl(P.b.mu)}.` };
+                            return { status: "wrong", msg: `${eLab} klopt niet. ${P.ruleE}` };
+                        }
+                        if (!Number.isFinite(s.v)) return { status: "wrong", msg: `Vul bij ${sLab} een getal in.` };
+                        const m = h11Match(s, P.S, 2);
+                        if (m === "round") return { status: "wrong", msg: `${sLab} komt niet mooi uit: rond af op 2 decimalen.` };
+                        if (m === "bad") {
+                            const near = (v) => Math.abs(s.v - v) < 0.006;
+                            if (P.kind === "sum") {
+                                if (near(P.sd * P.n)) return { status: "wrong", msg: `Let op: ${SS} = √n · σ(X), niet n · σ(X). Standaardafwijkingen groeien minder hard dan verwachtingen.` };
+                                if (near(P.sd)) return { status: "wrong", msg: `Bij de som wordt de spreiding groter: ${SS} = √n · σ(X).` };
+                                if (near(P.sd / Math.sqrt(P.n))) return { status: "wrong", msg: `Dat is σ van het gemiddelde. Voor de som geldt ${SS} = √n · σ(X).` };
+                                if (near(P.sd * P.sd * P.n)) return { status: "wrong", msg: "Dat is de variantie van de som. Neem nog de wortel." };
+                            } else if (P.kind === "mean") {
+                                if (near(P.sd / P.n)) return { status: "wrong", msg: `Let op: ${SXB} = σ(X) / √n, niet σ(X) / n.` };
+                                if (near(P.sd)) return { status: "wrong", msg: `Een gemiddelde spreidt minder dan één waarde: ${SXB} = σ(X) / √n.` };
+                                if (near(P.sd * Math.sqrt(P.n))) return { status: "wrong", msg: `Dat is σ van de som. Voor het gemiddelde geldt ${SXB} = σ(X) / √n.` };
+                            } else {
+                                const sa = P.a.sd * Math.sqrt(P.k);
+                                if (near(P.k * P.a.sd + P.b.sd) || near(P.a.sd + P.b.sd)) return { status: "wrong", msg: "Standaardafwijkingen mag je niet optellen. Tel de varianties op en neem dan de wortel: σ(T) = √(σ₁² + σ₂²)." };
+                                if (near(sa * sa + P.b.sd * P.b.sd)) return { status: "wrong", msg: "Dat is de variantie van T. Neem nog de wortel." };
+                                if (P.k > 1 && near(Math.sqrt(P.k * P.k * P.a.sd * P.a.sd + P.b.sd * P.b.sd))) return { status: "wrong", msg: `Voor ${P.k} eieren samen is de standaardafwijking √${P.k} · ${nl(P.a.sd)} (wortel-n-wet), niet ${P.k} · ${nl(P.a.sd)}.` };
+                            }
+                            return { status: "wrong", msg: `${sLab} klopt niet. ${P.ruleS}` };
+                        }
+                        return { status: "ok" };
                     },
-                    summaryHtml: (vals) => `${VX} is het aantal ${String(vals[0]).replace(/[<>&]/g, "").replace(/^\s*(x\s+is\s+)?(het\s+)?(aantal\s+)?/i, "")}`,
-                    askMsg: "Stel nu de hypothesen op."
+                    summaryHtml: () => `${eLab} = ${nl(P.E)} &nbsp;&nbsp; ${sLab} = ${P.Stxt}`
                 };
             }
 
-            function binomParamSpec(n, pObj, nextMsg) {
-                const p = pObj.v;
-                return {
-                    fields: [{ label: "n", labelHtml: '<span class="math-var">n</span>' }, { label: "p", labelHtml: '<span class="math-var">p</span>' }],
-                    askMsg: `Goed opgeschreven! Vul nu de parameters in die je op de NumWorks gebruikt: n = … en p = … (p uit ${H0}).`,
-                    nextMsg,
-                    check: (vals) => {
-                        const nv = h11Num(vals[0]), pv = h11Num(vals[1]);
-                        if (!Number.isFinite(nv.v)) return { status: "wrong", msg: "Vul bij n een getal in: het aantal herhalingen." };
-                        if (!Number.isFinite(pv.v)) return { status: "wrong", msg: "Vul bij p een getal in, bijvoorbeeld 0,3 of 1/6." };
-                        if (Math.abs(nv.v - p) < 1e-9 && Math.abs(pv.v - n) < 1e-9) return { status: "wrong", msg: "Je hebt n en p omgewisseld." };
-                        if (Math.abs(nv.v - n) > 1e-9) return { status: "wrong", msg: "n klopt niet. n is het aantal keer dat het experiment wordt herhaald (de steekproefgrootte)." };
-                        if (pv.v > 1 || pv.pct) return { status: "wrong", msg: `p is een kans: schrijf ${pTxtOf(pObj)}.` };
-                        if (Math.abs(pv.v - p) < 1e-9) return { status: "ok" };
-                        if (pObj.frac && Math.abs(pv.v - p) < 0.0006) return { status: "typo", msg: `Let op: p = ${pObj.frac} is exact. Gebruik op de NumWorks liever ${pObj.frac}.` };
-                        return { status: "wrong", msg: `p klopt niet. Je rekent "onder ${H0}", dus p is de kans uit ${H0} (p = ${pTxtOf(pObj)}), niet de fractie uit de steekproef.` };
-                    }
-                };
-            }
-
-            // P(X ≥ k) of P(X ≤ k)
-            const tailUp = (k, n, p) => 1 - binomCdf(k - 1, n, p);
-            const tailLo = (k, n, p) => binomCdf(k, n, p);
-            // Grens van het kritieke gebied: rechts kleinste g met P(X ≥ g) ≤ α, links grootste g met P(X ≤ g) ≤ α
-            function binomKG(n, p, side, a) {
-                if (side === "gt") { for (let g = 0; g <= n; g++) if (tailUp(g, n, p) <= a + 1e-12) return g; return null; }
-                for (let g = n; g >= 0; g--) if (tailLo(g, n, p) <= a + 1e-12) return g;
-                return null;
-            }
-
-            // spec: { method: "p"|"kg", n, pObj, side, alpha, obs, story, alphaPct }
-            function buildBinomToets(category, spec) {
-                const { method, n, pObj, side, alpha, obs } = spec;
-                const p = pObj.v, pT = pTxtOf(pObj);
-                const st = spec.story || null;
-                const two = side === "ne";
-                const aEff = two ? alpha / 2 : alpha;
-                const upper = side === "gt" || (two && obs > n * p);
-                const alphaTxt = spec.alphaPct ? `${nl(roundTo(alpha * 100, 4))}%` : nl(alpha);
-                const h1Text = st ? st.h1[side](p) : `p ${side === "gt" ? "groter is dan" : side === "lt" ? "kleiner is dan" : "afwijkt van"} ${pT}`;
-                const h0Text = st ? st.h0(p) : `p = ${pT}`;
-                const obsHtml = `${VX} = ${obs}`;
-                const alphaSentence = spec.alphaPct ? `Toets met een significantieniveau van ${alphaTxt}.` : `Neem α = ${alphaTxt}.`;
-                const task = method === "kg" ? "<strong>Bepaal het kritieke gebied en voer de toets uit.</strong>" : "<strong>Voer de toets uit met de overschrijdingskans.</strong>";
-                const storyHtml = st
-                    ? `${st.claim(p)} ${st.susp[side]} ${st.obs(n, obs)} ${alphaSentence} ${task}`
-                    : `${VX} is binomiaal verdeeld met n = ${n}. Toets ${H0}: p = ${pT} tegen ${H1}: p ${REL_H[side]} ${pT}. De waarneming is ${obsHtml}. ${alphaSentence} ${task}`;
-                const lab = method === "kg" ? "kritiek gebied" : "overschrijdingskans";
+            // ---------- E en σ van een som of gemiddelde (alleen invullen) ----------
+            function buildES(category, kind, mu, sd, n, story) {
+                const E = kind === "sum" ? n * mu : mu;
+                const S = kind === "sum" ? sd * Math.sqrt(n) : sd / Math.sqrt(n);
+                const Stxt = exactTxt(S, kind === "sum" ? `${nl(sd)} · √${n}` : `${nl(sd)} / √${n}`);
+                const V = kind === "sum" ? "S" : "X̄", VH = varHtml(V);
+                const eLab = kind === "sum" ? ES : EXB, sLab = kind === "sum" ? SS : SXB;
+                const what = story ? (kind === "sum" ? story.sumWhat(n) : story.meanWhat(n)) : (kind === "sum" ? `de som van n = ${n} onafhankelijke waarnemingen van X` : `het gemiddelde van n = ${n} onafhankelijke waarnemingen van X`);
                 const P = {
-                    category, method, n, pObj, p, valTxt: pT, side, alpha, obs, story: st, two, aEff, upper, binom: true,
-                    probVar: "X", decimals: 3, label: st ? `${st.icon} ${lab}${two ? " (tweezijdig)" : ""}` : `n = ${n}, ${H1}: p ${REL_H[side]} ${pT}, X = ${obs}: ${lab}`,
-                    storyHtml, equationLatex: "\\text{Toets}", obsHtml, h1Text, h0Text,
-                    ctx: { dist: { type: "binom", n, p }, vars: {} }
+                    category, kind, mu, sd, n, E, S, Stxt, story, noFormula: true,
+                    label: story ? `${story.icon} ${kind === "sum" ? "som" : "gemiddelde"} van ${n} ${story.many}` : `μ = ${nl(mu)}, σ = ${nl(sd)}, n = ${n}: ${eLab}, ${sLab}`,
+                    equationLatex: "\\text{Wortel-n-wet}",
+                    storyHtml: `${story ? story.base(mu, sd) : `X is normaal verdeeld met μ = ${nl(mu)} en σ = ${nl(sd)}.`} ${VH} is ${what}. <strong>Bereken ${eLab} en ${sLab}.</strong>`,
+                    ruleE: kind === "sum" ? `${ES} = n · E(X).` : `${EXB} = E(X).`,
+                    ruleS: kind === "sum" ? `Wortel-n-wet: ${SS} = √n · σ(X).` : `Wortel-n-wet: ${SXB} = σ(X) / √n.`,
+                    solvedMsg: "Uitstekend! Je hebt de wortel-n-wet goed gebruikt.",
+                    target: 0, decimals: 2, ctx: { dist: { type: "norm" }, vars: {} }
                 };
                 P.btnHtml = P.label;
-                P.forms = (st ? [xFormBinom(st)] : []).concat([hypForm({
-                    param: "p", value: p, side, alpha, valTxt: pObj.frac,
-                    relHint: st ? `Lees nog eens: "${st.susp[side]}"` : "",
-                    askMsg: method === "kg"
-                        ? `Schrijf nu de ongelijkheid op voor de grens g van het kritieke gebied: P(${VX} ${side === "gt" ? "≥" : "≤"} <span class="math-var">g</span>) ≤ ${nl(alpha)}.`
-                        : `Schrijf nu de overschrijdingskans op als kansnotatie, zonder antwoord: de kans op ${obs} of nog ${upper ? "meer" : "minder"}.`,
-                    animStep: 1
-                })]);
-                const hypLine = `${H0}: p = ${pT} &nbsp; ${H1}: p ${REL_H[side]} ${pT} &nbsp; α = ${nl(alpha)}`;
-                const distLine = `Onder ${H0}: ${VX} is <strong>binomiaal</strong> verdeeld met n = ${n} en p = ${pT}`;
-
-                if (method === "p") {
-                    const pval = upper ? tailUp(obs, n, p) : tailLo(obs, n, p);
-                    const notH = `P(${VX} ${upper ? "≥" : "≤"} ${obs})`;
-                    const rounded = nl(roundTo(pval, 3), 3);
-                    Object.assign(P, { target: pval, pval, rounded, notationHtml: notH, nwHtml: notH, lo: upper ? obs : 0, hi: upper ? n : obs });
-                    const wrongs = [];
-                    const addW = (v, msg) => { if (Math.abs(v - pval) > 1e-9) wrongs.push({ value: v, msg }); };
-                    if (upper) {
-                        addW(tailUp(obs + 1, n, p), `Let op de grens: bij "${obs} of meer" hoort ${obs} er zelf ook bij. P(${VX} &gt; ${obs}) = P(${VX} ≥ ${obs + 1}) is te klein.`);
-                        addW(binomCdf(obs, n, p), `Je hebt de verkeerde kant berekend. De overschrijdingskans is de kans op ${obs} of méér: P(${VX} ≥ ${obs}) = 1 − P(${VX} ≤ ${obs - 1}).`);
-                        addW(binomPmf(obs, n, p), `Dat is P(${VX} = ${obs}). De overschrijdingskans is de kans op ${obs} of nog meer.`);
-                    } else {
-                        addW(tailLo(obs - 1, n, p), `Let op de grens: bij "${obs} of minder" hoort ${obs} er zelf ook bij.`);
-                        addW(1 - binomCdf(obs, n, p), `Je hebt de verkeerde kant berekend. De overschrijdingskans is de kans op ${obs} of minder: P(${VX} ≤ ${obs}).`);
-                        addW(binomPmf(obs, n, p), `Dat is P(${VX} = ${obs}). De overschrijdingskans is de kans op ${obs} of nog minder.`);
-                    }
-                    P.eventHint = (v) => { const w = wrongs.find(x => Math.abs(x.value - v) < 1e-9); return (w ? w.msg + " " : "") + `De overschrijdingskans is ${notH}.`; };
-                    P.valueHint = (v, tol) => { const w = wrongs.find(x => Math.abs(x.value - v) <= Math.max(tol, 1e-9)); return w ? w.msg : ""; };
-                    P.isNwReady = (ast) => {
-                        if (containsNode(ast, nd => nd.op === "func")) return true;
-                        if (ast.op !== "prob") return false;
-                        const e = ast.event;
-                        return Boolean(e.eq) || ((!e.lo || e.loIncl) && (!e.hi || e.hiIncl));
-                    };
-                    P.nwNeededMsg = `Goed! De NumWorks kent alleen ≤ en ≥. Schrijf die vorm erachter: … = ${notH} =`;
-                    P.paramSpec = binomParamSpec(n, pObj, `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna de overschrijdingskans op: ${notH} ≈ … (3 decimalen).`);
-                    const dec = decisionForm({ pval, alpha, two, h1Text, h0Text });
-                    P.forms.push(dec);
-                    P.reject = dec.reject;
-                    P.answerMsg = `Goed, de overschrijdingskans is ${rounded}.`;
-                    P.notebook = (st ? [`${VX} is het aantal ${st.xUnit}`] : []).concat([hypLine, distLine, `${notH} ≈ ${rounded}`,
-                        `${rounded} ${dec.reject ? "&lt;" : "&gt;"} ${two ? "½α = " + nl(aEff) : "α = " + nl(alpha)}, dus ${H0} ${dec.reject ? "verwerpen" : "niet verwerpen"}.`,
-                        `Conclusie: er is ${dec.reject ? "" : "geen "}reden om aan te nemen dat ${h1Text}.`]);
-                    const nwTxt = upper ? `P(X ≥ a) met a = ${obs}` : `P(X ≤ a) met a = ${obs}`;
-                    P.explanations = [
-                        { title: "Stap 1: De opgave", body: `${st ? "Lees wat normaal is (H₀) en wat er vermoed wordt (H₁). " : ""}Waarneming: ${obsHtml} bij n = ${n}. Significantieniveau: ${spec.alphaPct ? alphaTxt : "α = " + alphaTxt}.`, rule: "Binomiale toets: X telt het aantal successen; de hypothesen gaan over de kans p." },
-                        { title: "Stap 2: Hypothesen", body: `${hypLine}. Onder ${H0} is ${VX} binomiaal verdeeld met n = ${n} en p = ${pT}. Verwacht onder ${H0}: n · p = ${nl(roundTo(n * p, 2))}.`, rule: "In H₀ staat de kans p waarmee je rekent." },
-                        { title: "Stap 3: Overschrijdingskans", body: `De waarneming ${obs} ligt ${upper ? "boven" : "onder"} de verwachting, dus de overschrijdingskans is de kans op ${obs} of nog ${upper ? "meer" : "minder"}: ${notH}.${two ? " Tweezijdig: vergelijk straks met ½α." : ""}`, rule: "Bij een binomiale toets hoort de waarneming zelf bij de overschrijdingskans." },
-                        { title: "Stap 4: NumWorks & besluit", body: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pObj.frac || pt(p)} → Volgende → ${nwTxt}. Uitkomst ${String(+pval.toPrecision(7))}, dus ${notH} ≈ <strong>${rounded}</strong>. ${rounded} ${dec.reject ? "&lt;" : "&gt;"} ${two ? "½α" : "α"} = ${nl(aEff)}, dus ${H0} ${dec.reject ? "verwerpen" : "niet verwerpen"}.`,
-                          hiddenBody: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pObj.frac || pt(p)} → Volgende. Kies zelf het symbool, vul de waarneming in en schrijf de overschrijdingskans op (3 decimalen).`,
-                          valueBody: `De NumWorks geeft ${String(+pval.toPrecision(7))}. Rond zelf af op 3 decimalen: ${notH} ≈ …`,
-                          rule: `Overschrijdingskans ≤ ${two ? "½α" : "α"} → H₀ verwerpen; groter → H₀ niet verwerpen.` }
-                    ];
-                    P.banners = [[], [hypLine, distLine], [`Overschrijdingskans: <strong>${notH}</strong>`, `staven ${P.lo} t/m ${P.hi}`],
-                        [`NumWorks: ${notH} = ${String(+pval.toPrecision(7))}`, `<strong style="color: var(--emerald-dark);">${notH} ≈ ${rounded}</strong>`, `${rounded} ${dec.reject ? "&lt;" : "&gt;"} ${two ? "½α" : "α"} = ${nl(aEff)} → ${H0} ${dec.reject ? "verwerpen" : "niet verwerpen"}`]];
-                    P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pObj.frac || pt(p)} → Volgende`, `Kies nu zelf het symbool en vul de waarneming in`, `Schrijf zelf op: ${notH} ≈ … (3 decimalen)`]];
-                    P.bannersValue = [null, null, null, [`NumWorks: ${notH} = ${String(+pval.toPrecision(7))}`, `Rond nu zelf af: ${notH} ≈ … (3 decimalen)`]];
-                    return P;
-                }
-
-                // Kritiek gebied (eenzijdig)
-                const g = binomKG(n, p, side, alpha);
-                const tail = k => side === "gt" ? tailUp(k, n, p) : tailLo(k, n, p);
-                const opH = side === "gt" ? "≥" : "≤";
-                const prev = side === "gt" ? g - 1 : g + 1;           // net niet meer in het kritieke gebied
-                const ineqHtml = `P(${VX} ${opH} <span class="math-var">g</span>) ≤ ${nl(alpha)}`;
-                Object.assign(P, { g, kgSide: side, ineqHtml, target: tail(g) });
-                P.rows = [];
-                const lo = Math.max(0, Math.min(g, prev) - 2), hi = Math.min(n, Math.max(g, prev) + 2);
-                for (let k = lo; k <= hi; k++) P.rows.push({ k, v: tail(k) });
-                const kgf = kgDecisionForm({ vHtml: VX, side, g, integer: true, obs, obsHtml, h1Text, h0Text });
-                P.forms.push(kgf);
-                P.reject = kgf.inKG;
-                P.paramSpec = binomParamSpec(n, pObj, `Bekijk nu in het animatiescherm hoe je met de NumWorks waarden van g probeert. Schrijf daarna op: g = …`);
-                P.answerMsg = `Goed, g = ${g}.`;
-                const pv = k => nl(roundTo(tail(k), 3), 3);
-                const prevLine = `P(${VX} ${opH} ${prev}) ≈ ${pv(prev)} &gt; ${nl(alpha)} en P(${VX} ${opH} ${g}) ≈ ${pv(g)} ≤ ${nl(alpha)}, dus <span class="math-var">g</span> = ${g}`;
-                P.notebook = (st ? [`${VX} is het aantal ${st.xUnit}`] : []).concat([hypLine, distLine, ineqHtml, prevLine,
-                    `Kritiek gebied: ${VX} ${opH} ${g}`,
-                    `${obsHtml} ligt ${kgf.inKG ? "in" : "niet in"} het kritieke gebied, dus ${H0} ${kgf.inKG ? "verwerpen" : "niet verwerpen"}.`,
-                    `Conclusie: er is ${kgf.inKG ? "" : "geen "}reden om aan te nemen dat ${h1Text}.`]);
+                P.forms = [eSigmaForm(P)];
+                P.forms[0].animStep = 3;
+                const fE = kind === "sum" ? `${ES} = n · E(X) = ${n} · ${nl(mu)}` : `${EXB} = E(X)`;
+                const fS = kind === "sum" ? `${SS} = √n · σ(X) = √${n} · ${nl(sd)}` : `${SXB} = σ(X) / √n = ${nl(sd)} / √${n}`;
+                P.lines = { given: [`E(X) = ${nl(mu)}`, `σ(X) = ${nl(sd)}`, `n = ${n}`], rule: kind === "sum" ? [`${ES} = n · E(X)`, `${SS} = √n · σ(X)`] : [`${EXB} = E(X)`, `${SXB} = σ(X) / √n`], fill: [fE, fS], res: [`${eLab} = ${nl(E)}`, `${sLab} = ${Stxt}`] };
                 P.explanations = [
-                    { title: "Stap 1: De opgave", body: `Waarneming: ${obsHtml} bij n = ${n}. Bepaal eerst het kritieke gebied: de waarden van ${VX} waarbij je ${H0} verwerpt.`, rule: "Het kritieke gebied ligt aan de kant van H₁." },
-                    { title: "Stap 2: Hypothesen", body: `${hypLine}. Onder ${H0} is ${VX} binomiaal verdeeld met n = ${n} en p = ${pT}. Het kritieke gebied ligt ${side === "gt" ? "rechts (grote waarden)" : "links (kleine waarden)"}.`, rule: "In H₀ staat de kans p waarmee je rekent." },
-                    { title: "Stap 3: Ongelijkheid", body: `Zoek de ${side === "gt" ? "kleinste" : "grootste"} g met ${ineqHtml}. Bij een binomiale verdeling kom je meestal niet precies op α uit, daarom ≤.`, rule: "Het kritieke gebied mag hoogstens kans α hebben." },
-                    { title: "Stap 4: NumWorks & grens", body: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pObj.frac || pt(p)} → ${side === "gt" ? "P(X ≥ a)" : "P(X ≤ a)"} en probeer waarden van a. ${prevLine}. Kritiek gebied: ${VX} ${opH} ${g}.`,
-                      hiddenBody: `Kansrekenen-app → Binomiale verdeling → n = ${n}, p = ${pObj.frac || pt(p)} → Volgende → kies ${side === "gt" ? "P(X ≥ a)" : "P(X ≤ a)"} en probeer zelf waarden van a. Zoek de ${side === "gt" ? "kleinste" : "grootste"} a waarbij de kans ≤ ${nl(alpha)} is. Schrijf op: g = …`,
-                      rule: "Schrijf twee waarden op: één net erbuiten (> α) en de grens (≤ α)." }
+                    { title: "Stap 1: De opgave", body: `Eén waarneming X: E(X) = ${nl(mu)} en σ(X) = ${nl(sd)}. ${VH} is ${what}.`, rule: "Bij een som of gemiddelde van n onafhankelijke waarnemingen gebruik je de wortel-n-wet." },
+                    { title: "Stap 2: Wortel-n-wet", body: kind === "sum" ? `Voor de som: ${ES} = n · E(X) en ${SS} = √n · σ(X).` : `Voor het gemiddelde: ${EXB} = E(X) en ${SXB} = σ(X) / √n.`, rule: kind === "sum" ? "De verwachting gaat keer n, de standaardafwijking maar keer √n." : "Het gemiddelde spreidt minder: deel σ door √n." },
+                    { title: "Stap 3: Invullen", body: `${fE} en ${fS}.`, rule: "Reken met de exacte waarde; rond pas aan het eind af." },
+                    { title: "Stap 4: Uitkomst", body: `${eLab} = ${nl(E)} en ${sLab} = ${Stxt}.`, rule: kind === "sum" ? "Som: E × n, σ × √n." : "Gemiddelde: E blijft gelijk, σ / √n." }
                 ];
-                P.banners = [[], [hypLine, distLine], [`<strong>${ineqHtml}</strong>`, `zoek de ${side === "gt" ? "kleinste" : "grootste"} g`],
-                    [`P(${VX} ${opH} ${prev}) ≈ ${pv(prev)} &gt; ${nl(alpha)}`, `P(${VX} ${opH} ${g}) ≈ ${pv(g)} ≤ ${nl(alpha)}`, `<strong style="color: var(--emerald-dark);">g = ${g}: kritiek gebied ${VX} ${opH} ${g}</strong>`]];
-                P.bannersHidden = [null, null, null, [`Kansrekenen-app → Binomiale verdeling: n = ${n}, p = ${pObj.frac || pt(p)} → Volgende`, `Probeer zelf waarden van a bij ${side === "gt" ? "P(X ≥ a)" : "P(X ≤ a)"}`, `Schrijf op: g = …`]];
+                P.banners = [[], P.lines.rule, P.lines.fill, P.lines.res];
+                P.notebook = [`${fE} = ${nl(E)}`, `${fS} = ${Stxt}`];
                 return P;
             }
 
-            // Controle van een stap bij het binomiale kritieke gebied
-            function checkBinomKG(raw, P, q) {
-                raw = String(raw || "").replace(/\\(leq?|geq?)(?=[a-z])/g, "\\$1 ");
-                let s;
-                try { s = normalizeFormulaLatex(raw); } catch (e) { return { status: "error", msg: e.message }; }
-                s = s.replace(/(\d),(\d)/g, "$1.$2");
-                const opWant = P.kgSide === "gt" ? "≥" : "≤";
-                if (!q.calcShown) {
-                    const m = s.match(/^P\(X([≥≤<>])g\)([≤<=])(\d*\.?\d+)$/);
-                    if (!m) {
-                        if (/^g=/.test(s)) return { status: "warning", msg: `Schrijf eerst de ongelijkheid op: ${P.ineqHtml}. Daarna zoek je g met de NumWorks.` };
-                        return { status: "warning", msg: `Begin met de ongelijkheid voor de grens: ${P.ineqHtml}` };
-                    }
-                    const [, op, rel, av] = m;
-                    if (op !== opWant) {
-                        if ((op === ">" && opWant === "≥") || (op === "<" && opWant === "≤")) return { status: "error", msg: `Gebruik ${opWant}: de grens g hoort zelf bij het kritieke gebied. Dus ${P.ineqHtml}.` };
-                        return { status: "error", msg: `Het kritieke gebied ligt aan de kant van ${H1}: ${P.kgSide === "gt" ? "grote" : "kleine"} waarden. Schrijf ${P.ineqHtml}.` };
-                    }
-                    if (rel === "=") return { status: "error", msg: `Bij een binomiale verdeling kom je bijna nooit precies op α uit. Schrijf ${P.ineqHtml}.` };
-                    if (Math.abs(parseFloat(av) - P.alpha) > 1e-9) return { status: "error", msg: `Rechts hoort het significantieniveau α = ${nl(P.alpha)}.` };
-                    return { status: "step", calc: true, note: "Klaar voor de NumWorks", msg: "" };
+            // ---------- Som van verschillende variabelen ----------
+            function buildVer(category, a, b, k, story) {
+                k = k || 1;
+                const E = k * a.mu + b.mu;
+                const S = Math.sqrt(k * a.sd * a.sd + b.sd * b.sd);
+                const Stxt = exactTxt(S, k > 1 ? `√(${k} · ${nl(a.sd)}² + ${nl(b.sd)}²)` : `√(${nl(a.sd)}² + ${nl(b.sd)}²)`);
+                const text = story ? story.text(a, b, k)
+                    : `X en Y zijn onafhankelijk en normaal verdeeld: X met μ = ${nl(a.mu)} en σ = ${nl(a.sd)}, Y met μ = ${nl(b.mu)} en σ = ${nl(b.sd)}. T = ${k > 1 ? `X₁ + … + X${k === 2 ? "₂" : "<sub>" + k + "</sub>"} + Y (${k} keer X)` : "X + Y"}.`;
+                const P = {
+                    category, kind: "ver", a, b, k, E, S, Stxt, story, noFormula: true,
+                    label: story ? `${story.icon} totaal T${k > 1 ? " (" + k + " stuks + 1)" : ""}` : `T = ${k > 1 ? k + "·X" : "X"} + Y: E(T), σ(T)`,
+                    equationLatex: "\\text{Som}",
+                    storyHtml: `${text} <strong>Bereken E(T) en σ(T).</strong>`,
+                    ruleE: `De verwachtingen tel je op: E(T) = ${k > 1 ? k + " · " : ""}E(X) + E(Y).`,
+                    ruleS: `De varianties tel je op: σ(T) = √(${k > 1 ? k + " · " : ""}σ(X)² + σ(Y)²).`,
+                    solvedMsg: "Uitstekend! Verwachtingen en varianties opgeteld.",
+                    target: 0, decimals: 2, ctx: { dist: { type: "norm" }, vars: {} }
+                };
+                P.btnHtml = P.label;
+                P.forms = [eSigmaForm(P)];
+                P.forms[0].animStep = 3;
+                const fE = `E(T) = ${k > 1 ? k + " · " : ""}${nl(a.mu)} + ${nl(b.mu)}`;
+                const fS = `σ(T) = √(${k > 1 ? k + " · " : ""}${nl(a.sd)}² + ${nl(b.sd)}²)`;
+                P.lines = { given: [`X: μ = ${nl(a.mu)}, σ = ${nl(a.sd)}`, `Y: μ = ${nl(b.mu)}, σ = ${nl(b.sd)}`].concat(k > 1 ? [`${k} keer X`] : []),
+                    rule: [`E(T) = ${k > 1 ? k + " · " : ""}E(X) + E(Y)`, `σ(T) = √(${k > 1 ? k + " · " : ""}σ(X)² + σ(Y)²)`], fill: [fE, fS], res: [`E(T) = ${nl(E)}`, `σ(T) = ${Stxt}`] };
+                P.explanations = [
+                    { title: "Stap 1: De opgave", body: text, rule: "T is een som van onafhankelijke toevalsvariabelen." },
+                    { title: "Stap 2: Regels", body: `Verwachtingen tel je op. Bij onafhankelijke variabelen tel je de varianties (σ²) op, niet de standaardafwijkingen.${k > 1 ? ` Voor ${k} keer X: variantie ${k} · σ(X)² (wortel-n-wet).` : ""}`, rule: "σ(X + Y) = √(σ(X)² + σ(Y)²)." },
+                    { title: "Stap 3: Invullen", body: `${fE} en ${fS}.`, rule: "Eerst kwadrateren, optellen, dan pas de wortel." },
+                    { title: "Stap 4: Uitkomst", body: `E(T) = ${nl(E)} en σ(T) = ${Stxt}.`, rule: "Standaardafwijkingen mag je nooit zomaar optellen." }
+                ];
+                P.banners = [[], P.lines.rule, P.lines.fill, P.lines.res];
+                P.notebook = [`${fE} = ${nl(E)}`, `${fS} = ${Stxt}`];
+                return P;
+            }
+
+            // ---------- Steekproefgrootte n ----------
+            // kind "mean": σ(X̄) ≤ c → kleinste n; kind "sum": σ(S) ≤ c → grootste n
+            function buildN(category, kind, sd, c, story) {
+                const r = kind === "mean" ? Math.pow(sd / c, 2) : Math.pow(c / sd, 2);
+                const nAns = kind === "mean" ? Math.ceil(r - 1e-9) : Math.floor(r + 1e-9);
+                const sLab = kind === "mean" ? SXB : SS;
+                const cond = `${sLab} ≤ ${nl(c)}`;
+                const text = story
+                    ? (kind === "mean" ? `${story.base(story.mus[0], sd)} Hoeveel ${story.many} moet je minstens nemen zodat de standaardafwijking van ${story.icon === "☕" ? "de gemiddelde inhoud" : "het gemiddelde gewicht"} hoogstens ${nl(c)} ${story.unit} is?`
+                        : `${story.base(story.mus[0], sd)} Hoeveel ${story.many} mogen er hoogstens samen zijn zodat de standaardafwijking van het totaal hoogstens ${nl(c)} ${story.unit} is?`)
+                    : (kind === "mean" ? `X heeft σ = ${nl(sd)}. ${XB} is het gemiddelde van n onafhankelijke waarnemingen van X. Hoe groot moet n minstens zijn zodat ${cond}?`
+                        : `X heeft σ = ${nl(sd)}. S is de som van n onafhankelijke waarnemingen van X. Hoe groot mag n hoogstens zijn zodat ${cond}?`);
+                const P = {
+                    category, kind: "n", nKind: kind, sd, c, nAns, story, noFormula: true,
+                    label: story ? `${story.icon} ${kind === "mean" ? "minstens" : "hoogstens"} hoeveel ${story.many}?` : `σ = ${nl(sd)}: ${cond}, n = ?`,
+                    equationLatex: "\\text{n}",
+                    storyHtml: `${text} <strong>Bereken n.</strong>`,
+                    solvedMsg: "Uitstekend! Dit is de juiste steekproefgrootte.",
+                    target: 0, decimals: 0, ctx: { dist: { type: "norm" }, vars: {} }
+                };
+                P.btnHtml = P.label;
+                const eq = kind === "mean" ? `${nl(sd)} / √n ≤ ${nl(c)}` : `√n · ${nl(sd)} ≤ ${nl(c)}`;
+                const sq = kind === "mean" ? `√n ≥ ${nl(sd)} / ${nl(c)} = ${nl(roundTo(sd / c, 4))}` : `√n ≤ ${nl(c)} / ${nl(sd)} = ${nl(roundTo(c / sd, 4))}`;
+                const nn = kind === "mean" ? `n ≥ ${nl(roundTo(r, 4))}` : `n ≤ ${nl(roundTo(r, 4))}`;
+                const valAt = m => kind === "mean" ? sd / Math.sqrt(m) : sd * Math.sqrt(m);
+                P.forms = [{
+                    id: "n", phase: "pre", tag: "n", badge: "n",
+                    promptHtml: `Los de ongelijkheid ${eq} op en geef het antwoord als geheel getal.`,
+                    fields: [{ type: "text", labelHtml: "n =", numeric: true, width: "w-24" }],
+                    check: (vals) => {
+                        const v = h11Num(vals[0]);
+                        if (!Number.isFinite(v.v)) return { status: "wrong", msg: "Vul een getal in." };
+                        if (Math.abs(v.v - Math.round(v.v)) > 1e-9) return { status: "wrong", msg: "n is een aantal: geef een geheel getal." };
+                        const m = Math.round(v.v);
+                        if (m === nAns) return { status: "ok" };
+                        if (Math.abs(m - (kind === "mean" ? sd / c : c / sd)) < 0.6) return { status: "wrong", msg: `Dat is √n. Kwadrateer nog: n ${kind === "mean" ? "≥" : "≤"} (${kind === "mean" ? nl(sd) + " / " + nl(c) : nl(c) + " / " + nl(sd)})².` };
+                        if (kind === "mean" && m === nAns - 1) return { status: "wrong", msg: `Bij n = ${m} is ${SXB} = ${nl(roundTo(valAt(m), 3))}; dat is nog groter dan ${nl(c)}. Rond naar boven af.` };
+                        if (kind === "sum" && m === nAns + 1) return { status: "wrong", msg: `Bij n = ${m} is ${SS} = ${nl(roundTo(valAt(m), 3))}; dat is al groter dan ${nl(c)}. Rond naar beneden af.` };
+                        if (kind === "mean" && m > nAns) return { status: "wrong", msg: `Met n = ${m} lukt het ook, maar het kan met minder. Gevraagd is de kleinste n.` };
+                        if (kind === "sum" && m < nAns) return { status: "wrong", msg: `Met n = ${m} lukt het ook, maar er mogen er meer. Gevraagd is de grootste n.` };
+                        if (kind === "mean" && Math.abs(m - Math.ceil(sd / c)) < 1e-9) return { status: "wrong", msg: `Let op de wortel: ${SXB} = σ / √n, dus √n ≥ ${nl(sd)} / ${nl(c)}.` };
+                        return { status: "wrong", msg: `n klopt niet. Stel de ongelijkheid op: ${eq}.` };
+                    },
+                    summaryHtml: () => `n = ${nAns}`,
+                    animStep: 3
+                }];
+                P.lines = { given: [`σ(X) = ${nl(sd)}`, `eis: ${cond}`], rule: [kind === "mean" ? `${SXB} = σ / √n` : `${SS} = √n · σ`, eq], fill: [sq, nn], res: [`n = ${nAns}`] };
+                P.explanations = [
+                    { title: "Stap 1: De opgave", body: text, rule: "Stel een ongelijkheid op met de wortel-n-wet." },
+                    { title: "Stap 2: Ongelijkheid", body: `${kind === "mean" ? `${SXB} = σ / √n` : `${SS} = √n · σ`}, dus ${eq}.`, rule: kind === "mean" ? "Hoe groter n, hoe kleiner σ(X̄)." : "Hoe groter n, hoe groter σ(S)." },
+                    { title: "Stap 3: Oplossen", body: `${sq}, dus ${nn}.`, rule: "Kwadrateer om √n weg te werken." },
+                    { title: "Stap 4: Afronden", body: kind === "mean" ? `n moet minstens ${nl(roundTo(r, 4))} zijn, dus n = ${nAns} (naar boven afronden).` : `n mag hoogstens ${nl(roundTo(r, 4))} zijn, dus n = ${nAns} (naar beneden afronden).`, rule: "Controleer: vul n in en kijk of aan de eis is voldaan." }
+                ];
+                P.banners = [[], P.lines.rule, P.lines.fill, P.lines.res];
+                P.notebook = [eq, sq, `${nn}, dus n = ${nAns}`];
+                return P;
+            }
+
+            // ---------- Kans met een som of gemiddelde ----------
+            // ev: { type: "lt"|"gt", a }
+            function buildKans(category, kind, mu, sd, n, ev, story) {
+                const E = kind === "sum" ? n * mu : mu;
+                const S = kind === "sum" ? sd * Math.sqrt(n) : sd / Math.sqrt(n);
+                const V = kind === "sum" ? "S" : "X̄", VH = varHtml(V);
+                const target = ev.type === "lt" ? normCdf(ev.a, E, S) : 1 - normCdf(ev.a, E, S);
+                const rounded = nl(roundTo(target, 3), 3);
+                const notH = `P(${VH} ${ev.type === "lt" ? "&lt;" : "&gt;"} ${nl(ev.a)})`;
+                const nwH = `P(${VH} ${ev.type === "lt" ? "≤" : "≥"} ${nl(ev.a)})`;
+                const sExact = kind === "sum" ? `${nl(sd)} · √${n}` : `${nl(sd)} / √${n}`;
+                const sNum = kind === "sum" ? `${pt(sd)}*√${n}` : `${pt(sd)}/√${n}`;
+                const Stxt = exactTxt(S, sExact);
+                const sLab = kind === "sum" ? SS : SXB, eLab = kind === "sum" ? ES : EXB;
+                const unit = story ? " " + story.unit : "";
+                const what = story ? (kind === "sum" ? story.sumWhat(n) : story.meanWhat(n)) : (kind === "sum" ? `de som van n = ${n} onafhankelijke waarnemingen van X` : `het gemiddelde van n = ${n} onafhankelijke waarnemingen van X`);
+                const word = ev.type === "lt" ? "kleiner dan" : "groter dan";
+                const P = {
+                    category, kind, mu, sd, n, E, S, ev, target, rounded, story, probVar: V,
+                    decimals: 3, notationHtml: notH, nwHtml: nwH,
+                    ctx: { dist: { type: "norm" }, vars: { "μ": E, "σ": S } },
+                    label: story ? `${story.icon} kans: ${kind === "sum" ? "totaal" : "gemiddelde"} ${word} ${nl(ev.a)}${unit}` : `μ = ${nl(mu)}, σ = ${nl(sd)}, n = ${n}: ${notH}`,
+                    equationLatex: "\\text{Kans}",
+                    storyHtml: `${story ? story.base(mu, sd) : `X is normaal verdeeld met μ = ${nl(mu)} en σ = ${nl(sd)}.`} ${VH} is ${what}. <strong>Bereken de kans dat ${VH} ${word} ${nl(ev.a)}${unit} is.</strong> <span style="color:var(--text-soft)">(Rond af op 3 decimalen.)</span>`
+                };
+                P.btnHtml = P.label;
+                const wrongs = [];
+                const addW = (v, msg) => { if (Number.isFinite(v) && Math.abs(v - target) > 1e-6) wrongs.push({ value: v, msg }); };
+                addW(1 - target, "Je hebt de verkeerde kant van de grens genomen.");
+                const tail = (m, s) => ev.type === "lt" ? normCdf(ev.a, m, s) : 1 - normCdf(ev.a, m, s);
+                addW(tail(E, sd), `Je rekent met σ = ${nl(sd)} van één waarneming. Gebruik de wortel-n-wet: ${sLab} = ${sExact}.`);
+                if (kind === "sum") addW(tail(E, sd * n), `Let op: ${SS} = √n · σ(X), niet n · σ(X).`);
+                else addW(tail(E, sd / n), `Let op: ${SXB} = σ(X) / √n, niet σ(X) / n.`);
+                P.eventHint = (v) => { const w = wrongs.find(x => Math.abs(x.value - v) < 1e-6); return (w ? w.msg + " " : "") + `Schrijf ${notH}.`; };
+                P.valueHint = (v, tol) => { const w = wrongs.find(x => Math.abs(x.value - v) <= Math.max(tol, 1e-9)); return w ? w.msg : ""; };
+                P.isNwReady = (ast) => {
+                    if (containsNode(ast, nd => nd.op === "func")) return true;
+                    if (ast.op !== "prob") return false;
+                    const e = ast.event;
+                    return !e.eq && (!e.lo || e.loIncl) && (!e.hi || e.hiIncl);
+                };
+                P.nwNeededMsg = `Goed! Op de NumWorks gebruik je ≤ of ≥. Bij een normale verdeling is ${notH} = ${nwH}. Schrijf die vorm erachter: ${notH} = ${nwH} =`;
+                P.paramSpec = wnParamSpec({
+                    mu: E, sd: S, sigma1: sd, n, kind, exactTxt: sExact,
+                    muWrong: kind === "sum" ? [{ v: mu, msg: `Voor de som is μ = ${ES} = n · E(X) = ${n} · ${nl(mu)}.` }] : [{ v: mu * n, msg: `Voor het gemiddelde is μ = ${EXB} = E(X) = ${nl(mu)}.` }],
+                    nextMsg: `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${notH} ≈ … (3 decimalen).`
+                });
+                const wnf = wnForm({ kind, mu, sd, n, askMsg: `Schrijf nu de kansnotatie op, zonder antwoord, bijvoorbeeld ${notH} =`, animStep: 1 });
+                P.forms = [wnf];
+                P.paramsKnownAfter = "wn";
+                if (story) {
+                    const groups = kind === "sum" ? story.sumGroups : story.meanGroups;
+                    P.forms = [{
+                        id: "xdef", phase: "pre", tag: V, badge: `${V} benoemd`,
+                        promptHtml: `Schrijf eerst op wat ${VH} is.`,
+                        modelHtml: `${VH} is ${what}`,
+                        fields: [{ type: "text", labelHtml: `${VH} is`, width: "flex-1 min-w-[200px]", placeholder: kind === "sum" ? "het totale …" : "het gemiddelde …" }],
+                        check: (vals) => {
+                            const r = h11TextCheck(vals[0], { groups, strip: /^((x|s)\s+is\s+)?/, emptyMsg: `Vul in wat ${V} is.`, wrongMsg: `Waar gaat het om? Bijvoorbeeld: ${VH} is ${what}.` });
+                            if (r.status === "wrong") return r;
+                            if (kind === "mean" && !/gemiddel/i.test(vals[0])) return { status: "wrong", msg: `${VH} is een gemiddelde. Schrijf: ${VH} is het gemiddelde …` };
+                            if (kind === "sum" && /gemiddel/i.test(vals[0])) return { status: "wrong", msg: `${VH} is geen gemiddelde maar een totaal (de som).` };
+                            return r;
+                        },
+                        summaryHtml: (vals) => `${VH} is ${String(vals[0]).replace(/[<>&]/g, "").replace(/^\s*((x̄|x|s)\s+is\s+)/i, "")}`,
+                        askMsg: `Pas nu de wortel-n-wet toe: schrijf ${eLab} en ${sLab} op.`
+                    }, wnf];
                 }
-                // Na de NumWorks: tussenstappen P(X ≥ k) ≈ … of het antwoord g = …
-                const mg = s.match(/^g=(\d+)$/);
-                if (mg) {
-                    const v = +mg[1];
-                    if (v === P.g) return { status: "solved" };
-                    const t = k => nl(roundTo(P.kgSide === "gt" ? tailUp(k, P.n, P.p) : tailLo(k, P.n, P.p), 3), 3);
-                    const inside = P.kgSide === "gt" ? v > P.g : v < P.g;
-                    if (inside) return { status: "error", msg: `Bij g = ${v} is de kans ook ≤ ${nl(P.alpha)}, maar het kan nog ${P.kgSide === "gt" ? "kleiner" : "groter"}. Gevraagd is de ${P.kgSide === "gt" ? "kleinste" : "grootste"} g.` };
-                    return { status: "error", msg: `Bij g = ${v} is P(X ${opWant} ${v}) ≈ ${t(v)}; dat is groter dan α = ${nl(P.alpha)}. Probeer een ${P.kgSide === "gt" ? "grotere" : "kleinere"} g.` };
-                }
-                let parts;
-                try { parts = parseChain(raw); } catch (e) { return { status: "error", msg: e.message }; }
-                if (parts[0].ast.op === "prob" && parts.length >= 2) {
-                    let vals;
-                    try { vals = parts.map(pp => evalAst(pp.ast, P.ctx)); } catch (e) { return { status: "error", msg: e.message }; }
-                    for (let i = 1; i < parts.length; i++) {
-                        if (Math.abs(vals[i] - vals[0]) > partTolerance(parts[i].ast, 1e-7)) return { status: "error", msg: "Deze kans klopt niet. Lees de uitkomst nog eens af op de NumWorks." };
-                    }
-                    const big = vals[0] > P.alpha + 1e-12;
-                    return { status: "step", note: big ? "&gt; α" : "≤ α", msg: `Goed: deze kans is ${big ? "groter dan" : "kleiner dan of gelijk aan"} α = ${nl(P.alpha)}. Schrijf tot slot op: g = …` };
-                }
-                return { status: "warning", msg: "Schrijf het antwoord op als g = … (een geheel getal)." };
+                const side = ev.type === "lt" ? "links" : "rechts";
+                P.explanations = [
+                    { title: "Stap 1: De opgave", body: `${VH} is ${what}. Gevraagd: de kans dat ${VH} ${word} ${nl(ev.a)} is.`, rule: "Een som of gemiddelde van normaal verdeelde waarden is ook normaal verdeeld." },
+                    { title: "Stap 2: Wortel-n-wet", body: `${eLab} = ${kind === "sum" ? `${n} · ${nl(mu)} = ${nl(E)}` : nl(E)} en ${sLab} = ${sExact}${Math.abs(S - roundTo(S, 4)) < 1e-9 ? " = " + nl(S) : ""}. Dus ${VH} is normaal verdeeld met μ = ${nl(E)} en σ = ${Stxt}.`, rule: kind === "sum" ? "Som: E × n, σ × √n." : "Gemiddelde: E blijft gelijk, σ / √n." },
+                    { title: "Stap 3: Kansnotatie", body: `${notH} is het gebied ${side} van ${nl(ev.a)}. Bij een normale verdeling is ${notH} = ${nwH}.`, rule: "Schrijf eerst de kansnotatie op, dan de NumWorks-vorm met ≤ of ≥." },
+                    { title: "Stap 4: NumWorks & antwoord", body: `Kansrekenen-app → Normale verdeling → μ = ${pt(E)}, σ = ${sNum} → Volgende → ${ev.type === "lt" ? "P(X ≤ a)" : "P(X ≥ a)"} met ${pt(ev.a)}. Uitkomst ${String(+target.toPrecision(7))}, dus ${notH} ≈ <strong>${rounded}</strong>.`,
+                      hiddenBody: `Kansrekenen-app → Normale verdeling → μ = ${pt(E)}, σ = ${sNum} → Volgende. Kies zelf het symbool, vul de grens in en rond af op 3 decimalen.`,
+                      valueBody: `De NumWorks geeft ${String(+target.toPrecision(7))}. Rond zelf af op 3 decimalen: ${notH} ≈ …`,
+                      noParamsBody: `${VH} is ${what}. Bereken met de wortel-n-wet μ en σ van ${VH}; die vul je straks zelf in.`,
+                      rule: "Rond af op 3 decimalen." }
+                ];
+                P.explanations[1].noParamsBody = P.explanations[3].noParamsBody;
+                P.banners = [
+                    [],
+                    [`${eLab} = ${nl(E)}`, `${sLab} = ${Stxt}`, `<strong>${VH} is normaal verdeeld</strong>`],
+                    [`Gebied ${side} van ${nl(ev.a)}`, `<strong>${notH}</strong> = ${nwH}`],
+                    [`NumWorks: ${nwH} = ${String(+target.toPrecision(7))}`, `<strong style="color: var(--emerald-dark);">${notH} ≈ ${rounded}</strong>`]
+                ];
+                P.bannersNoParams = [null, [`${eLab} = ?`, `${sLab} = ? <span style="color:var(--text-soft)">(wortel-n-wet, vul je zelf in)</span>`], null, null];
+                P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(E)}, σ = ${sNum} → Volgende`, `Kies nu zelf het symbool en vul de grens in`, `Schrijf zelf op: ${notH} ≈ … (3 decimalen)`]];
+                P.bannersValue = [null, null, null, [`NumWorks: ${nwH} = ${String(+target.toPrecision(7))}`, `Rond nu zelf af: ${notH} ≈ … (3 decimalen)`]];
+                P.notebook = (story ? [`${VH} is ${what}`] : []).concat([
+                    wnf.line,
+                    `${VH} is <strong>normaal</strong> verdeeld met μ = ${nl(E)} en σ = ${Stxt}`,
+                    `${notH} = ${nwH} ≈ ${rounded}`]);
+                return P;
             }
 
             // ---------- Generator ----------
-            function generateBinomToets(catChoice, mode) {
-                const cats = [CAT_BH, CAT_BP, CAT_B2, CAT_BK];
+            function niceS(v) { return Math.abs(v - roundTo(v, 2)) < 1e-9; }
+            function generateWortel(catChoice, mode) {
+                const cats = [CAT_SOM, CAT_GEM, CAT_VER, CAT_KANS, CAT_N];
                 const cat = catChoice === "mixed" ? randChoice(cats) : catChoice;
-                const useStory = cat === CAT_BH || mode === "verhaal" || (mode === "mixed" && Math.random() < 0.5);
-                for (let tries = 0; tries < 150; tries++) {
-                    const alpha = randChoice([0.05, 0.05, 0.01, 0.1]);
-                    let st = null, side, pObj, n;
-                    if (useStory) {
-                        const pool = BT_STORIES.filter(s => cat === CAT_B2 ? s.sides.includes("ne") : cat === CAT_BH ? true : s.sides.some(x => x !== "ne"));
-                        st = randChoice(pool);
-                        side = cat === CAT_B2 ? "ne" : randChoice(cat === CAT_BH ? st.sides : st.sides.filter(x => x !== "ne"));
-                        pObj = randChoice(st.p0s); n = randChoice(st.ns);
-                    } else {
-                        side = cat === CAT_B2 ? "ne" : randChoice(["lt", "gt"]);
-                        pObj = { v: randChoice([0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, 0.8]) };
-                        n = randChoice([20, 25, 30, 40, 50, 60]);
+                const useStory = mode === "verhaal" || (mode === "mixed" && Math.random() < 0.5);
+                for (let tries = 0; tries < 80; tries++) {
+                    if (cat === CAT_SOM || cat === CAT_GEM) {
+                        const kind = cat === CAT_SOM ? "sum" : "mean";
+                        let mu, sd, n, st = null;
+                        if (useStory) { st = randChoice(WN_STORIES); mu = randChoice(st.mus); sd = randChoice(st.sigmas); n = randChoice(st.ns); }
+                        else { mu = randInt(4, 40) * 5; sd = randChoice([2, 3, 4, 5, 6, 8, 10, 12]); n = randChoice([4, 9, 16, 25, 36, 49, 64, 100, 10, 20, 50]); }
+                        const P = buildES(cat, kind, mu, sd, n, st);
+                        if (!niceS(P.S) && Math.abs((roundTo(P.S * 100, 6) % 1) - 0.5) < 0.05) continue;
+                        return P;
                     }
-                    const p = pObj.v;
-                    if (cat === CAT_BH) {
-                        return buildHypOnly(cat, {
-                            param: "p", value: p, valTxt: pObj.frac, side, alpha, alphaPct: Math.random() < 0.5,
-                            text: `${st.claim(p)} ${st.susp[side]} ${st.obs(n, Math.round(n * p))}`.replace(/\s+$/, ""),
-                            susp: st.susp[side], label: `${st.icon} hypothesen`, claimShort: `p = ${pTxtOf(pObj)}`, suspShort: st.h1[side](p),
-                            xform: xFormBinom(st), xNotebook: `${VX} is het aantal ${st.xUnit}`
-                        });
+                    if (cat === CAT_VER) {
+                        if (useStory) {
+                            const st = randChoice(VER_STORIES);
+                            const a = { mu: randChoice(st.a.mus), sd: randChoice(st.a.sds) }, b = { mu: randChoice(st.b.mus), sd: randChoice(st.b.sds) };
+                            const P = buildVer(cat, a, b, st.ks ? randChoice(st.ks) : 1, st);
+                            if (!niceS(P.S) && Math.abs((roundTo(P.S * 100, 6) % 1) - 0.5) < 0.05) continue;
+                            return P;
+                        }
+                        const trip = randChoice([[3, 4], [6, 8], [5, 12], [8, 15], [2, 3], [4, 5], [10, 24]]);
+                        const a = { mu: randInt(4, 30) * 5, sd: trip[0] }, b = { mu: randInt(4, 30) * 5, sd: trip[1] };
+                        const k = Math.random() < 0.3 ? randChoice([2, 3, 4]) : 1;
+                        const P = buildVer(cat, a, b, k, null);
+                        if (!niceS(P.S) && Math.abs((roundTo(P.S * 100, 6) % 1) - 0.5) < 0.05) continue;
+                        return P;
                     }
-                    const sd = Math.sqrt(n * p * (1 - p));
-                    const two = side === "ne";
-                    const aEff = two ? alpha / 2 : alpha;
-                    const dir = side === "gt" ? 1 : side === "lt" ? -1 : randChoice([-1, 1]);
-                    if (cat === CAT_BK) {
-                        const g = binomKG(n, p, side, alpha);
-                        if (g === null || g <= 1 || g >= n - 1) continue;
-                        const obs = g + randChoice([-3, -2, -1, 0, 1, 2]);
-                        if (obs < 0 || obs > n) continue;
-                        return buildBinomToets(cat, { method: "kg", n, pObj, side, alpha, obs, story: st, alphaPct: Boolean(st) && Math.random() < 0.5 });
+                    if (cat === CAT_N) {
+                        const kind = Math.random() < 0.6 ? "mean" : "sum";
+                        const st = useStory ? randChoice(WN_STORIES) : null;
+                        const sd = st ? randChoice(st.sigmas) : randChoice([2, 3, 4, 5, 6, 8, 10, 12, 15]);
+                        const c = kind === "mean" ? roundTo(sd / (2 + Math.random() * 6), 1) : roundTo(sd * (2.2 + Math.random() * 5), 0);
+                        if (!(c > 0)) continue;
+                        const r = kind === "mean" ? Math.pow(sd / c, 2) : Math.pow(c / sd, 2);
+                        if (Math.abs(r - Math.round(r)) < 0.02 && Math.random() < 0.6) continue;     // meestal niet precies een geheel getal
+                        if (r < 3) continue;
+                        return buildN(cat, kind, sd, c, st);
                     }
-                    const obs = Math.round(n * p + dir * (1 + Math.random() * 2) * sd);
-                    if (obs < 0 || obs > n) continue;
-                    const upper = side === "gt" || (two && obs > n * p);
-                    const pval = upper ? tailUp(obs, n, p) : tailLo(obs, n, p);
-                    if (!(pval > 0.002 && pval < 0.3)) continue;
-                    if (Math.abs(roundTo(pval, 3) - aEff) < 0.004 || Math.abs(pval - aEff) < 0.003) continue;
-                    if (Math.abs(roundTo(pval * 1000, 6) % 1 - 0.5) < 0.02) continue;
-                    return buildBinomToets(cat, { method: "p", n, pObj, side, alpha, obs, story: st, alphaPct: Boolean(st) && Math.random() < 0.5 });
+                    // Kans
+                    const kind = Math.random() < 0.5 ? "sum" : "mean";
+                    let mu, sd, n, st = null;
+                    if (useStory) { st = randChoice(WN_STORIES); mu = randChoice(st.mus); sd = randChoice(st.sigmas); n = randChoice(st.ns); }
+                    else { mu = randInt(4, 40) * 5; sd = randChoice([2, 3, 4, 5, 6, 8, 10, 12]); n = randChoice([4, 9, 16, 25, 36, 49, 64]); }
+                    const E = kind === "sum" ? n * mu : mu, S = kind === "sum" ? sd * Math.sqrt(n) : sd / Math.sqrt(n);
+                    const type = randChoice(["lt", "gt"]);
+                    const step = S >= 5 ? 1 : S >= 1 ? 0.5 : 0.1;
+                    const a = roundTo(Math.round((E + (type === "gt" ? 1 : -1) * (0.3 + Math.random() * 1.8) * S) / step) * step, 4);
+                    const P = buildKans(cat, kind, mu, sd, n, { type, a }, st);
+                    if (P.target > 0.01 && P.target < 0.99 && Math.abs(roundTo(P.target * 1000, 6) % 1 - 0.5) > 0.02) return P;
                 }
-                return buildBinomToets(cat, { method: "p", n: 30, pObj: { v: 0.4 }, side: "gt", alpha: 0.05, obs: 17, story: null });
+                return buildES(cat, "sum", 50, 4, 25, null);
             }
 
             // ---------- Animatiescherm ----------
-            function btQuestionChips(P, ctx, anim) {
-                const a = anim ? "anim-enter" : "none";
-                return [ctx.chipBox([{ html: `${H0}: p = ${pTxtOf(P.pObj)}`, type: "num" }], { badge: "bewering", animCls: a }),
-                        ctx.chipBox([{ html: `n = ${P.n}`, type: "num" }], { animCls: a }),
-                        ctx.chipBox([{ html: P.obsHtml, type: "group" }], { badge: "waarneming", animCls: a })];
+            function wnChips(P, ctx, list, type, badge, anim) {
+                return list.map((h, i) => ctx.chipBox([{ html: h, type: Array.isArray(type) ? type[i] : type }], { badge: i === 0 ? badge : undefined, animCls: anim ? "anim-enter" : "none" }));
             }
-            function nwTableScreen(P, rows, upTo) {
-                const body = document.createElement("div");
-                Object.assign(body.style, { padding: "6px 7px 10px", minHeight: "150px" });
-                const op = P.kgSide === "gt" ? "≥" : "≤";
-                let html = `<div style="text-align:center; color:#9aa0a6; font-size:10px; margin:2px 0 6px;">P(X${op}a) voor verschillende a</div><table style="width:100%; border-collapse:collapse; font-size:11.5px;">`;
-                rows.forEach((r, i) => {
-                    const show = i < upTo;
-                    const ok = r.v <= P.alpha + 1e-12;
-                    const isG = r.k === P.g;
-                    html += `<tr style="background:${show && isG ? "#fde9c3" : "#fff"}; border-top:1px solid #e3e5ea;"><td style="padding:3px 5px;">P(X${op}${r.k})</td><td style="padding:3px 5px; text-align:right; font-weight:${isG ? 800 : 400}; color:${show ? (ok ? "#047857" : "#b91c1c") : "#cbd5e1"};">${show ? String(+r.v.toPrecision(6)) : "…"}</td></tr>`;
-                });
-                body.innerHTML = html + "</table>";
-                return nwDevice("Binomiale verdeling", `n = ${P.n} p = ${pNum({ value: P.p, frac: P.pObj.frac })}`, body);
-            }
-            function renderBinomToets(P, k, ctx) {
-                if (P.hypOnly) return renderHypOnly(P, k, ctx);
+            function renderFormOnly(P, k, ctx) {
                 const col = stageColumn();
                 ctx.row.appendChild(col);
-                if (k === 0) { col.appendChild(chipsRow(ctx, btQuestionChips(P, ctx, true))); return; }
+                const L = P.lines;
+                if (k === 0) { col.appendChild(chipsRow(ctx, wnChips(P, ctx, L.given, "num", "gegeven", true))); return; }
+                if (k === 1) { if (!ctx.silent) ctx.Sound.ping(1); col.appendChild(chipsRow(ctx, wnChips(P, ctx, L.rule, "var2", P.kind === "ver" ? "regels" : P.kind === "n" ? "ongelijkheid" : "wortel-n-wet", true))); return; }
+                if (k === 2) {
+                    L.fill.forEach((h, i) => ctx.schedule(() => { if (!ctx.silent) ctx.Sound.ping(2 + i); col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: h, type: "var1" }], { animCls: "anim-enter" })])); }, 300 + i * 700));
+                    return;
+                }
+                if (!ctx.silent) ctx.Sound.success();
+                col.appendChild(chipsRow(ctx, wnChips(P, ctx, L.res, "var1", "uitkomst", true)));
+            }
+            function renderKansStep(P, k, ctx) {
+                const col = stageColumn();
+                ctx.row.appendChild(col);
+                const VH = varHtml(P.probVar);
+                const eLab = P.kind === "sum" ? ES : EXB, sLab = P.kind === "sum" ? SS : SXB;
+                const chart = () => buildNormalChart(P.E, P.S, { labels: [{ v: P.E, txt: nl(roundTo(P.E, 4)), bold: true }] });
+                if (k === 0) {
+                    col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: `μ = ${nl(P.mu)}`, type: "num" }], { badge: "één waarneming", animCls: "anim-enter" }), ctx.chipBox([{ html: `σ = ${nl(P.sd)}`, type: "num" }], { animCls: "anim-enter" }), ctx.chipBox([{ html: `n = ${P.n}`, type: "num" }], { animCls: "anim-enter" }), ctx.chipBox([{ html: `${P.notationHtml} = ?`, type: "group" }], { badge: "gevraagd", animCls: "anim-enter" })]));
+                    return;
+                }
                 if (k === 1) {
                     if (!ctx.silent) ctx.Sound.ping(1);
-                    col.appendChild(chipsRow(ctx, hypChips(Object.assign({}, P, { param: "p", value: P.p }), ctx, true)));
-                    col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: `onder ${H0}: n = ${P.n}, p = ${pTxtOf(P.pObj)}`, type: "one" }], { badge: "binomiaal", animCls: "anim-enter" })]));
-                    const chart = buildBinomChart(P.n, P.p);
-                    col.appendChild(chart.svg);
-                    ctx.schedule(() => { if (chart.bars[P.obs]) chart.bars[P.obs].setAttribute("fill", "#f59e0b"); }, 600);
+                    col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: `${eLab} = ${ctx.hideParams ? "?" : nl(P.E)}`, type: "var1" }], { badge: "wortel-n-wet", animCls: "anim-enter" }), ctx.chipBox([{ html: `${sLab} = ${ctx.hideParams ? "?" : (P.kind === "sum" ? nl(P.sd) + " · √" + P.n : nl(P.sd) + " / √" + P.n)}`, type: "var1" }], { animCls: "anim-enter" })]));
+                    if (!ctx.hideParams) { const c = chart(); c.svg.classList.add("anim-enter"); col.appendChild(c.svg); }
                     return;
                 }
                 if (k === 2) {
-                    const chart = buildBinomChart(P.n, P.p);
-                    if (P.method === "p") {
-                        col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: P.notationHtml, type: "var1" }], { badge: "overschrijdingskans", animCls: "anim-enter" })]));
-                        col.appendChild(chart.svg);
-                        const list = [];
-                        for (let i = P.lo; i <= P.hi; i++) list.push(i);
-                        list.forEach((i, j) => ctx.schedule(() => { chart.bars[i].setAttribute("fill", "#6366f1"); }, 400 + j * 40));
-                    } else {
-                        col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: P.ineqHtml, type: "var1" }], { badge: "grens van het kritieke gebied", animCls: "anim-enter" })]));
-                        col.appendChild(chart.svg);
-                    }
+                    const row = chipsRow(ctx, [ctx.chipBox([{ html: P.notationHtml, type: "var1" }], { badge: "kansnotatie", animCls: "anim-enter" })]);
+                    col.appendChild(row);
+                    const c = chart();
+                    col.appendChild(c.svg);
+                    c.marker(P.ev.a, nl(P.ev.a));
+                    ctx.schedule(() => { if (!ctx.silent) ctx.Sound.ping(2); if (P.ev.type === "lt") c.shade(-1e9, P.ev.a, null, 900, false); else c.shade(P.ev.a, 1e9, null, 900, true); }, 400);
+                    ctx.schedule(() => { row.appendChild(ctx.dot("=")); row.appendChild(ctx.chipBox([{ html: P.nwHtml, type: "var2" }], { badge: "NumWorks-vorm", animCls: "anim-flip" })); }, 1400);
                     return;
                 }
-                const rows = [{ sym: "n", desc: "Aantal proeven", val: String(P.n) }, { sym: "p", desc: "Kans op succes", val: P.pObj.frac || pt(P.p) }];
-                if (ctx.hideCalc) {
-                    nwParamsOnly(ctx, col, "Binomiale verdeling", rows, null, P.method === "p" ? `${P.notationHtml} ≈ …` : `<span class="math-var">g</span> = …`, P.method === "p" ? "kies zelf het symbool en de grens op je NumWorks" : "probeer zelf waarden van a op je NumWorks");
-                    return;
-                }
+                const sNum = P.kind === "sum" ? `${pt(P.sd)}*√${P.n}` : `${pt(P.sd)}/√${P.n}`;
+                const rows = [{ sym: "μ", desc: "Gemiddelde", val: pt(P.E) }, { sym: "σ", desc: "Standaardafwijking", val: sNum }];
+                if (ctx.hideCalc) { nwParamsOnly(ctx, col, "Normale verdeling", rows, "Laat een veld leeg om de bijbehorende waarde te berekenen.", `${P.notationHtml} ≈ …`, "kies zelf het symbool en de grens op je NumWorks"); return; }
                 const reveal = ctx.progressive();
-                const ps = nwParamScreen("Binomiale verdeling", rows);
+                const ps = nwParamScreen("Normale verdeling", rows, "Laat een veld leeg om de bijbehorende waarde te berekenen.");
                 col.appendChild(ps.el);
                 ps.select(0);
                 ctx.schedule(() => ps.fill(0), 450);
                 ctx.schedule(() => { ps.select(1); ps.fill(1); if (!ctx.silent) ctx.Sound.step(); }, 1000);
                 ctx.schedule(() => ps.select(2), 1550);
-                const decChip = () => {
-                    const hasPost = (P.forms || []).some(f => f.phase === "post");
-                    if (!hasPost) return;
-                    const done = ctx.formsDone === null || (P.forms || []).some(f => f.phase === "post" && ctx.formsDone[f.id]);
-                    if (done) {
-                        const txt = P.method === "p"
-                            ? `${P.rounded} ${P.reject ? "&lt;" : "&gt;"} ${P.two ? "½α" : "α"} = ${nl(P.aEff)} → ${H0} ${P.reject ? "verwerpen" : "niet verwerpen"}`
-                            : `${P.obsHtml} ligt ${P.reject ? "in" : "niet in"} het kritieke gebied → ${H0} ${P.reject ? "verwerpen" : "niet verwerpen"}`;
-                        col.appendChild(ctx.chipBox([{ html: txt, type: P.reject ? "var2" : "num" }], { badge: "besluit", animCls: "anim-enter" }));
-                    } else {
-                        col.appendChild(ctx.chipBox([{ html: P.method === "p" ? `vergelijk ${P.rounded} met ${P.two ? "½α" : "α"}` : "kritiek gebied → besluit", type: "one" }], { badge: "neem nu zelf een besluit", animCls: "anim-enter" }));
-                    }
-                };
-                if (P.method === "p") {
-                    let cs = null, chart = null;
-                    const kind = P.upper ? "ge" : "le";
-                    ctx.schedule(() => {
-                        col.innerHTML = "";
-                        chart = nwBinomChart(P.n, P.p);
-                        cs = nwCalcScreen("Binomiale verdeling", `n = ${P.n} p = ${P.pObj.frac || pt(P.p)}`, kind, chart.svg, ["le", "range", "ge", "eq"]);
-                        cs.setOpen(true);
-                        col.appendChild(cs.el);
-                    }, 2150);
-                    ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(P.obs); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
-                    ctx.schedule(() => { cs.setResult(String(+P.pval.toPrecision(7))); chart.highlight(P.lo, P.hi); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 3700);
-                    ctx.schedule(() => {
-                        reveal();
-                        if (ctx.hideAnswer) { col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" })); return; }
-                        if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "overschrijdingskans", animCls: "anim-enter" }));
-                        decChip();
-                    }, 4500);
-                } else {
-                    let tbl = null;
-                    P.rows.forEach((r, i) => ctx.schedule(() => {
-                        const el = nwTableScreen(P, P.rows, i + 1);
-                        if (tbl) tbl.replaceWith(el); else { col.innerHTML = ""; col.appendChild(el); }
-                        tbl = el;
-                        if (!ctx.silent) ctx.Sound.ping(Math.min(6, i + 1));
-                    }, 2150 + i * 450));
-                    const tEnd = 2150 + P.rows.length * 450 + 300;
-                    ctx.schedule(() => { reveal(); reveal(); }, tEnd);
-                    ctx.schedule(() => {
-                        reveal();
-                        if (ctx.hideAnswer) { col.appendChild(ctx.chipBox([{ html: `<span class="math-var">g</span> = …`, type: "one" }], { badge: "schrijf nu zelf de grens op", animCls: "anim-enter" })); return; }
-                        if (!ctx.silent) ctx.Sound.success();
-                        col.appendChild(ctx.chipBox([{ html: `<span class="math-var">g</span> = ${P.g} → kritiek gebied:&nbsp;${VX}&nbsp;${P.kgSide === "gt" ? "≥" : "≤"} ${P.g}`, type: "var1" }], { badge: "grens", animCls: "anim-enter" }));
-                        decChip();
-                    }, tEnd + 500);
-                }
+                let cs = null, nc = null;
+                ctx.schedule(() => {
+                    col.innerHTML = "";
+                    nc = nwNormChart(P.E, P.S);
+                    cs = nwCalcScreen("Normale verdeling", `μ = ${pt(P.E)} σ = ${pt(roundTo(P.S, 6))}`, P.ev.type === "lt" ? "le" : "ge", nc.svg, ["le", "range", "ge"]);
+                    cs.setOpen(true);
+                    col.appendChild(cs.el);
+                }, 2150);
+                ctx.schedule(() => { cs.setOpen(false); cs.fillInputs(pt(P.ev.a)); if (!ctx.silent) ctx.Sound.ping(2); }, 3000);
+                ctx.schedule(() => { cs.setResult(String(+P.target.toPrecision(7))); if (P.ev.type === "lt") nc.fill(-1e9, P.ev.a); else nc.fill(P.ev.a, 1e9); if (!ctx.silent) ctx.Sound.ping(4); reveal(); }, 3700);
+                ctx.schedule(() => {
+                    reveal();
+                    if (ctx.hideAnswer) col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ …`, type: "one" }], { badge: "rond nu zelf af en schrijf het antwoord op", animCls: "anim-enter" }));
+                    else { if (!ctx.silent) ctx.Sound.success(); col.appendChild(ctx.chipBox([{ html: `${P.notationHtml} ≈ ${P.rounded}`, type: "var1" }], { badge: "antwoord (3 decimalen)", animCls: "anim-enter" })); }
+                }, 4500);
             }
-            function renderBinomToetsPrev(P, k, ctx) {
-                if (P.hypOnly) return renderNormToetsPrev(P, k, ctx);
-                const boxes = k === 0 ? btQuestionChips(P, ctx, false) : k === 1 ? hypChips(Object.assign({}, P, { param: "p", value: P.p }), ctx, false)
-                    : [ctx.chipBox([{ html: P.method === "p" ? P.notationHtml : P.ineqHtml, type: "var1" }], { animCls: "none" })];
+            function renderWortelStep(P, k, ctx) { return P.noFormula ? renderFormOnly(P, k, ctx) : renderKansStep(P, k, ctx); }
+            function renderWortelPrev(P, k, ctx) {
+                let boxes;
+                if (P.noFormula) {
+                    const L = P.lines;
+                    const list = k === 0 ? L.given : k === 1 ? L.rule : L.fill;
+                    boxes = list.map(h => ctx.chipBox([{ html: h, type: k === 0 ? "num" : "var1" }], { animCls: "none" }));
+                } else {
+                    const eLab = P.kind === "sum" ? ES : EXB, sLab = P.kind === "sum" ? SS : SXB;
+                    boxes = k === 0 ? [ctx.chipBox([{ html: `${P.notationHtml} = ?`, type: "group" }], { animCls: "none" })]
+                        : k === 1 ? [ctx.chipBox([{ html: `${eLab} = ${ctx.hideParams ? "?" : nl(P.E)}`, type: "var1" }], { animCls: "none" }), ctx.chipBox([{ html: `${sLab} = ${ctx.hideParams ? "?" : P.kind === "sum" ? nl(P.sd) + " · √" + P.n : nl(P.sd) + " / √" + P.n}`, type: "var1" }], { animCls: "none" })]
+                        : [ctx.chipBox([{ html: P.notationHtml, type: "var1" }], { animCls: "none" })];
+                }
                 boxes.forEach(b => ctx.row.appendChild(b));
             }
 
             const APP = {
                 categories: [
-                    { name: CAT_BH, icon: "⚖️", cls: "bg-slate-50 border-slate-200" },
-                    { name: CAT_BP, icon: "📊", cls: "bg-emerald-50/50 border-emerald-200" },
-                    { name: CAT_B2, icon: "↔️", cls: "bg-amber-50/50 border-amber-200" },
-                    { name: CAT_BK, icon: "🚧", cls: "bg-indigo-50/50 border-indigo-200" }
+                    { name: CAT_SOM, icon: "➕", cls: "bg-slate-50 border-slate-200" },
+                    { name: CAT_GEM, icon: "⚖️", cls: "bg-emerald-50/50 border-emerald-200" },
+                    { name: CAT_VER, icon: "🧩", cls: "bg-amber-50/50 border-amber-200" },
+                    { name: CAT_KANS, icon: "📈", cls: "bg-indigo-50/50 border-indigo-200" },
+                    { name: CAT_N, icon: "🔢", cls: "bg-purple-50/50 border-purple-200" }
                 ],
-                generate: generateBinomToets,
+                generate: generateWortel,
                 parseCustom: () => null,
                 customError: "Eigen opgaven invoeren kan in dit lab niet. Kies een voorbeeld of klik op 🎲 Willekeurige opgave.",
-                renderStep: renderBinomToets,
-                renderPrev: renderBinomToetsPrev,
-                autoplayExtra: (P, k) => k === 1 ? 1000 : k === 2 ? 1400 : k === 3 ? (P.method === "kg" ? 3300 + (P.rows || []).length * 450 : 4900) : 300,
-                checkStep: (raw, P, q) => P.method === "kg" ? checkBinomKG(raw, P, q) : h11NotationStep(raw, P, q),
-                maxUnlocked: h11Unlocked,
-                lockHint: (P, q, k) => {
-                    if (P.hypOnly || k === 1) return "Vul eerst zelf de rij hierboven in (X en de hypothesen).";
-                    if (k === 2) return P.method === "kg" ? "Schrijf eerst zelf de ongelijkheid voor g op." : "Schrijf eerst zelf de overschrijdingskans op als kansnotatie, zonder antwoord.";
-                    return q.steps.length ? "Vul eerst zelf n en p in." : "Schrijf eerst de kansnotatie op en vul daarna n en p in.";
+                renderStep: renderWortelStep,
+                renderPrev: renderWortelPrev,
+                autoplayExtra: (P, k) => P.noFormula ? (k === 2 ? 1700 : 600) : (k === 1 ? 900 : k === 2 ? 1700 : k === 3 ? 4600 : 300),
+                checkStep: (raw, P, q) => h11NotationStep(raw, P, q),
+                maxUnlocked: (P, q) => {
+                    if (P.noFormula) return (P.forms || []).every(f => q.formsDone && q.formsDone[f.id]) ? 3 : 0;
+                    return q.calcShown ? 3 : q.steps.length > 0 ? 2 : (P.forms || []).every(f => q.formsDone && q.formsDone[f.id]) ? 1 : 0;
                 },
-                emptyMsg: "Schrijf eerst de kansnotatie op, bijvoorbeeld P(X ≥ 17) =",
-                solvedSuffix: "De toets is helemaal uitgevoerd."
+                lockHint: (P, q, k) => {
+                    if (P.noFormula) return P.kind === "n" ? "Bereken eerst zelf n." : "Bereken eerst zelf E en σ (de rij hierboven).";
+                    if (k === 1) return "Vul eerst zelf de rij hierboven in (de letter en de wortel-n-wet).";
+                    if (k === 2) return "Schrijf eerst zelf de kansnotatie op, zonder antwoord.";
+                    return "Vul eerst zelf μ en σ in (met de wortel-n-wet).";
+                },
+                emptyMsg: "Schrijf eerst de kansnotatie op, bijvoorbeeld P(S > 820) =",
+                solvedSuffix: "Dit is het juiste antwoord."
             };
-            const B = BT_STORIES;
+            const W = WN_STORIES, VS0 = VER_STORIES;
             APP.EXAMPLES = [
-                buildHypOnly(CAT_BH, { param: "p", value: 0.5, side: "gt", alpha: 0.05, text: `${B[0].claim()} ${B[0].susp.gt} ${B[0].obs(40, 26)}`, susp: B[0].susp.gt, label: "🪙 hypothesen", claimShort: "p = 0,5", suspShort: B[0].h1.gt(), xform: xFormBinom(B[0]), xNotebook: `${VX} is het aantal keer kop` }),
-                buildHypOnly(CAT_BH, { param: "p", value: 0.9, side: "lt", alpha: 0.01, alphaPct: true, text: `${B[3].claim(0.9)} ${B[3].susp.lt} ${B[3].obs(50, 41)}`, susp: B[3].susp.lt, label: "🌱 hypothesen", claimShort: "p = 0,9", suspShort: B[3].h1.lt(0.9), xform: xFormBinom(B[3]), xNotebook: `${VX} is het aantal zaadjes dat kiemt` }),
-                buildHypOnly(CAT_BH, { param: "p", value: 0.3, side: "ne", alpha: 0.05, text: `${B[5].claim(0.3)} ${B[5].susp.ne} ${B[5].obs(60, 24)}`, susp: B[5].susp.ne, label: "🗳️ hypothesen", claimShort: "p = 0,3", suspShort: B[5].h1.ne(0.3), xform: xFormBinom(B[5]), xNotebook: `${VX} is het aantal leerlingen dat lid is` }),
+                buildES(CAT_SOM, "sum", 50, 4, 25, null),
+                buildES(CAT_SOM, "sum", 150, 12, 8, W[0]),
+                buildES(CAT_SOM, "sum", 80, 12, 9, W[3]),
 
-                buildBinomToets(CAT_BP, { method: "p", n: 30, pObj: { v: 0.4 }, side: "gt", alpha: 0.05, obs: 17, story: null }),
-                buildBinomToets(CAT_BP, { method: "p", n: 40, pObj: { v: 0.5 }, side: "gt", alpha: 0.05, obs: 26, story: B[0] }),
-                buildBinomToets(CAT_BP, { method: "p", n: 50, pObj: { v: 0.9 }, side: "lt", alpha: 0.05, obs: 41, story: B[3], alphaPct: true }),
+                buildES(CAT_GEM, "mean", 50, 4, 16, null),
+                buildES(CAT_GEM, "mean", 200, 9, 36, W[2]),
+                buildES(CAT_GEM, "mean", 60, 4, 10, W[1]),
 
-                buildBinomToets(CAT_B2, { method: "p", n: 50, pObj: { v: 0.3 }, side: "ne", alpha: 0.05, obs: 22, story: null }),
-                buildBinomToets(CAT_B2, { method: "p", n: 60, pObj: { v: 1 / 6, frac: "1/6" }, side: "ne", alpha: 0.05, obs: 17, story: B[1] }),
-                buildBinomToets(CAT_B2, { method: "p", n: 60, pObj: { v: 0.3 }, side: "ne", alpha: 0.1, obs: 12, story: B[5] }),
+                buildVer(CAT_VER, { mu: 40, sd: 3 }, { mu: 65, sd: 4 }, 1, null),
+                buildVer(CAT_VER, { mu: 250, sd: 10 }, { mu: 600, sd: 24 }, 1, VS0[0]),
+                buildVer(CAT_VER, { mu: 60, sd: 4 }, { mu: 25, sd: 2 }, 6, VS0[1]),
 
-                buildBinomToets(CAT_BK, { method: "kg", n: 30, pObj: { v: 0.4 }, side: "gt", alpha: 0.05, obs: 17, story: null }),
-                buildBinomToets(CAT_BK, { method: "kg", n: 25, pObj: { v: 0.6 }, side: "gt", alpha: 0.05, obs: 20, story: B[2] }),
-                buildBinomToets(CAT_BK, { method: "kg", n: 80, pObj: { v: 0.1 }, side: "lt", alpha: 0.05, obs: 3, story: B[4] })
+                buildKans(CAT_KANS, "sum", 50, 4, 16, { type: "gt", a: 820 }, null),
+                buildKans(CAT_KANS, "mean", 150, 12, 9, { type: "lt", a: 145 }, W[0]),
+                buildKans(CAT_KANS, "sum", 80, 12, 9, { type: "gt", a: 760 }, W[3]),
+
+                buildN(CAT_N, "mean", 12, 1.5, null),
+                buildN(CAT_N, "mean", 9, 2, W[2]),
+                buildN(CAT_N, "sum", 4, 20, null)
             ];
 
             const EXAMPLES = APP.EXAMPLES;

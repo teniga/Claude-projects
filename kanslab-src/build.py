@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bouwt binomiaalLab.html, normaalLab.html en normaalToepassenLab.html.
+"""Bouwt alle labs, toetsen en het docentoverzicht.
 
 De opmaak en de oefen-/animatie-engine komen uit ../eLab.html; de wiskunde
 en de animaties per paragraaf staan in stats.js en app-*.js.
@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.7.0"
+VERSION = "1.7.1"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -711,7 +711,7 @@ APPS = [
         "explore_default": "P(rood,\\ blauw)=\\frac{5}{8}\\cdot\\frac{3}{7}",
     },
     {
-        "file": "binomiaalLab.html", "js": "app-binom.js",
+        "file": "binomiaalLab92.html", "js": "app-binom.js",
         "title": "BinomiaalLab — 9.2 De binomiale verdeling",
         "logo": "B(<span class=\"math-var\">n</span>,<span class=\"math-var\">p</span>)",
         "brand": "BinomiaalLab", "badge": "9.2 De binomiale verdeling",
@@ -738,7 +738,7 @@ APPS = [
         "explore_default": "n=10,\\ p=0.3,\\ P(X\\ge4)",
     },
     {
-        "file": "normaalLab.html", "js": "app-normaal.js",
+        "file": "normaalLab93.html", "js": "app-normaal.js",
         "title": "NormaalLab — 9.3 De normale verdeling",
         "logo": "N(<span class=\"math-var\">μ</span>,<span class=\"math-var\">σ</span>)",
         "brand": "NormaalLab", "badge": "9.3 De normale verdeling",
@@ -765,7 +765,7 @@ APPS = [
         "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<45)",
     },
     {
-        "file": "normaalToepassenLab.html", "js": "app-toepassen.js", "deps": ("MOD92", "MOD93"),
+        "file": "normaalToepassenLab94.html", "js": "app-toepassen.js", "deps": ("MOD92", "MOD93"),
         "title": "NormaalLab+ — 9.4 De normale verdeling toepassen",
         "logo": "<span class=\"math-var\">g</span>=?",
         "brand": "NormaalLab+", "badge": "9.4 De normale verdeling toepassen",
@@ -794,7 +794,7 @@ APPS = [
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=50, σ=4, P(X&lt;g)=0.05</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">σ=4, P(X&lt;1000)=0.02</code>',
         "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<g)=0.05",
     },    {
-        "file": "wortelNLab.html", "js": "app-wortel.js", "shared": ("shared-h11.js",),
+        "file": "wortelNLab111.html", "js": "app-wortel.js", "shared": ("shared-h11.js",),
         "title": "WortelLab — 11.1 De wortel-n-wet",
         "logo": "√<span class=\"math-var\">n</span>",
         "brand": "WortelLab", "badge": "11.1 De wortel-n-wet",
@@ -822,7 +822,7 @@ APPS = [
         "explore_default": "",
     },
     {
-        "file": "beslissenLab.html", "js": "app-beslissen.js", "shared": ("shared-h11.js",),
+        "file": "beslissenLab112.html", "js": "app-beslissen.js", "shared": ("shared-h11.js",),
         "title": "ToetsLab — 11.2 Beslissen op grond van een steekproef",
         "logo": "H<sub>0</sub>",
         "brand": "ToetsLab", "badge": "11.2 Beslissen op grond van een steekproef",
@@ -850,7 +850,7 @@ APPS = [
         "explore_default": "",
     },
     {
-        "file": "zijdigLab.html", "js": "app-zijdig.js", "shared": ("shared-h11.js",),
+        "file": "zijdigLab113.html", "js": "app-zijdig.js", "shared": ("shared-h11.js",),
         "title": "ToetsLab — 11.3 Eenzijdig en tweezijdig toetsen",
         "logo": "½α",
         "brand": "ToetsLab", "badge": "11.3 Eenzijdig en tweezijdig toetsen",
@@ -878,7 +878,7 @@ APPS = [
         "explore_default": "",
     },
     {
-        "file": "binomToetsLab.html", "js": "app-binomtoets.js", "shared": ("shared-h11.js",),
+        "file": "binomToetsLab114.html", "js": "app-binomtoets.js", "shared": ("shared-h11.js",),
         "title": "ToetsLab — 11.4 Binomiale toetsen",
         "logo": "p₀",
         "brand": "ToetsLab", "badge": "11.4 Binomiale toetsen",
