@@ -16,7 +16,12 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 | `binomiaalLab.html` | §9.2: binomiale verdeling |
 | `normaalLab.html` | §9.3: normale verdeling |
 | `normaalToepassenLab.html` | §9.4: onbekende μ/σ, kansvergelijking, normaal + binomiaal (twee delen) |
+| `wortelNLab.html` | §11.1: wortel-n-wet: som S, gemiddelde X̄, verschillende variabelen, kansen met S/X̄, steekproefgrootte n |
+| `beslissenLab.html` | §11.2: hypothesen, overschrijdingskans (één waarneming en X̄), kritiek gebied (eenzijdig) |
+| `zijdigLab.html` | §11.3: eenzijdig of tweezijdig, ½α, tweezijdig kritiek gebied (linker- en rechtergrens) |
+| `binomToetsLab.html` | §11.4: binomiale toetsen: X en hypothesen over p, overschrijdingskans, tweezijdig, kritiek gebied met P(X ≥ g) ≤ α |
 | `toetsH9.html` | Diagnostische toets H9 (§9.1 t/m §9.4), voor leerlingen |
+| `toetsH11.html` | Diagnostische toets H11 (§11.1 t/m §11.4), voor leerlingen |
 | `docentH9.html` | Klassenoverzicht, **alleen voor de docent** |
 | `lineairLab11.html` | H1 4 vwo, §1.1: lineaire formules (opstellen, tabel, grafiek, invullen, vergelijking) |
 | `lijnLab12.html` | H1 4 vwo, §1.2: een lijn door twee gegeven punten |
@@ -71,6 +76,34 @@ cd kanslab-src && python3 build.py
 - `app-*.js` zijn de modules per paragraaf. Elke module heeft de interface `APP`: `generate`, `parseCustom`, `renderStep`, `checkStep`, `maxUnlocked`, `lockHint`, `categories`, `EXAMPLES` enzovoort. De lab-configuratie staat in `APPS` in `build.py`.
 - `toets.js` bevat de logica van de toets. `shared-toets.js` bevat `ADVICE` (de vaardigheden met oefenadvies) en de controlecode. Die gebruikt zowel de toets als het docentoverzicht.
 - `docent.js` is het klassenoverzicht.
+
+### Toets H11 (`toetsH11.html`)
+- Wordt gebouwd uit `toets.js` (algemeen) plus `toets-h11.js` (`const CH`, zie "Toetsmodule voor meerdere hoofdstukken"). De eigen onderdelen gaan via de haakjes van `CH`: `isBlank`, `filled`, `checkPart`, `modelAnswer`, `editor`, `own` en `needNw`. Na de merge met H1 getest: dezelfde toetscode geeft dezelfde vragen en dezelfde feedback als vóór de ombouw.
+- Nieuwe soorten onderdelen: `form` (een invulrij uit de labs: X, hypothesen, wortel-n-wet, E en σ, n, besluit en conclusie), `eqH11` (vergelijking voor g), `ineq` (P(X ≥ g) ≤ α) en `gval` (g bij de binomiale toets).
+- De vaardigheden (11.1 Wortel-n-wet, 11.2 Hypothesen, …) en het advies staan in `ADVICE` in `shared-toets.js` (zodat ook het docentoverzicht ze kent). De controlecode en de Forms-link zijn dezelfde als bij H9 (één formulier per klas).
+- Invulrijen kunnen `modelHtml` hebben: de uitwerking die de toets na ronde 2 laat zien. Feedback in de toets wordt ingekort zodat het antwoord niet wordt voorgezegd (`sanitizeH11`).
+
+### Uitbreidingen voor H11 (Toetsen)
+- **Invulrijen ("forms")** in `engine-forms.js` (wordt door `build.py` in de engine geplakt). Een opgave kan `P.forms` hebben: rijen met tekstvakjes en keuzeknoppen, bijv. "X is het aantal …", H₀/H₁/α, het besluit en de conclusie.
+  - `phase: "pre"` komt vóór de formulestappen, `phase: "post"` na het goede antwoord (dan is de opgave pas klaar na de laatste rij).
+  - `P.noFormula`: de opgave bestaat alleen uit rijen (bijv. alleen hypothesen opstellen).
+  - Elke rij heeft `check(vals) → { status: "ok" | "typo" | "wrong", msg }`, `summaryHtml`, `askMsg` (de vervolgopdracht die na een goede rij verschijnt) en `animStep`.
+  - `P.paramsKnownAfter = "wn"`: tussenstappen en uitleg verbergen μ/σ tot die rij is ingevuld.
+  - De renderers krijgen `ctx.formsDone` (in de verkenmodus `null` = alles tonen) en `ctx.solved`.
+  - Oude labs merken er niets van: zonder `P.forms` doet de code niets.
+- **Parser**: `X̄` (`\overline{X}`) en `S` mogen nu binnen `P( … )` staan.
+- **`shared-h11.js`**: gedeelde code voor de H11-labs. De build-sleutel `"shared"` in `APPS` plakt zo'n bestand na `stats.js`. Erin staan:
+  - `h11Num` (komma, %, breuken en √, bijv. 12/√36) en `h11Match`;
+  - `hypForm` (H₀/H₁/α, met `valTxt` voor een breuk als 1/6), `decisionForm` (overschrijdingskans, ook ½α), `kgDecisionForm` (kritiek gebied), `conclusionOptions` (inclusief de denkfout "het is aangetoond");
+  - `wnParamSpec` (μ en σ met de wortel-n-wet, met gerichte foutmeldingen);
+  - `NT_STORIES`, `buildNormToets`, `generateNormToets`, `buildHypOnly` en de renderers voor de normale toets (§11.2, §11.3).
+- §11.4 (`app-binomtoets.js`) heeft een eigen stapcontrole voor het kritieke gebied: eerst de ongelijkheid `P(X ≥ g) ≤ α`, dan n en p, dan eventueel tussenstappen `P(X ≥ k) ≈ …`, en tot slot `g = …`.
+- Didactische keuzes H11 (met de docent afgesproken):
+  - notatie `P(X̄ ≥ 503) ≈ …`, met "onder H₀" erboven;
+  - beide methodes: overschrijdingskans én kritiek gebied;
+  - NumWorks Kansrekenen-app;
+  - **wortel-n-wet eerst opschrijven** (wens docent): bij elke opgave met X̄ of S vult de leerling eerst een rij `E(X̄) = …  σ(X̄) = …` in (`wnForm` in `shared-h11.js`), pas daarna de NumWorks. Tot dan staat σ(X̄) nergens in beeld;
+  - de conclusie altijd in de context, en nooit "aangetoond" bij niet verwerpen.
 
 ## Didactische wensen van de docent (belangrijk)
 - Notatie is **altijd** `P(X = …)` / `P(X ≤ …)` enz. De leerling schrijft eerst de notatie **zonder antwoord**, en zet die daarna om naar de NumWorks-vorm met ≤ of ≥. Bij de normale verdeling geldt alleen ≤/≥ als goed.
@@ -128,11 +161,10 @@ Nog open, voor ideeën en nieuwe hoofdstukken:
 - Hetzelfde kleursysteem en dezelfde navigatiebalk ook in ronde 1 (bijv. de knoppen per vraag grijs = leeg, blauw = ingevuld).
 - Docentmodus (wat erin moet, beslist de docent nog).
 - Automatisch inlezen en de accountnaam tonen (zie hieronder).
-- H11: nog geen labs of toets in deze repo. Het overzicht neemt H11 vanzelf mee zodra er een toets met vaardigheden "11.x …" is.
 - Leerpad: de keuze in het hoofdmenu (gemaakt door een collega) valt buiten deze repo.
 
 ## Toetsmodule voor meerdere hoofdstukken
-- `toets.js` is algemeen. Per hoofdstuk een bestand met `const CH = { id, title, all, sections, LEVELS, GEN, SECTION_NAME, makeParts(section, P) }`: `toets-h9.js`, `toets-h1.js`. In `build.py` staat de lijst `TOETSEN` (bestand, modules, kern, keuzes, standaard aantal vragen).
+- `toets.js` is algemeen. Per hoofdstuk een bestand met `const CH = { id, title, all, sections, LEVELS, GEN, SECTION_NAME, makeParts(section, P) }`: `toets-h9.js`, `toets-h1.js`, `toets-h11.js`. In `build.py` staat de lijst `TOETSEN` (bestand, modules, kern, keuzes, standaard aantal vragen).
 - Een onderdeel mag eigen `check(value) → {ok, msg}`, `model` (uitwerking, html) en `tb` (knoppen) hebben; type `line` = één formuleveld.
 - Nieuw hoofdstuk: labs als module in `module_wrappers` (exporteer de nakijkfuncties), een `toets-hX.js`, een regel in `TOETSEN`, de vaardigheden ("X.1 …") in `ADVICE` (`shared-toets.js`) en korte namen in `SHORT` (`docent.js`). Het docentoverzicht herkent het hoofdstuk aan het getal vóór de punt.
 - **Klas**: verplicht. Staat in de link (`toetsH1.html?klas=4V1`, dan vergrendeld) of de leerling typt hem. Hij gaat mee als begin van ONDERDEEL (`klas 4V1 · H1 compleet · 12 vragen`), dus het huidige formulier werkt zonder aanpassing; de controlecode dekt hem.
@@ -151,6 +183,7 @@ Nog open, voor ideeën en nieuwe hoofdstukken:
 - De gegevens blijven alleen in de browser (localStorage).
 
 ## Plannen voor later (met de docent besproken, nog niet gebouwd)
+0. **Docentmodule**: `docentLab.html` toont H1, H9 en H11 per klas (zie hierboven).
 1. **Nieuw hoofdstuk** (H10 enz.): dezelfde opzet met labs per paragraaf en een toets. Vaardigheden beginnen met het paragraafnummer (bijv. "10.2 …") en komen in `ADVICE`.
 2. **Totaaloverzicht over alle hoofdstukken**:
    - één Forms-formulier voor alle toetsen;

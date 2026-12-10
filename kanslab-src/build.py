@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -116,6 +116,7 @@ def build_head(c):
                                 </div>
                             </div>
                         </div>
+                        <div id="form-row" class="hidden mb-3 pb-3 border-b border-blue-100"></div>
                         <div id="param-row" class="hidden mb-3 pb-3 border-b border-blue-100">
                             <div class="flex items-center gap-3">
                                 <span id="param-tag" class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
@@ -214,7 +215,8 @@ RENDER_INNER = r'''            let currentBannerLines = [];
 
                 // Oefenmodus: een stap gaat pas open als de leerling dat deel zelf goed heeft gedaan
                 const curQ = questions[currentIndex];
-                const practiceQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved) ? curQ : null;
+                const practiceQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem && !curQ.solved && !curQ.answerDone) ? curQ : null;
+                const ownQ = (activeScreenMode === "practice" && Boolean(curQ) && curQ.problem === activeAnimProblem) ? curQ : null;
                 const maxOpen = (practiceQ && APP.maxUnlocked) ? APP.maxUnlocked(activeAnimProblem, practiceQ) : 3;
                 const isOpen = i => i <= maxOpen || Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(i));
 
@@ -243,7 +245,7 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 const helped = Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(animStep));
                 const hideAnswer = Boolean(practiceQ) && !helped;
                 const hideCalc = hideAnswer && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
-                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
+                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params && !(activeAnimProblem.paramsKnownAfter && practiceQ.formsDone && practiceQ.formsDone[activeAnimProblem.paramsKnownAfter]);
                 const exp0 = activeAnimProblem.explanations[animStep];
                 let exp = exp0;
                 if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
@@ -273,6 +275,9 @@ RENDER_INNER = r'''            let currentBannerLines = [];
 
                 const ctx = {
                     silent, Sound, speed: speedMult, hideAnswer, hideCalc, hideParams,
+                    // Invulrijen (H11): null = verkenmodus (alles tonen), anders de al goed ingevulde rijen
+                    formsDone: ownQ ? Object.assign({}, ownQ.formsDone || {}) : null,
+                    solved: ownQ ? Boolean(ownQ.solved) : true,
                     row: elStageRow,
                     schedule: scheduleAnim,
                     chipBox: buildChipBox,
@@ -323,6 +328,11 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         xdefInput.focus();
                         return;
                     }
+                    if (pendingForm(q)) {
+                        setFeedback("warning", "Vul eerst de rij hierboven in en controleer die.");
+                        Sound.error();
+                        return;
+                    }
                     if (awaitingTable(q)) {
                         setFeedback("warning", "Vul eerst de tabel in en controleer hem.");
                         Sound.error();
@@ -346,11 +356,23 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         q.steps.push({ latex: raw, isSolution: true, note: "Deel 1 goed!" });
                         q.stages = (q.stages || []).concat([{ problem: q.problem, steps: q.steps, xdef: q.xdef, params: q.params }]);
                         q.problem = q.problem.nextStage;
-                        q.steps = []; q.params = null; q.calcShown = false; q.valueFound = false; q.xdef = null;
+                        q.steps = []; q.params = null; q.calcShown = false; q.valueFound = false; q.xdef = null; q.answerDone = false;
                         q.helpSteps = []; q.xdefDraft = ""; q.paramDraft = null; q.currentInput = "";
                         Sound.success();
                         setFeedback("step", q.problem.stageMsg || "Deel 1 goed! Ga verder met deel 2.");
                         loadProblemIntoAnimation(q.problem, 0, false);
+                        renderCurrentQuestion();
+                        return;
+                    }
+                    if (res.status === "solved" && (q.problem.forms || []).some(f => f.phase === "post")) {
+                        // Antwoord goed; daarna nog de beslissing/conclusie in de invulrij
+                        q.steps.push({ latex: raw, isSolution: true, answer: true, note: "Juist!" });
+                        q.answerDone = true;
+                        q.currentInput = "";
+                        Sound.ping(3);
+                        const nf = pendingForm(q);
+                        setFeedback("step", (q.problem.answerMsg || "Goed, dit antwoord klopt!") + (nf && nf.askMsg ? " " + nf.askMsg : ""));
+                        loadProblemIntoAnimation(q.problem, 3, false);
                         renderCurrentQuestion();
                         return;
                     }
@@ -378,7 +400,7 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
 '''
 
 ui = part_ui
-ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row" && el.id !== "table-row");
+ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);", """const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox && el.id !== "xdef-row" && el.id !== "param-row" && el.id !== "table-row" && el.id !== "form-row");
                 const tableRow = document.getElementById("table-row");
                 const tableWrap = document.getElementById("table-wrap");
                 const awaitingTable = q => Boolean(q.problem.tableSpec) && !q.solved && !q.tableDone && (!q.problem.xCheck || Boolean(q.xdef));
@@ -461,6 +483,9 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                 xdefBtn.addEventListener("click", checkXdef);
                 xdefInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); checkXdef(); } });
                 xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });""")
+ui = rep(ui, '''                xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });''',
+         '''                xdefInput.addEventListener("input", () => { const q = questions[currentIndex]; if (q) q.xdefDraft = xdefInput.value; });
+''' + read("engine-forms.js"))
 ui = rep(ui, 'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})`;',
          'status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})${q.usedHelp ? " · met hulp" : ""}`;')
 ui = rep(ui, """                inputRow.insertBefore(solvedBar, inputRow.firstChild);""", """                inputRow.insertBefore(solvedBar, inputRow.firstChild);
@@ -518,6 +543,9 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                     const needT = awaitingTable(q);
                     tableRow.classList.toggle("hidden", !needT);
                     if (needT) drawTableEditor(q, null);
+                    const needF = pendingForm(q);
+                    formRow.classList.toggle("hidden", !needF);
+                    const formTexts = needF ? drawForm(q, needF) : [];
                     const needP = awaitingParams(q);
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
@@ -525,7 +553,7 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                         document.getElementById("param-tag").textContent = q.problem.paramSpec.first ? "Eerst" : "Daarna";
                     }
                     if (!q.solved && activeScreenMode === "practice") {
-                        if (needX) xdefInput.focus(); else if (needP) paramIns[0].focus(); else formulaInput.focus();
+                        if (needX) xdefInput.focus(); else if (needF) { if (formTexts.length && !formTexts[0].value) formTexts[0].focus(); } else if (needP) paramIns[0].focus(); else formulaInput.focus();
                     }""")
 ui = rep(ui, """                    stepsContainer.innerHTML = "";
                     q.steps.forEach((step, idx) => {""", """                    stepsContainer.innerHTML = "";
@@ -591,27 +619,45 @@ ui = rep(ui, """                        row.appendChild(leftSide);
                             stepsContainer.appendChild(pr);
                         }""")
 
+# Invulrijen (H11): formuleregel verbergen zolang een rij open staat, rijen in het stappenoverzicht, ongedaan maken
+ui = rep(ui, 'inputParts.forEach(el => el.classList.toggle("hidden", q.solved));',
+         'inputParts.forEach(el => el.classList.toggle("hidden", q.solved || Boolean(pendingForm(q))));')
+ui = rep(ui, """                        stepsContainer.appendChild(xr);
+                    }""", """                        stepsContainer.appendChild(xr);
+                    }
+                    formSummaryRows(q.problem, q, "pre");""")
+ui = rep(ui, """                        stageHead(`Deel ${si + 1} · ${st.problem.stageName || ""} ✓`, true);""",
+         """                        stageHead(`Deel ${si + 1} · ${st.problem.stageName || ""} ✓`, true);
+                        formSummaryRows(st.problem, q, "pre");""")
+ui = rep(ui, "                    stepsContainer.scrollTop = stepsContainer.scrollHeight;",
+         "                    formSummaryRows(q.problem, q, \"post\");\n                    stepsContainer.scrollTop = stepsContainer.scrollHeight;")
+ui = rep(ui, """                                q.valueFound = q.steps.some(s => s.valueFound);""", """                                q.valueFound = q.steps.some(s => s.valueFound);
+                                q.answerDone = q.steps.some(s => s.answer);
+                                if (!q.answerDone && q.formsDone) (q.problem.forms || []).filter(f => f.phase === "post").forEach(f => { delete q.formsDone[f.id]; });""")
+
 
 def module_wrappers(names):
     spec = {"MOD91": ("app-91.js", "buildP91"), "MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem"),
             "MOD11": ("app-11.js", "buildP11"), "MOD12": ("app-12.js", "buildP12"), "MOD13": ("app-13.js", "buildP13, checkInterp, checkEven"),
-            "MOD14": ("app-14.js", "buildP14, checkLinTable, checkModel, checkDom, checkCmp")}
+            "MOD14": ("app-14.js", "buildP14, checkLinTable, checkModel, checkDom, checkCmp"),
+            "MOD111": ("app-wortel.js", ""), "MOD112": ("app-beslissen.js", ""), "MOD113": ("app-zijdig.js", ""), "MOD114": ("app-binomtoets.js", "")}
     out = ""
     for name in names:
         js, builder = spec[name]
-        names_ = [x.strip() for x in builder.split(",")]
-        extra = ", ".join(["build: " + names_[0]] + names_[1:])
+        names_ = [x.strip() for x in builder.split(",") if x.strip()]
+        extra = ", ".join(["build: " + names_[0]] + names_[1:]) if names_ else ""
         out += f"            const {name} = (function () {{\n{read(js)}\n                return Object.assign({{}}, APP, {{ {extra} }});\n            }})();\n\n"
     return out
 
 
-def build_script(app_js, deps=(), core=("stats.js",)):
+def build_script(app_js, deps=(), core=("stats.js",), shared=()):
     return (part_sound
             + "            /* =================================================================\n"
             + "               1b. TEKSTOPMAAK\n"
             + "               ================================================================= */\n"
             + part_fmt
             + "".join(read(f) + "\n" for f in core)
+            + "".join(read(f) + "\n" for f in shared)
             + module_wrappers(deps)
             + app_js + "\n"
             + "            const EXAMPLES = APP.EXAMPLES;\n\n"
@@ -747,6 +793,116 @@ APPS = [
         "explore_text": "Kies een voorbeeld uit een niveau of voer zelf een kansvergelijking in.",
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=50, σ=4, P(X&lt;g)=0.05</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">σ=4, P(X&lt;1000)=0.02</code>',
         "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<g)=0.05",
+    },    {
+        "file": "wortelNLab.html", "js": "app-wortel.js", "shared": ("shared-h11.js",),
+        "title": "WortelLab — 11.1 De wortel-n-wet",
+        "logo": "√<span class=\"math-var\">n</span>",
+        "brand": "WortelLab", "badge": "11.1 De wortel-n-wet",
+        "subtitle": "Stap voor stap: som en gemiddelde, verschillende variabelen, kansen en de steekproefgrootte",
+        "h1": "11.1 De wortel-n-wet",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bij een som S van n onafhankelijke waarnemingen geldt E(S) = n · E(X) en σ(S) = √n · σ(X). Bij het gemiddelde X̄ geldt E(X̄) = E(X) en σ(X̄) = σ(X) / √n. Bij kansen schrijf je eerst de kansnotatie op, bijvoorbeeld P(S > 820) =, en reken je daarna met de NumWorks.",
+        "options": [
+            ("Som S", "Niveau 1: Som S – E(S) = n · E(X), σ(S) = √n · σ(X)"),
+            ("Gemiddelde X̄", "Niveau 2: Gemiddelde X̄ – E(X̄) = E(X), σ(X̄) = σ(X) / √n"),
+            ("Verschillende variabelen", "Niveau 3: Som van verschillende variabelen – varianties optellen"),
+            ("Kans met S of X̄", "Niveau 4: Kans berekenen met een som of gemiddelde"),
+            ("Steekproefgrootte n", "Niveau 5: Steekproefgrootte n bepalen"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\overline{X}", "X̄", "Steekproefgemiddelde X̄"),
+            ("S", "<span class=\"math-var\">S</span>", "Som S"),
+            ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Wortel-n-wet", "Kansnotatie", "NumWorks &amp; antwoord"],
+        "explain_body": "Lees de opgave: gaat het om één waarneming, een som S of een gemiddelde X̄?",
+        "explain_rule": "Som: E × n en σ × √n. Gemiddelde: E blijft gelijk en σ / √n.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": "Eigen opgaven invoeren kan in dit lab niet.",
+        "explore_default": "",
+    },
+    {
+        "file": "beslissenLab.html", "js": "app-beslissen.js", "shared": ("shared-h11.js",),
+        "title": "ToetsLab — 11.2 Beslissen op grond van een steekproef",
+        "logo": "H<sub>0</sub>",
+        "brand": "ToetsLab", "badge": "11.2 Beslissen op grond van een steekproef",
+        "subtitle": "Stap voor stap: hypothesen, overschrijdingskans of kritiek gebied, besluit en conclusie",
+        "h1": "11.2 Beslissen op grond van een steekproef",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Je stelt eerst de hypothesen op (H₀, H₁ en α). Daarna schrijf je de overschrijdingskans op als kansnotatie, bijvoorbeeld P(X̄ ≥ 503,5) =, of de vergelijking voor de grens van het kritieke gebied, bijvoorbeeld P(X̄ ≥ g) = 0,05. Reken met de NumWorks en neem tot slot een besluit met een conclusie in de context.",
+        "options": [
+            ("Hypothesen opstellen", "Niveau 1: Hypothesen opstellen – H₀, H₁ en α uit de tekst"),
+            ("Overschrijdingskans: één waarneming", "Niveau 2: Overschrijdingskans bij één waarneming X"),
+            ("Overschrijdingskans: gemiddelde", "Niveau 3: Overschrijdingskans bij een steekproefgemiddelde X̄ (wortel-n-wet)"),
+            ("Kritiek gebied", "Niveau 4: Kritiek gebied bepalen en beslissen"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\overline{X}", "X̄", "Steekproefgemiddelde X̄"),
+            ("g", "<span class=\"math-var\">g</span>", "Grens g van het kritieke gebied"),
+            ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
+            ("\\operatorname{invnorm}\\left(#?\\right)", "invnorm(", "invnorm(p, μ, σ): grens bij linkerkans p"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Hypothesen", "Kansnotatie", "NumWorks &amp; besluit"],
+        "explain_body": "Lees de opgave: wat wordt er beweerd (H₀) en wat wordt er vermoed (H₁)?",
+        "explain_rule": "Ga uit van H₀. Is de waarneming onder H₀ erg onwaarschijnlijk, dan verwerp je H₀.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": "Eigen opgaven invoeren kan in dit lab niet.",
+        "explore_default": "",
+    },
+    {
+        "file": "zijdigLab.html", "js": "app-zijdig.js", "shared": ("shared-h11.js",),
+        "title": "ToetsLab — 11.3 Eenzijdig en tweezijdig toetsen",
+        "logo": "½α",
+        "brand": "ToetsLab", "badge": "11.3 Eenzijdig en tweezijdig toetsen",
+        "subtitle": "Stap voor stap: eenzijdig of tweezijdig, ½α, kritiek gebied aan twee kanten",
+        "h1": "11.3 Eenzijdig en tweezijdig toetsen",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bepaal eerst of de toets eenzijdig (H₁ met < of >) of tweezijdig (H₁ met ≠) is. Bij een tweezijdige toets vergelijk je de overschrijdingskans met ½α, en ligt het kritieke gebied aan beide kanten (½α per kant). Reken met de NumWorks en neem tot slot een besluit met een conclusie in de context.",
+        "options": [
+            ("Eenzijdig of tweezijdig", "Niveau 1: Eenzijdig of tweezijdig? – hypothesen uit de tekst"),
+            ("Tweezijdig: overschrijdingskans", "Niveau 2: Tweezijdig toetsen met de overschrijdingskans (½α)"),
+            ("Tweezijdig: kritiek gebied", "Niveau 3: Tweezijdig kritiek gebied – linker- en rechtergrens"),
+            ("Gemengd: een- of tweezijdig", "Niveau 4: Gemengd – eenzijdig of tweezijdig, overschrijdingskans of kritiek gebied"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("\\overline{X}", "X̄", "Steekproefgemiddelde X̄"),
+            ("g", "<span class=\"math-var\">g</span>", "Grens g van het kritieke gebied"),
+            ("\\operatorname{normcdf}\\left(#?\\right)", "normcdf(", "normcdf(a, μ, σ) = P(X ≤ a)"),
+            ("\\operatorname{invnorm}\\left(#?\\right)", "invnorm(", "invnorm(p, μ, σ): grens bij linkerkans p"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Hypothesen", "Kansnotatie", "NumWorks &amp; besluit"],
+        "explain_body": "Lees de opgave: wat wordt er beweerd (H₀) en wat wordt er vermoed (H₁)?",
+        "explain_rule": "Tweezijdig (≠): α wordt verdeeld over beide kanten, dus ½α per kant.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": "Eigen opgaven invoeren kan in dit lab niet.",
+        "explore_default": "",
+    },
+    {
+        "file": "binomToetsLab.html", "js": "app-binomtoets.js", "shared": ("shared-h11.js",),
+        "title": "ToetsLab — 11.4 Binomiale toetsen",
+        "logo": "p₀",
+        "brand": "ToetsLab", "badge": "11.4 Binomiale toetsen",
+        "subtitle": "Stap voor stap: hypothesen over p, overschrijdingskans en kritiek gebied",
+        "h1": "11.4 Binomiale toetsen",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bij een binomiale toets telt X het aantal successen en gaan de hypothesen over de kans p. Onder H₀ is X binomiaal verdeeld. Bereken de overschrijdingskans (de waarneming hoort er zelf bij) of bepaal het kritieke gebied met P(X ≥ g) ≤ α, en neem een besluit met een conclusie in de context.",
+        "options": [
+            ("Hypothesen en X", "Niveau 1: X benoemen en de hypothesen over p opstellen"),
+            ("Overschrijdingskans", "Niveau 2: Eenzijdig toetsen met de overschrijdingskans"),
+            ("Tweezijdig toetsen", "Niveau 3: Tweezijdig toetsen – vergelijk met ½α"),
+            ("Kritiek gebied", "Niveau 4: Het kritieke gebied bepalen met P(X ≥ g) ≤ α"),
+        ],
+        "toolbar": TB_COMMON + [
+            ("g", "<span class=\"math-var\">g</span>", "Grens g van het kritieke gebied"),
+            ("\\operatorname{binomcdf}\\left(#?\\right)", "binomcdf(", "binomcdf(m, n, p) = P(X ≤ m)"),
+            ("\\operatorname{binompdf}\\left(#?\\right)", "binompdf(", "binompdf(m, n, p) = P(X = m)"),
+            ("1-", "1 −", "Complement: 1 − …"),
+        ],
+        "steps": ["Opgave", "Hypothesen", "Kansnotatie", "NumWorks &amp; besluit"],
+        "explain_body": "Lees de opgave: wat telt X, wat wordt er beweerd (H₀) en wat wordt er vermoed (H₁)?",
+        "explain_rule": "Bij een binomiale toets hoort de waarneming zelf bij de overschrijdingskans.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": "Eigen opgaven invoeren kan in dit lab niet.",
+        "explore_default": "",
     },
     # ---------------- H1 Formules en grafieken (4 vwo) ----------------
     {
@@ -969,7 +1125,7 @@ if __name__ == "__main__":
         if not os.path.exists(os.path.join(HERE, c["js"])):
             print("overslaan (nog niet gebouwd):", c["file"])
             continue
-        out = build_head(c) + build_script(read(c["js"]), c.get("deps", ()), c.get("core", ("stats.js",)))
+        out = build_head(c) + build_script(read(c["js"]), c.get("deps", ()), c.get("core", ("stats.js",)), c.get("shared", ()))
         with open(os.path.join(ROOT, c["file"]), "w", encoding="utf-8") as f:
             f.write(out)
         print("gebouwd:", c["file"], len(out), "tekens")
@@ -1120,6 +1276,10 @@ TOETSEN = [
      "title": "ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen", "id": "H9", "tag": "Getal &amp; Ruimte · 5 vwo", "count": 8,
      "options": [("H9", "Hoofdstuk 9 Kansverdelingen – compleet (9.1 t/m 9.4)"), ("9.1", "9.1 Toevalsvariabelen en verwachtingswaarde"),
                  ("9.2", "9.2 De binomiale verdeling"), ("9.3", "9.3 De normale verdeling"), ("9.4", "9.4 De normale verdeling toepassen")]},
+    {"file": "toetsH11.html", "chapter": "toets-h11.js", "mods": ["MOD111", "MOD112", "MOD113", "MOD114"], "core": ("stats.js", "shared-h11.js"),
+     "title": "ToetsLab — Diagnostische toets Hoofdstuk 11 Toetsen", "id": "H11", "tag": "Getal &amp; Ruimte · 5 vwo", "count": 8,
+     "options": [("H11", "Hoofdstuk 11 Toetsen – compleet (11.1 t/m 11.4)"), ("11.1", "11.1 De wortel-n-wet"),
+                 ("11.2", "11.2 Beslissen op grond van een steekproef"), ("11.3", "11.3 Eenzijdig en tweezijdig toetsen"), ("11.4", "11.4 Binomiale toetsen")]},
     {"file": "toetsH1.html", "chapter": "toets-h1.js", "mods": ["MOD11", "MOD12", "MOD13", "MOD14"], "core": ("stats.js", "lin.js"),
      "title": "ToetsLab — Diagnostische toets Hoofdstuk 1 Formules en grafieken", "id": "H1", "tag": "4 vwo · wiskunde A", "count": 12,
      "options": [("H1", "Hoofdstuk 1 Formules en grafieken – compleet (1.1 t/m 1.4)"), ("1.1", "1.1 Lineaire formules"),

@@ -14,9 +14,13 @@
                 "1.2 Richtingscoëfficiënt": "rc", "1.2 Lijn door twee punten": "Lijn door 2 ptn",
                 "1.3 Interpoleren en extrapoleren": "Inter-/extra­poleren", "1.3 Evenredigheid": "Evenredig",
                 "1.4 Lineair of niet": "Lineair?", "1.4 Model opstellen": "Model", "1.4 Model gebruiken": "Model gebruiken",
-                "1.4 Geldigheid": "Geldigheid", "1.4 Twee modellen": "Twee modellen"
+                "1.4 Geldigheid": "Geldigheid", "1.4 Twee modellen": "Twee modellen",
+                "11.1 Wortel-n-wet": "Wortel-n-wet", "11.1 Verschillende variabelen": "Versch. variabelen", "11.1 Kans met S of X̄": "Kans S of X̄", "11.1 Steekproefgrootte n": "n bepalen",
+                "11.2 Hypothesen": "Hypothesen", "11.2 Overschrijdingskans": "Overschr.kans", "11.2 Kritiek gebied": "Kritiek gebied", "11.2 Besluit & conclusie": "Besluit",
+                "11.3 Eenzijdig of tweezijdig": "Een-/tweezijdig", "11.3 Tweezijdig toetsen": "Tweezijdig", "11.3 ½α & besluit": "½α & besluit",
+                "11.4 X en hypothesen": "X en hypothesen", "11.4 Overschrijdingskans": "Overschr.kans", "11.4 Kritiek gebied": "Kritiek gebied", "11.4 Besluit & conclusie": "Besluit"
             };
-            const SEC_COLOR = { "1.1": "bg-violet-50 text-violet-800", "1.2": "bg-sky-50 text-sky-800", "1.3": "bg-emerald-50 text-emerald-800", "1.4": "bg-amber-50 text-amber-800", "9.1": "bg-violet-50 text-violet-800", "9.2": "bg-sky-50 text-sky-800", "9.3": "bg-emerald-50 text-emerald-800", "9.4": "bg-amber-50 text-amber-800" };
+            const SEC_COLOR = { "11.1": "bg-violet-50 text-violet-800", "11.2": "bg-sky-50 text-sky-800", "11.3": "bg-emerald-50 text-emerald-800", "11.4": "bg-amber-50 text-amber-800", "1.1": "bg-violet-50 text-violet-800", "1.2": "bg-sky-50 text-sky-800", "1.3": "bg-emerald-50 text-emerald-800", "1.4": "bg-amber-50 text-amber-800", "9.1": "bg-violet-50 text-violet-800", "9.2": "bg-sky-50 text-sky-800", "9.3": "bg-emerald-50 text-emerald-800", "9.4": "bg-amber-50 text-amber-800" };
             const SKILL_RE = /^(.*?):\s*(\d+)%\s*\((\d+)\/(\d+)(?:\s*\+(\d+)\s*verb\.?)?\)\s*$/;
             const DATE_RE = /\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}(\s+\d{1,2}:\d{2}(:\d{2})?)?/;
             const STORE_KEY = "docentH9-plak";

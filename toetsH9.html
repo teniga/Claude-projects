@@ -668,7 +668,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">ToetsLab</span>
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.6.0 · 10-12-2026</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.7.0 · 10-12-2026</span>
                     </div>
                     <p class="text-xs text-slate-500 hidden sm:block">Eerst alles maken, dan feedback, verbeteren en een scoreoverzicht</p>
                 </div>
@@ -970,6 +970,8 @@
                 s = s.replace(/\\(?:d|t)?binom\{([^{}]*)\}\{([^{}]*)\}/g, "binomial($1,$2)");
                 // "n boven k" als matrix met haakjes (pmatrix of \left( matrix \right))
                 s = s.replace(/(?:\\left\s*\()?\s*\\begin\{[pbBvV]?matrix\}\s*([^{}\\&]+?)\s*\\\\\s*([^{}\\&]+?)\s*\\end\{[pbBvV]?matrix\}\s*(?:\\right\s*\))?/g, "binomial($1,$2)");
+                // Steekproefgemiddelde X̄ (\overline{X}, \bar{X}, X̄) → intern teken Ξ
+                s = s.replace(/\\(?:overline|bar)\s*\{\s*X\s*\}|\\(?:overline|bar)\s*X|X\u0304/g, "Ξ");
                 s = s.replace(/\\(?:operatorname|mathrm|text|mathit|mathbf|textrm)\{([^}]*)\}/g, "$1");
                 s = s.replace(/\\left|\\right|\\bigl|\\bigr|\\Bigl|\\Bigr|\\big|\\Big/g, "");
                 s = s.replace(/\\leqslant|\\leq|\\le(?![a-zA-Z])|⩽/g, "≤");
@@ -1044,6 +1046,7 @@
                         continue;
                     }
                     if (ch === "μ" || ch === "σ") { tokens.push({ type: "VAR", name: ch }); i++; continue; }
+                    if (ch === "Ξ") { tokens.push({ type: "VAR", name: "X̄" }); i++; continue; }
                     if (ch === "\\") {
                         let cmd = "\\";
                         i++;
@@ -1149,7 +1152,7 @@
                         ops.push(t.type === "EQ" ? "=" : t.op);
                         items.push(parseExpr());
                     }
-                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w"].includes(n.name);
+                    const isX = n => n && n.op === "var" && ["X", "x", "Y", "y", "W", "w", "X̄", "S"].includes(n.name);
                     const xi = items.findIndex(isX);
                     if (xi < 0 || ops.length === 0 || ops.length > 2) throw new Error("Schrijf de kans als P(X ≤ 3), P(X = 2) of P(2 ≤ X ≤ 5).");
                     const ev = { lo: null, loIncl: false, hi: null, hiIncl: false, eq: null, v: items[xi].name.toUpperCase() };
@@ -1258,7 +1261,7 @@
                     case "num": return node.value;
                     case "var": {
                         if (Object.prototype.hasOwnProperty.call(ctx.vars || {}, node.name)) return ctx.vars[node.name];
-                        if (["X", "x", "Y", "y"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
+                        if (["X", "x", "Y", "y", "X̄", "S"].includes(node.name)) throw new Error(`${node.name.toUpperCase()} mag alleen binnen P( ... ) staan.`);
                         throw new Error(`Onbekende letter: ${node.name}`);
                     }
                     case "neg": return -ev(node.expr);
@@ -4082,6 +4085,22 @@
             })();
 
             const ADVICE = {
+
+                "11.1 Wortel-n-wet": "WortelNLab, niveau 1 en 2: E(S) = n · μ en σ(S) = √n · σ; E(X̄) = μ en σ(X̄) = σ/√n.",
+                "11.1 Verschillende variabelen": "WortelNLab, niveau 3: tel de varianties op, niet de standaardafwijkingen.",
+                "11.1 Kans met S of X̄": "WortelNLab, niveau 4: eerst de wortel-n-wet opschrijven, dan de kansnotatie en de NumWorks.",
+                "11.1 Steekproefgrootte n": "WortelNLab, niveau 5: stel een ongelijkheid op met √n en let op het afronden.",
+                "11.2 Hypothesen": "BeslissenLab, niveau 1: H₀ is de bewering (=), H₁ het vermoeden (< of >).",
+                "11.2 Overschrijdingskans": "BeslissenLab, niveau 2 en 3: de kans op de waarneming of nog extremer, onder H₀.",
+                "11.2 Kritiek gebied": "BeslissenLab, niveau 4: los P(X̄ ≥ g) = α op met de NumWorks.",
+                "11.2 Besluit & conclusie": "BeslissenLab: vergelijk met α en schrijf de conclusie in de context (H₀ is nooit bewezen).",
+                "11.3 Eenzijdig of tweezijdig": "ZijdigLab, niveau 1: afwijken/anders/veranderd → ≠, een tweezijdige toets.",
+                "11.3 Tweezijdig toetsen": "ZijdigLab, niveau 2 en 3: ½α aan elke kant; bij het kritieke gebied twee grenzen.",
+                "11.3 ½α & besluit": "ZijdigLab: bij een tweezijdige toets vergelijk je met ½α.",
+                "11.4 X en hypothesen": "BinomToetsLab, niveau 1: X telt de successen; de hypothesen gaan over de kans p.",
+                "11.4 Overschrijdingskans": "BinomToetsLab, niveau 2 en 3: de waarneming hoort er zelf bij; n en p uit H₀.",
+                "11.4 Kritiek gebied": "BinomToetsLab, niveau 4: P(X ≥ g) ≤ α; probeer waarden van g op de NumWorks.",
+                "11.4 Besluit & conclusie": "BinomToetsLab: vergelijk met α (of ½α) en schrijf de conclusie in de context.",
                 "1.1 Formule opstellen": "FormuleLab 1.1, niveau 1 t/m 3: zoek het startgetal en de toename per 1 (richtingscoëfficiënt).",
                 "1.1 Formule gebruiken": "FormuleLab 1.1, niveau 4 (Formule gebruiken): vul in en reken uit.",
                 "1.1 Vergelijking oplossen": "FormuleLab 1.1, niveau 5: schrijf eerst de vergelijking op en los hem op met de balansmethode.",
@@ -4223,7 +4242,7 @@
                 const seed = cfg.code ? hashStr(`${cfg.code.toUpperCase()}|${cfg.section}|${cfg.mode}|${cfg.count}|${i}`) : Math.floor(Math.random() * 4294967296);
                 const P = withSeed(seed, () => CH.GEN[section](CH.LEVELS[section][level], "mixed"));
                 const parts = CH.makeParts(section, P);
-                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
+                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.form ? pt0.form.fields.map(() => "") : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
                 return { index: i, section, level, problem: P, parts };
             }
 
@@ -4242,6 +4261,7 @@
             const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             function isBlank(part) {
                 if (part.dontKnow) return false;
+                if (CH.isBlank) { const b0 = CH.isBlank(part); if (b0 !== undefined) return b0; }
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
                 if (part.type === "table") return Array.isArray(part.value) && part.value.every(row => row.every(v => !String(v).trim()));
                 return !String(part.value || "").trim();
@@ -4249,6 +4269,7 @@
             const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
+                if (CH.filled) { const f0 = CH.filled(part); if (f0 !== undefined) return f0; }
                 if (part.type === "table") return part.value.every(row => row.every(v => String(v).trim()));
                 if (part.type === "params") {
                     const spec = PP(q, part).paramSpec;
@@ -4263,6 +4284,7 @@
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
                     if (part.check) return part.check(part.value);
+                    if (CH.checkPart) { const c0 = CH.checkPart(q, part, P); if (c0) return c0; }
                     if (part.type === "table") {
                         const r = checkTable(P.tableSpec, part.value);
                         return r.ok ? { ok: true, msg: "" } : { ok: false, msg: r.msg.replace(/ Controleer de rode vakjes\./, ""), results: r.results };
@@ -4297,7 +4319,7 @@
                         const r = P.paramSpec.check(part.value.map(v => String(v)));
                         return r.status === "wrong" ? { ok: false, msg: r.msg } : { ok: true, msg: r.status === "typo" ? r.msg : "" };
                     }
-                    if (part.type === "notation") return checkNotationPart(P, part.value, q.section === "9.2" || q.section === "9.3" || Boolean(part.P));
+                    if (part.type === "notation") return checkNotationPart(P, part.value, CH.needNw ? CH.needNw(q, part) : (q.section === "9.2" || q.section === "9.3" || Boolean(part.P)));
                     if (part.type === "equation") {
                         const P2 = Object.assign(Object.create(P), {
                             exampleEqHtml: "P( … ) = de gegeven kans",
@@ -4362,6 +4384,7 @@
             function modelAnswer(q, part) {
                 const P = PP(q, part);
                 if (part.model) return part.model;
+                if (CH.modelAnswer) { const m0 = CH.modelAnswer(q, part, P); if (m0) return m0; }
                 if (part.type === "table") return P.tableHtml;
                 if (part.type === "calc91") return `${P.notationHtml} = ${P.calcHtml}`;
                 if (part.type === "frac") return `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`;
@@ -4482,6 +4505,7 @@
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
                     const P = PP(q, part);
+                    if (CH.editor) { const e0 = CH.editor(part, locked, onChange); if (e0) { wrap.appendChild(e0); return wrap; } }
                     if (part.type === "table") {
                         if (!Array.isArray(part.value)) part.value = P.tableSpec.rows.map(r0 => r0.exact.map(() => ""));
                         wrap.appendChild(buildTableEditor(P.tableSpec, part.value, { results: opts.results || null, locked, onInput: onChange }));
@@ -4905,6 +4929,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
+                                : CH.own && CH.own(part) != null ? CH.own(part)
                                 : part.type === "table" ? part.value.map(row => row.map(v => esc(v || "—")).join(" | ")).join("<br>")
                                 : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\text\{([^{}]*)\}/g, "$1").replace(/\{,\}/g, ",");

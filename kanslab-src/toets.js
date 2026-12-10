@@ -34,7 +34,7 @@
                 const seed = cfg.code ? hashStr(`${cfg.code.toUpperCase()}|${cfg.section}|${cfg.mode}|${cfg.count}|${i}`) : Math.floor(Math.random() * 4294967296);
                 const P = withSeed(seed, () => CH.GEN[section](CH.LEVELS[section][level], "mixed"));
                 const parts = CH.makeParts(section, P);
-                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
+                parts.forEach(pt0 => { pt0.value = pt0.type === "params" ? ["", ""] : pt0.form ? pt0.form.fields.map(() => "") : pt0.type === "table" ? (pt0.P || P).tableSpec.rows.map(r0 => r0.exact.map(() => "")) : ""; pt0.dontKnow = false; pt0.r1 = null; pt0.r2 = null; pt0.r1value = null; });
                 return { index: i, section, level, problem: P, parts };
             }
 
@@ -53,6 +53,7 @@
             const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
             function isBlank(part) {
                 if (part.dontKnow) return false;
+                if (CH.isBlank) { const b0 = CH.isBlank(part); if (b0 !== undefined) return b0; }
                 if (part.type === "params") return part.value.every(v => !String(v).trim()) ;
                 if (part.type === "table") return Array.isArray(part.value) && part.value.every(row => row.every(v => !String(v).trim()));
                 return !String(part.value || "").trim();
@@ -60,6 +61,7 @@
             const PP = (q, part) => part.P || q.problem;
             function filled(part, q) {
                 if (part.dontKnow) return true;
+                if (CH.filled) { const f0 = CH.filled(part); if (f0 !== undefined) return f0; }
                 if (part.type === "table") return part.value.every(row => row.every(v => String(v).trim()));
                 if (part.type === "params") {
                     const spec = PP(q, part).paramSpec;
@@ -74,6 +76,7 @@
                 if (!filled(part, q)) return { ok: false, msg: "Niet (volledig) ingevuld." };
                 try {
                     if (part.check) return part.check(part.value);
+                    if (CH.checkPart) { const c0 = CH.checkPart(q, part, P); if (c0) return c0; }
                     if (part.type === "table") {
                         const r = checkTable(P.tableSpec, part.value);
                         return r.ok ? { ok: true, msg: "" } : { ok: false, msg: r.msg.replace(/ Controleer de rode vakjes\./, ""), results: r.results };
@@ -108,7 +111,7 @@
                         const r = P.paramSpec.check(part.value.map(v => String(v)));
                         return r.status === "wrong" ? { ok: false, msg: r.msg } : { ok: true, msg: r.status === "typo" ? r.msg : "" };
                     }
-                    if (part.type === "notation") return checkNotationPart(P, part.value, q.section === "9.2" || q.section === "9.3" || Boolean(part.P));
+                    if (part.type === "notation") return checkNotationPart(P, part.value, CH.needNw ? CH.needNw(q, part) : (q.section === "9.2" || q.section === "9.3" || Boolean(part.P)));
                     if (part.type === "equation") {
                         const P2 = Object.assign(Object.create(P), {
                             exampleEqHtml: "P( … ) = de gegeven kans",
@@ -173,6 +176,7 @@
             function modelAnswer(q, part) {
                 const P = PP(q, part);
                 if (part.model) return part.model;
+                if (CH.modelAnswer) { const m0 = CH.modelAnswer(q, part, P); if (m0) return m0; }
                 if (part.type === "table") return P.tableHtml;
                 if (part.type === "calc91") return `${P.notationHtml} = ${P.calcHtml}`;
                 if (part.type === "frac") return `${fracHtml(P.Tnum, P.Tden)} ≈ ${nl(roundTo(P.target, 3), 3)}`;
@@ -293,6 +297,7 @@
                     const onChange = () => { part.dontKnow = false; if (opts.onChange) opts.onChange(); };
                     const inputCls = "px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 disabled:bg-slate-100 disabled:text-slate-500";
                     const P = PP(q, part);
+                    if (CH.editor) { const e0 = CH.editor(part, locked, onChange); if (e0) { wrap.appendChild(e0); return wrap; } }
                     if (part.type === "table") {
                         if (!Array.isArray(part.value)) part.value = P.tableSpec.rows.map(r0 => r0.exact.map(() => ""));
                         wrap.appendChild(buildTableEditor(P.tableSpec, part.value, { results: opts.results || null, locked, onInput: onChange }));
@@ -716,6 +721,7 @@
                             else if (part.r2 && part.r2.ok) badge = statusBadge("bg-amber-100 text-amber-800", "✓ verbeterd (¾)");
                             else badge = statusBadge("bg-red-100 text-red-800", "✗ fout (0)");
                             const own = part.dontKnow ? "<em>weet ik niet</em>"
+                                : CH.own && CH.own(part) != null ? CH.own(part)
                                 : part.type === "table" ? part.value.map(row => row.map(v => esc(v || "—")).join(" | ")).join("<br>")
                                 : part.type === "params" ? PP(q, part).paramSpec.fields.map((f, i) => `${f.label} = ${esc(part.value[i] || "?")}`).join(", ")
                                 : esc(String(part.value || "—").replace(/\\lt(?![a-z])/g, "<").replace(/\\gt(?![a-z])/g, ">")).replace(/\\le\b|\\leq/g, "≤").replace(/\\ge\b|\\geq/g, "≥").replace(/\\left|\\right/g, "").replace(/\\approx/g, "≈").replace(/\\operatorname\{([^}]*)\}/g, "$1").replace(/\\mu/g, "μ").replace(/\\sigma/g, "σ").replace(/\\cdot/g, "·").replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, "($1)/($2)").replace(/\\text\{([^{}]*)\}/g, "$1").replace(/\{,\}/g, ",");

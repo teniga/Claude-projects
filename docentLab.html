@@ -668,7 +668,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">DocentLab</span>
-                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · alle hoofdstukken</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.6.0 · 10-12-2026</span>
+                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · alle hoofdstukken</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.7.0 · 10-12-2026</span>
                     </div>
                     <div class="text-xs text-slate-500">Resultaten van de diagnostische toetsen per klas, per hoofdstuk en per vaardigheid</div>
                 </div>
@@ -721,6 +721,22 @@
             "use strict";
 
             const ADVICE = {
+
+                "11.1 Wortel-n-wet": "WortelNLab, niveau 1 en 2: E(S) = n · μ en σ(S) = √n · σ; E(X̄) = μ en σ(X̄) = σ/√n.",
+                "11.1 Verschillende variabelen": "WortelNLab, niveau 3: tel de varianties op, niet de standaardafwijkingen.",
+                "11.1 Kans met S of X̄": "WortelNLab, niveau 4: eerst de wortel-n-wet opschrijven, dan de kansnotatie en de NumWorks.",
+                "11.1 Steekproefgrootte n": "WortelNLab, niveau 5: stel een ongelijkheid op met √n en let op het afronden.",
+                "11.2 Hypothesen": "BeslissenLab, niveau 1: H₀ is de bewering (=), H₁ het vermoeden (< of >).",
+                "11.2 Overschrijdingskans": "BeslissenLab, niveau 2 en 3: de kans op de waarneming of nog extremer, onder H₀.",
+                "11.2 Kritiek gebied": "BeslissenLab, niveau 4: los P(X̄ ≥ g) = α op met de NumWorks.",
+                "11.2 Besluit & conclusie": "BeslissenLab: vergelijk met α en schrijf de conclusie in de context (H₀ is nooit bewezen).",
+                "11.3 Eenzijdig of tweezijdig": "ZijdigLab, niveau 1: afwijken/anders/veranderd → ≠, een tweezijdige toets.",
+                "11.3 Tweezijdig toetsen": "ZijdigLab, niveau 2 en 3: ½α aan elke kant; bij het kritieke gebied twee grenzen.",
+                "11.3 ½α & besluit": "ZijdigLab: bij een tweezijdige toets vergelijk je met ½α.",
+                "11.4 X en hypothesen": "BinomToetsLab, niveau 1: X telt de successen; de hypothesen gaan over de kans p.",
+                "11.4 Overschrijdingskans": "BinomToetsLab, niveau 2 en 3: de waarneming hoort er zelf bij; n en p uit H₀.",
+                "11.4 Kritiek gebied": "BinomToetsLab, niveau 4: P(X ≥ g) ≤ α; probeer waarden van g op de NumWorks.",
+                "11.4 Besluit & conclusie": "BinomToetsLab: vergelijk met α (of ½α) en schrijf de conclusie in de context.",
                 "1.1 Formule opstellen": "FormuleLab 1.1, niveau 1 t/m 3: zoek het startgetal en de toename per 1 (richtingscoëfficiënt).",
                 "1.1 Formule gebruiken": "FormuleLab 1.1, niveau 4 (Formule gebruiken): vul in en reken uit.",
                 "1.1 Vergelijking oplossen": "FormuleLab 1.1, niveau 5: schrijf eerst de vergelijking op en los hem op met de balansmethode.",
@@ -789,9 +805,13 @@
                 "1.2 Richtingscoëfficiënt": "rc", "1.2 Lijn door twee punten": "Lijn door 2 ptn",
                 "1.3 Interpoleren en extrapoleren": "Inter-/extra­poleren", "1.3 Evenredigheid": "Evenredig",
                 "1.4 Lineair of niet": "Lineair?", "1.4 Model opstellen": "Model", "1.4 Model gebruiken": "Model gebruiken",
-                "1.4 Geldigheid": "Geldigheid", "1.4 Twee modellen": "Twee modellen"
+                "1.4 Geldigheid": "Geldigheid", "1.4 Twee modellen": "Twee modellen",
+                "11.1 Wortel-n-wet": "Wortel-n-wet", "11.1 Verschillende variabelen": "Versch. variabelen", "11.1 Kans met S of X̄": "Kans S of X̄", "11.1 Steekproefgrootte n": "n bepalen",
+                "11.2 Hypothesen": "Hypothesen", "11.2 Overschrijdingskans": "Overschr.kans", "11.2 Kritiek gebied": "Kritiek gebied", "11.2 Besluit & conclusie": "Besluit",
+                "11.3 Eenzijdig of tweezijdig": "Een-/tweezijdig", "11.3 Tweezijdig toetsen": "Tweezijdig", "11.3 ½α & besluit": "½α & besluit",
+                "11.4 X en hypothesen": "X en hypothesen", "11.4 Overschrijdingskans": "Overschr.kans", "11.4 Kritiek gebied": "Kritiek gebied", "11.4 Besluit & conclusie": "Besluit"
             };
-            const SEC_COLOR = { "1.1": "bg-violet-50 text-violet-800", "1.2": "bg-sky-50 text-sky-800", "1.3": "bg-emerald-50 text-emerald-800", "1.4": "bg-amber-50 text-amber-800", "9.1": "bg-violet-50 text-violet-800", "9.2": "bg-sky-50 text-sky-800", "9.3": "bg-emerald-50 text-emerald-800", "9.4": "bg-amber-50 text-amber-800" };
+            const SEC_COLOR = { "11.1": "bg-violet-50 text-violet-800", "11.2": "bg-sky-50 text-sky-800", "11.3": "bg-emerald-50 text-emerald-800", "11.4": "bg-amber-50 text-amber-800", "1.1": "bg-violet-50 text-violet-800", "1.2": "bg-sky-50 text-sky-800", "1.3": "bg-emerald-50 text-emerald-800", "1.4": "bg-amber-50 text-amber-800", "9.1": "bg-violet-50 text-violet-800", "9.2": "bg-sky-50 text-sky-800", "9.3": "bg-emerald-50 text-emerald-800", "9.4": "bg-amber-50 text-amber-800" };
             const SKILL_RE = /^(.*?):\s*(\d+)%\s*\((\d+)\/(\d+)(?:\s*\+(\d+)\s*verb\.?)?\)\s*$/;
             const DATE_RE = /\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}(\s+\d{1,2}:\d{2}(:\d{2})?)?/;
             const STORE_KEY = "docentH9-plak";
