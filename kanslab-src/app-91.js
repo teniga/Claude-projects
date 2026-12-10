@@ -309,7 +309,7 @@
             // ---------- Nakijken ----------
             // (2 boven 5) i.p.v. (5 boven 2): getallen in een combinatie omgedraaid
             function swappedComb(raw) {
-                const src = String(raw);
+                const src = expandShorthandLatex(raw);
                 const res = [/\\binom\{\s*(\d+)\s*\}\{\s*(\d+)\s*\}/g, /binomial\}?\s*(?:\\left)?\s*\(\s*(\d+)\s*,\s*(\d+)/g, /\\begin\{[pbBvV]?matrix\}\s*(\d+)\s*\\\\\s*(\d+)/g];
                 for (const re of res) { let m; while ((m = re.exec(src))) { if (+m[1] < +m[2]) return [m[1], m[2]]; } }
                 return null;
