@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -837,6 +837,36 @@ APPS = [
         "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">y = 24 / x</code>',
         "explore_default": "y=\\frac{24}{x}",
+    },
+    {
+        "file": "modelLab14.html", "js": "app-14.js", "core": ("stats.js", "lin.js"),
+        "title": "FormuleLab — 1.4 Wiskundige modellen",
+        "logo": "<span style=\"font-size:0.72em\">model</span>",
+        "brand": "FormuleLab", "badge": "4 vwo · 1.4 Wiskundige modellen",
+        "subtitle": "Stap voor stap: lineair of niet, een model opstellen, geldigheid en twee modellen vergelijken",
+        "h1": "1.4 Wiskundige modellen",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bij een tabel met ongelijke stappen reken je per stuk Δy / Δx uit en trek je een conclusie (typ bijvoorbeeld: niet lineair). Bij een model stel je eerst de formule op en gebruik je hem daarna. Bij geldigheid los je eerst een vergelijking op en schrijf je daarna het domein op, zoals 0 ≤ t ≤ 30. Bij twee modellen stel je de formules aan elkaar gelijk. Rechts staat het animatiescherm klaar.",
+        "kaal_text": "Kale opgaven (met x en y, waar het kan)",
+        "options": [
+            ("Lineair of niet?", "Niveau 1: Lineair of niet? – tabel met ongelijke stappen"),
+            ("Model opstellen", "Niveau 2: Een lineair model opstellen en gebruiken"),
+            ("Geldigheid", "Niveau 3: Voor welke waarden is het model geldig?"),
+            ("Twee modellen", "Niveau 4: Twee modellen vergelijken – snijpunt"),
+        ],
+        "toolbar": [
+            ("a=\\frac{#?}{#?}", "a = …/…", "Δy / Δx als breuk"),
+            ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren"),
+            ("\\cdot", "·", "Maalpunt"),
+            ("\\left(#?\\right)", "( )", "Haakjes"),
+            ("\\le", "≤", "Kleiner dan of gelijk aan (voor het domein)"),
+            ("\\text{niet lineair}", "niet lineair", "Conclusie: het verband is niet lineair"),
+        ],
+        "steps": ["Opgave", "Stap 1", "Stap 2", "Stap 3"],
+        "explain_body": "Lees de opgave: welke gegevens heb je en wat wordt er gevraagd?",
+        "explain_rule": "Een wiskundig model is een formule die een situatie beschrijft, meestal maar voor een deel van de waarden.",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">K = 0,25m + 15</code>',
+        "explore_default": "K=0{,}25m+15",
     },
 ]
 

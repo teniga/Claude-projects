@@ -21,6 +21,7 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 | `lineairLab11.html` | H1 4 vwo, §1.1: lineaire formules (opstellen, tabel, grafiek, invullen, vergelijking) |
 | `lijnLab12.html` | H1 4 vwo, §1.2: een lijn door twee gegeven punten |
 | `evenredigLab13.html` | H1 4 vwo, §1.3: interpoleren, extrapoleren en evenredigheid |
+| `modelLab14.html` | H1 4 vwo, §1.4: wiskundige modellen |
 
 Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN.
 
@@ -34,7 +35,8 @@ Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN
   3. formule bij een grafiek (roosterpunten);
   4. formule gebruiken (invullen);
   5. vergelijking oplossen (balansmethode of de NumWorks-snijpunt).
-- Nog te doen: 1.4 (wiskundige modellen), daarna `toetsH1.html`. Forms per klas: zie de wensenlijst.
+- Klaar: `modelLab14.html` (§1.4): lineair of niet (tabel met ongelijke stappen; per stuk `a = (… − …) / (… − …) = …`, conclusie typen: `niet lineair` of formule), model opstellen en gebruiken, geldigheid (vergelijking, dan `0 ≤ t ≤ …`), twee modellen (gelijkstellen, dan A of B typen; kaal: snijpunt met y).
+- Nog te doen: `toetsH1.html`. Forms per klas: zie de wensenlijst.
 - Rekenkern H1: `lin.js` (komt na `stats.js`, via `"core"` in `APPS`). Daarin:
   - formules nakijken: `checkFormulaLine`, `checkSubstLine`, `checkEquationLine`, `linParamSpec`;
   - getallen: breuk én kommagetal goed; een afgeronde breuk (0,67 voor 2/3) is niet goed;
