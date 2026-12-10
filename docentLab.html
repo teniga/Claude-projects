@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocentLab — Klassenoverzicht alle hoofdstukken</title>
+
+    <!-- Tailwind CSS voor responsieve layout en strak onderwijsontwerp -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- MathLive Bibliotheek (voor het wiskundige invoerveld, read-only formules en virtueel toetsenbord) -->
+    <script defer src="https://unpkg.com/mathlive" crossorigin="anonymous"></script>
+
+    <style>
+        /* =====================================================================
+           1. DESIGN TOKENS & ACADEMISCH LICHT KLEURENPALET
+           ===================================================================== */
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --border-light: #e2e8f0;
+            --border-medium: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --text-soft: #64748b;
+
+            /* Vakinhoudelijke kleurcodes */
+            --indigo-main: #4f46e5;
+            --indigo-dark: #3730a3;
+            --indigo-bg: #eef2ff;
+            --indigo-border: #a5b4fc;
+
+            --emerald-main: #059669;
+            --emerald-dark: #065f46;
+            --emerald-bg: #ecfdf5;
+            --emerald-border: #6ee7b7;
+
+            --teal-main: #0d9488;
+            --teal-dark: #115e59;
+            --teal-bg: #f0fdfa;
+            --teal-border: #5eead4;
+
+            --amber-main: #d97706;
+            --amber-dark: #92400e;
+            --amber-bg: #fffbeb;
+            --amber-border: #fcd34d;
+
+            --red-main: #dc2626;
+            --red-dark: #991b1b;
+            --red-bg: #fef2f2;
+            --red-border: #fca5a5;
+
+            /* Animatie-snelheid en vloeiende curves */
+            --speed-mult: 1;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04);
+            --shadow-chip: 0 2px 6px rgba(15, 23, 42, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        .math-font {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            letter-spacing: 0.01em;
+        }
+
+        .math-var {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-style: italic;
+        }
+
+        sup, .math-sup {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.66em;
+            line-height: 0;
+            position: relative;
+            vertical-align: baseline;
+            top: -0.5em;
+            margin-left: 1px;
+            font-style: normal;
+            font-weight: 700;
+        }
+
+        /* =====================================================================
+           2. MATHLIVE INVOERVELD & READ-ONLY WEERGAVE
+           ===================================================================== */
+        math-field.formula-editor-field {
+            font-size: 1.25rem;
+            padding: 0.45rem 0.8rem;
+            min-height: 2.85rem;
+            border-radius: 0.7rem;
+            border: 1.5px solid #cbd5e1;
+            background-color: #ffffff;
+            color: var(--text-main);
+            width: 100%;
+            transition: all 0.18s ease-in-out;
+        }
+
+        math-field.formula-editor-field:focus-within {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            background-color: #ffffff;
+        }
+
+        math-field.math-display {
+            border: none;
+            background: transparent;
+            padding: 0;
+            margin: 0;
+            width: auto;
+            min-height: 0;
+            display: inline-block;
+            pointer-events: none;
+            font-size: 1.15rem;
+            color: var(--text-main);
+        }
+
+        /* =====================================================================
+           3. KAARTEN, VOORBEELDEN & 4-STAPPEN ANIMATIEPODIUM
+           ===================================================================== */
+        .lab-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+        }
+
+        .mini-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.1;
+            gap: 1.5px;
+        }
+
+        .mini-frac-num,
+        .mini-frac-den {
+            padding: 0 2px;
+            white-space: nowrap;
+        }
+
+        .mini-frac-bar {
+            width: 100%;
+            min-width: 18px;
+            height: 1.5px;
+            background: currentColor;
+            border-radius: 999px;
+            opacity: 0.85;
+        }
+
+        .ex-btn {
+            padding: 6px 9px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-medium);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.18s ease;
+        }
+
+        .ex-btn:hover {
+            border-color: var(--indigo-main);
+            background: var(--indigo-bg);
+            color: var(--indigo-dark);
+            transform: translateY(-1px);
+        }
+
+        .ex-btn.selected {
+            background: var(--indigo-main);
+            border-color: var(--indigo-main);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+        }
+
+        .stepper-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .step-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 4px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-light);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .step-tab:hover {
+            border-color: var(--indigo-border);
+            background: #ffffff;
+        }
+
+        .step-tab.active {
+            background: var(--indigo-bg);
+            border-color: var(--indigo-main);
+            color: var(--indigo-dark);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+        }
+
+        .step-tab.done {
+            background: var(--emerald-bg);
+            border-color: var(--emerald-border);
+            color: var(--emerald-dark);
+        }
+
+        .step-tab-num {
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .step-tab-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        /* Breuk Stage */
+        .fraction-stage {
+            min-height: 235px;
+            padding: 34px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            overflow-x: auto;
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+        }
+
+        .expr-stage-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 120px;
+            padding: 8px 6px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .single-frac-box {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+            border-radius: 12px;
+            transition: all calc(0.35s * var(--speed-mult)) var(--ease-smooth);
+        }
+
+        .single-frac-box.flipped-box {
+            background: rgba(238, 242, 255, 0.7);
+            border: 1.5px dashed var(--indigo-border);
+        }
+
+        .flip-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--indigo-main);
+            color: #ffffff;
+            font-size: 0.6rem;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+            animation: popBadge calc(0.3s * var(--speed-mult)) var(--ease-spring) forwards;
+        }
+
+        .fraction-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            gap: 4px;
+            padding: 2px 4px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .fraction-bar {
+            height: 3px;
+            min-width: 72px;
+            width: 100%;
+            background: var(--text-main);
+            border-radius: 999px;
+            margin: 8px 0;
+            transition: width calc(0.45s * var(--speed-mult)) var(--ease-smooth),
+                        opacity calc(0.35s * var(--speed-mult)) ease,
+                        margin calc(0.35s * var(--speed-mult)) ease;
+            z-index: 10;
+        }
+
+        .fraction-bar.bar-hidden {
+            opacity: 0;
+            height: 0;
+            min-width: 0;
+            margin: 3px 0;
+        }
+
+        .stage-op-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            background: #ffffff;
+            border: 2px solid var(--border-medium);
+            color: var(--text-main);
+            box-shadow: var(--shadow-chip);
+            flex-shrink: 0;
+        }
+
+        .stage-op-badge.op-div {
+            background: var(--amber-bg);
+            border-color: var(--amber-border);
+            color: var(--amber-dark);
+        }
+
+        .stage-op-badge.op-mul {
+            background: var(--indigo-bg);
+            border-color: var(--indigo-border);
+            color: var(--indigo-dark);
+        }
+
+        /* SVG Verbindingslijnen */
+        .svg-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: visible;
+        }
+
+        .connector-path {
+            fill: none;
+            stroke: var(--red-main);
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-dasharray: 5 4;
+            opacity: 0.9;
+            transition: opacity 0.3s ease;
+        }
+
+        .connector-path.faded {
+            opacity: 0.45;
+        }
+
+        /* Tussenregels onder de breuken */
+        .decomp-banner {
+            width: 100%;
+            max-width: 520px;
+            background: #ffffff;
+            border: 1.5px solid var(--indigo-border);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            margin-top: 14px;
+            font-size: 0.78rem;
+            color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.06);
+            animation: fadeSlideUp calc(0.35s * var(--speed-mult)) var(--ease-smooth) forwards;
+        }
+
+        .decomp-banner-title {
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--indigo-main);
+            margin-bottom: 3px;
+        }
+
+        .decomp-banner-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-weight: 600;
+        }
+
+        .autoplay-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .autoplay-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: rgba(217, 119, 6, 0.18);
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           4. FACTOR-BLOKJES & DIDACTISCHE ANIMATIES
+           ===================================================================== */
+        .factor-chip {
+            position: relative;
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 34px;
+            min-width: 32px;
+            padding: 0 9px;
+            border-radius: 9px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            line-height: 1;
+            box-shadow: var(--shadow-chip);
+            user-select: none;
+            white-space: nowrap;
+            transition: transform calc(0.3s * var(--speed-mult)) var(--ease-smooth),
+                        opacity calc(0.3s * var(--speed-mult)) ease,
+                        box-shadow calc(0.25s * var(--speed-mult)) ease,
+                        background-color 0.25s ease;
+        }
+
+        .type-num {
+            background: var(--indigo-bg);
+            border: 1.5px solid var(--indigo-border);
+            color: var(--indigo-dark);
+        }
+
+        .type-var1 {
+            background: var(--emerald-bg);
+            border: 1.5px solid var(--emerald-border);
+            color: var(--emerald-dark);
+        }
+
+        .type-var2 {
+            background: var(--teal-bg);
+            border: 1.5px solid var(--teal-border);
+            color: var(--teal-dark);
+        }
+
+        .type-group {
+            background: var(--amber-bg);
+            border: 1.5px solid var(--amber-border);
+            color: var(--amber-dark);
+        }
+
+        .type-one {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-medium);
+            color: var(--text-muted);
+        }
+
+        .dot-sep {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: var(--text-soft);
+            font-size: 0.95rem;
+            padding: 0 1px;
+            user-select: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .cancel-tag {
+            position: absolute;
+            top: -12px;
+            right: -7px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: var(--red-main);
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.58rem;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity calc(0.3s * var(--speed-mult)) ease, transform calc(0.32s * var(--speed-mult)) var(--ease-spring);
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .anim-denominator .cancel-tag {
+            top: auto;
+            bottom: -12px;
+        }
+
+        .factor-chip::after {
+            content: "";
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            top: 50%;
+            height: 2.8px;
+            background: var(--red-main);
+            border-radius: 999px;
+            transform: translateY(-50%) rotate(-24deg) scaleX(0);
+            transform-origin: center;
+            transition: transform calc(0.32s * var(--speed-mult)) var(--ease-spring);
+            pointer-events: none;
+            z-index: 22;
+        }
+
+        .factor-chip.crossed-out {
+            opacity: 0.56;
+            background: #f8fafc;
+            border-color: var(--red-border);
+        }
+
+        .factor-chip.crossed-out::after {
+            transform: translateY(-50%) rotate(-24deg) scaleX(1);
+        }
+
+        .factor-chip.crossed-out .cancel-tag {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .pair-active-top {
+            box-shadow: 0 0 0 3px var(--red-main), 0 5px 14px rgba(220, 38, 38, 0.22);
+            transform: translateY(-3px) scale(1.08);
+            z-index: 24;
+        }
+
+        .pair-active-bottom {
+            box-shadow: 0 0 0 3px var(--red-main), 0 5px 14px rgba(220, 38, 38, 0.22);
+            transform: translateY(3px) scale(1.08);
+            z-index: 24;
+        }
+
+        .remains-one-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--emerald-bg);
+            border: 1.5px solid var(--emerald-border);
+            color: var(--emerald-dark);
+            font-size: 0.82rem;
+            font-weight: 800;
+            margin-left: 4px;
+            animation: popBadge calc(0.35s * var(--speed-mult)) var(--ease-spring) forwards;
+        }
+
+        .shrinking-away {
+            transform: scale(0.15) !important;
+            opacity: 0 !important;
+        }
+
+        @keyframes fadeScaleIn {
+            from { opacity: 0; transform: scale(0.84) translateY(5px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes flipRotateIn {
+            from { opacity: 0; transform: rotateX(85deg) scale(0.9); }
+            to { opacity: 1; transform: rotateX(0deg) scale(1); }
+        }
+
+        @keyframes popBadge {
+            from { opacity: 0; transform: translateX(-50%) scale(0.5); }
+            to { opacity: 1; transform: translateX(-50%) scale(1); }
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .anim-enter {
+            animation: fadeScaleIn calc(0.32s * var(--speed-mult)) var(--ease-spring) backwards;
+        }
+
+        .anim-flip {
+            animation: flipRotateIn calc(0.45s * var(--speed-mult)) var(--ease-spring) backwards;
+        }
+
+        /* Feedback Toast */
+        .toast-notice {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translate(-50%, 80px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .toast-notice.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+
+        @media print {
+            @page { size: A4 landscape; margin: 10mm; }
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .lab-card { box-shadow: none !important; border-color: #cbd5e1 !important; }
+            .print-avoid-break { break-inside: avoid; }
+            #grid { overflow: visible !important; }
+        }
+    </style>
+</head>
+<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
+    <div class="max-w-7xl w-full space-y-3">
+        <header class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-700 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0" aria-hidden="true">▦</div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">DocentLab</span>
+                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · alle hoofdstukken</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.6.0 · 10-12-2026</span>
+                    </div>
+                    <div class="text-xs text-slate-500">Resultaten van de diagnostische toetsen per klas, per hoofdstuk en per vaardigheid</div>
+                </div>
+            </div>
+            <div class="flex gap-2 no-print">
+                <button id="print-btn" type="button" class="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl">🖨 Afdrukken / pdf</button>
+            </div>
+        </header>
+
+        <section class="lab-card p-4 space-y-2 no-print">
+            <div class="text-sm font-extrabold text-slate-800">Resultaten plakken</div>
+            <p class="text-sm text-slate-600">Open in Forms de antwoorden in Excel. Selecteer alle rijen (klik op de rijnummers, of <strong>Ctrl+A</strong>), kopieer met <strong>Ctrl+C</strong> en plak hieronder met <strong>Ctrl+V</strong>. De kopregel mag mee. De gegevens blijven alleen in deze browser.</p>
+            <textarea id="paste-input" rows="3" class="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500" placeholder="Plak hier de rijen uit Excel"></textarea>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="paste-btn" type="button" class="px-4 py-1.5 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg text-sm">Inlezen</button>
+                <button id="demo-btn" type="button" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-sm">Voorbeeld bekijken</button>
+                <button id="clear-btn" type="button" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold rounded-lg text-sm">Wissen</button>
+                <span id="paste-msg" class="text-sm font-semibold"></span>
+            </div>
+        </section>
+
+        <section id="empty" class="lab-card p-8 text-center text-slate-500">Nog geen resultaten. Plak de rijen uit Excel, of klik op <strong>Voorbeeld bekijken</strong>.</section>
+
+        <section id="overview" class="hidden space-y-3">
+            <div class="lab-card px-4 py-2.5 flex flex-wrap items-center gap-2 no-print">
+                <select id="f-klas" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg font-semibold"></select>
+                <select id="f-hfd" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg font-semibold"></select>
+                <select id="f-code" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
+                <select id="f-onderdeel" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
+                <input id="f-search" type="search" placeholder="Zoek leerling" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg w-40">
+                <label class="flex items-center gap-1.5 text-sm text-slate-700"><input id="f-latest" type="checkbox" checked> alleen laatste inzending per leerling</label>
+                <label class="flex items-center gap-1.5 text-sm text-slate-700" title="Alle toetsen van één leerling in één rij; per vaardigheid de meest recente uitslag"><input id="f-merge" type="checkbox" checked> per leerling samenvoegen</label>
+                <span class="ml-auto flex items-center gap-1.5 text-xs text-slate-600">
+                    <span class="inline-block w-3 h-3 rounded bg-emerald-500"></span>≥ 80%
+                    <span class="inline-block w-3 h-3 rounded bg-amber-400 ml-1"></span>50–80%
+                    <span class="inline-block w-3 h-3 rounded bg-red-500 ml-1"></span>&lt; 50%
+                    <span class="inline-block w-3 h-3 rounded bg-slate-200 ml-1"></span>niet getoetst
+                </span>
+            </div>
+            <div id="summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+            <div class="lab-card p-2 sm:p-3">
+                <div class="text-xs text-slate-500 px-1 pb-1 no-print">Klik op een kolomkop om te sorteren, klik op een leerling voor details en advies.</div>
+                <div id="grid" class="overflow-x-auto"></div>
+            </div>
+            <div id="detail" class="hidden lab-card p-4 print-avoid-break"></div>
+        </section>
+    </div>
+    <script>
+        (function () {
+            "use strict";
+
+            const ADVICE = {
+                "1.1 Formule opstellen": "FormuleLab 1.1, niveau 1 t/m 3: zoek het startgetal en de toename per 1 (richtingscoëfficiënt).",
+                "1.1 Formule gebruiken": "FormuleLab 1.1, niveau 4 (Formule gebruiken): vul in en reken uit.",
+                "1.1 Vergelijking oplossen": "FormuleLab 1.1, niveau 5: schrijf eerst de vergelijking op en los hem op met de balansmethode.",
+                "1.2 Richtingscoëfficiënt": "FormuleLab 1.2, niveau 1: a = Δy / Δx.",
+                "1.2 Lijn door twee punten": "FormuleLab 1.2, niveau 2 t/m 5: rc berekenen, een punt invullen en b uitrekenen.",
+                "1.3 Interpoleren en extrapoleren": "FormuleLab 1.3, niveau 1 en 2: eerst de toename per 1, dan vanaf een bekende waarde verder tellen.",
+                "1.3 Evenredigheid": "FormuleLab 1.3, niveau 3 t/m 5: is het quotiënt y / x of het product x · y constant?",
+                "1.4 Lineair of niet": "FormuleLab 1.4, niveau 1: reken bij elk stuk van de tabel Δy / Δx uit.",
+                "1.4 Model opstellen": "FormuleLab 1.4, niveau 2: een lineair model uit twee metingen.",
+                "1.4 Model gebruiken": "FormuleLab 1.4, niveau 2: gebruik het model (invullen en uitrekenen).",
+                "1.4 Geldigheid": "FormuleLab 1.4, niveau 3: los de grensvergelijking op en schrijf het domein op als 0 ≤ t ≤ …",
+                "1.4 Twee modellen": "FormuleLab 1.4, niveau 4: stel de formules gelijk en kijk na het snijpunt naar de richtingscoëfficiënten.",
+                "9.1 Laplace": "KansLab 9.1, niveau 1 (Laplace).",
+                "9.1 Zonder terugleggen": "KansLab 9.1, niveau 2 en 3: breuken vermenigvuldigen en volgordes.",
+                "9.1 Kansverdeling": "KansLab 9.1, niveau 4 (Kansverdeling): controleer dat de kansen samen 1 zijn.",
+                "9.1 Verwachtingswaarde": "KansLab 9.1, niveau 5: E(X) = Σ x · P(X = x).",
+                "9.2 X benoemen": "BinomiaalLab, kies 'Met verhaaltjes' en let op wat een succes is.",
+                "9.2 Kansnotatie": "BinomiaalLab, niveau 3 (Omzetten) en niveau 5 (In woorden).",
+                "9.2 Parameters n en p": "BinomiaalLab, stap 2 van de animatie (Binomiaal herkennen).",
+                "9.2 NumWorks & afronden": "BinomiaalLab, stap 4 (NumWorks) en afronden op 3 decimalen.",
+                "9.3 Kansnotatie": "NormaalLab, niveau 4 (In woorden) en maak steeds een schets.",
+                "9.3 Parameters μ en σ": "NormaalLab, stap 2 van de animatie (Schets).",
+                "9.3 NumWorks & afronden": "NormaalLab, stap 4 (NumWorks) en afronden op 3 decimalen.",
+                "9.4 Kansvergelijking": "NormaalLab+, stap 3 (Vergelijking): let op links of rechts van de grens.",
+                "9.4 Parameters μ en σ": "NormaalLab+, laat de onbekende leeg of zet er een ? in.",
+                "9.4 Oplossen & afronden": "NormaalLab+, stap 4 (NumWorks & oplossen).",
+                "9.4 Normaal → kans p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 1.",
+                "9.4 Binomiaal met p": "NormaalLab+, niveau 6 (Normaal + binomiaal), deel 2: gebruik p uit deel 1."
+            };
+
+            // Controlecode: verandert als iemand na het openen iets aanpast in het formulier
+            const FIELDS = ["NAAM", "CODE", "ONDERDEEL", "SCORE", "RONDE1", "RONDE2", "VAARDIGHEDEN"];
+            const normField = v => {
+                let t = String(v == null ? "" : v).trim().replace(/\s+/g, " ").toUpperCase();
+                if (/^-?[\d]+([.,]\d+)?$/.test(t)) t = String(parseFloat(t.replace(",", ".")));
+                return t;
+            };
+            function controlCode(vals) {
+                const str = "KL9|" + vals.map(normField).join("|") + "|v1";
+                let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
+                for (let i = 0; i < str.length; i++) {
+                    const c = str.charCodeAt(i);
+                    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+                    h2 = Math.imul(h2 ^ (c + i), 2246822519) >>> 0;
+                }
+                const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+                let out = "", x = (h1 ^ (h2 >>> 7)) >>> 0, y = h2;
+                for (let i = 0; i < 6; i++) { out += A[(i < 3 ? x : y) % 32]; if (i < 3) x = Math.floor(x / 32); else y = Math.floor(y / 32); }
+                return out;
+            }
+            const CODE_RE = /\s*\|\|\s*controlecode:\s*([A-Z0-9]{6})\s*$/i;
+
+            // =================================================================
+            //  DOCENTOVERZICHT: resultaten uit Forms/Excel plakken → klassenoverzicht per vaardigheid
+            // =================================================================
+            const $ = id => document.getElementById(id);
+            const esc = t => String(t == null ? "" : t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+            const SKILLS = Object.keys(ADVICE);
+            const SHORT = {
+                "9.1 Laplace": "Laplace", "9.1 Zonder terugleggen": "Zonder terugl.", "9.1 Kansverdeling": "Kans­verdeling", "9.1 Verwachtingswaarde": "E(X)",
+                "9.2 X benoemen": "X benoemen", "9.2 Kansnotatie": "Notatie", "9.2 Parameters n en p": "n en p", "9.2 NumWorks & afronden": "NumWorks",
+                "9.3 Kansnotatie": "Notatie", "9.3 Parameters μ en σ": "μ en σ", "9.3 NumWorks & afronden": "NumWorks",
+                "9.4 Kansvergelijking": "Vergelijking", "9.4 Parameters μ en σ": "μ en σ", "9.4 Oplossen & afronden": "Oplossen",
+                "9.4 Normaal → kans p": "Normaal → p", "9.4 Binomiaal met p": "Binom. met p",
+                "1.1 Formule opstellen": "Formule", "1.1 Formule gebruiken": "Invullen", "1.1 Vergelijking oplossen": "Vergelijking",
+                "1.2 Richtingscoëfficiënt": "rc", "1.2 Lijn door twee punten": "Lijn door 2 ptn",
+                "1.3 Interpoleren en extrapoleren": "Inter-/extra­poleren", "1.3 Evenredigheid": "Evenredig",
+                "1.4 Lineair of niet": "Lineair?", "1.4 Model opstellen": "Model", "1.4 Model gebruiken": "Model gebruiken",
+                "1.4 Geldigheid": "Geldigheid", "1.4 Twee modellen": "Twee modellen"
+            };
+            const SEC_COLOR = { "1.1": "bg-violet-50 text-violet-800", "1.2": "bg-sky-50 text-sky-800", "1.3": "bg-emerald-50 text-emerald-800", "1.4": "bg-amber-50 text-amber-800", "9.1": "bg-violet-50 text-violet-800", "9.2": "bg-sky-50 text-sky-800", "9.3": "bg-emerald-50 text-emerald-800", "9.4": "bg-amber-50 text-amber-800" };
+            const SKILL_RE = /^(.*?):\s*(\d+)%\s*\((\d+)\/(\d+)(?:\s*\+(\d+)\s*verb\.?)?\)\s*$/;
+            const DATE_RE = /\d{1,2}[-\/]\d{1,2}[-\/]\d{2,4}(\s+\d{1,2}:\d{2}(:\d{2})?)?/;
+            const STORE_KEY = "docentH9-plak";
+
+            // Hoofdstuk van een vaardigheid: "1.2 …" → "H1", "11.3 …" → "H11"
+            const chOf = k => { const m = String(k).match(/^(\d+)\./); return m ? "H" + m[1] : "?"; };
+            const secOf = k => { const m = String(k).match(/^\d+\.\d+/); return m ? m[0] : "?"; };
+            const chNum = c => parseInt(String(c).slice(1), 10) || 999;
+            const KLAS_RE = /^klas\s+([^·]+?)\s*·\s*/i;
+            const avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+
+            let records = [];
+            let sortKey = "name", sortDir = 1, selected = null;
+
+            const pctClass = p => p == null ? "bg-slate-100 text-slate-400" : p >= 80 ? "bg-emerald-500 text-white" : p >= 50 ? "bg-amber-400 text-amber-950" : "bg-red-500 text-white";
+            const pctText = p => p == null ? "–" : `${Math.round(p)}%`;
+            const toNum = t => { const v = parseFloat(String(t).replace(",", ".")); return isNaN(v) ? null : v; };
+
+            // ---------- Plakken → records ----------
+            // Excel zet cellen met een regeleinde tussen "aanhalingstekens"; die regeleinden horen bij de cel, niet bij een nieuwe rij
+            function splitTsv(text) {
+                const rows = [];
+                let row = [], cell = "", i = 0, quoted = false, atStart = true;
+                const s = String(text).replace(/\r\n?/g, "\n");
+                while (i < s.length) {
+                    const ch = s[i];
+                    if (quoted) {
+                        if (ch === '"' && s[i + 1] === '"') { cell += '"'; i += 2; continue; }
+                        if (ch === '"' && (i + 1 >= s.length || s[i + 1] === "\t" || s[i + 1] === "\n")) { quoted = false; i++; continue; }
+                        cell += ch; i++; continue;
+                    }
+                    if (ch === '"' && atStart) { quoted = true; atStart = false; i++; continue; }
+                    if (ch === "\t") { row.push(cell); cell = ""; atStart = true; i++; continue; }
+                    if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; atStart = true; i++; continue; }
+                    cell += ch; atStart = false; i++;
+                }
+                row.push(cell); rows.push(row);
+                return rows.map(r => r.map(c => c.replace(/\s+/g, " ").trim()));
+            }
+            // Vaardigheden-cel zonder controlecode (oudere versie van de toets)
+            const isSkillCell = t => { const parts = t.split(/;\s*/); return parts.length > 0 && parts.every(p0 => SKILL_RE.test(p0.trim())); };
+            function parseRows(text) {
+                const out = [];
+                // Alle cellen achter elkaar (regeleinden maken dan niet meer uit); elke inzending eindigt met de cel met de controlecode
+                const tokens = [].concat(...splitTsv(text)).filter(c => c !== "");
+                const groups = [];
+                let start = 0;
+                tokens.forEach((t, k) => {
+                    if (!CODE_RE.test(t) && !isSkillCell(t)) return;
+                    if (k - start >= 6) groups.push(tokens.slice(start, k + 1));
+                    start = k + 1;
+                });
+                groups.forEach((cells, idx) => {
+                    const j = cells.length - 1;
+                    const m = cells[j].match(CODE_RE);
+                    const vals = cells.slice(j - 6, j).concat([m ? cells[j].replace(CODE_RE, "") : cells[j]]);
+                    const before = cells.slice(0, j - 6);
+                    const skills = {};
+                    vals[6].split(/;\s*/).forEach(part => {
+                        const sm = part.trim().match(SKILL_RE);
+                        if (sm) skills[sm[1].trim()] = { pct: +sm[2], r1: +sm[3], total: +sm[4], r2: sm[5] ? +sm[5] : 0 };
+                    });
+                    const dates = before.filter(c => DATE_RE.test(c));
+                    out.push({
+                        row: idx,
+                        name: vals[0] || "?",
+                        account: before.length ? before[before.length - 1] : "",
+                        email: before.find(c => c.includes("@")) || "",
+                        date: dates.length ? dates[dates.length - 1] : "",
+                        code: vals[1], klas: (vals[2].match(KLAS_RE) || [, ""])[1].toUpperCase(), onderdeel: vals[2].replace(KLAS_RE, ""),
+                        score: toNum(vals[3]), r1txt: vals[4], r2txt: vals[5],
+                        skills, ok: m ? controlCode(vals) === m[1].toUpperCase() : null
+                    });
+                });
+                return out;
+            }
+
+            // ---------- Filteren en sorteren ----------
+            function visible() {
+                const fc = $("f-code").value, fo = $("f-onderdeel").value, q = $("f-search").value.trim().toLowerCase();
+                const fk = $("f-klas").value, fh = $("f-hfd").value;
+                let list = records.filter(r => (!fc || r.code === fc) && (!fo || r.onderdeel === fo) && (!fk || r.klas === fk)
+                    && (!fh || Object.keys(r.skills).some(k => chOf(k) === fh)) && (!q || (r.name + " " + r.account + " " + r.email).toLowerCase().includes(q)));
+                if ($("f-latest").checked) {
+                    const last = new Map();
+                    list.forEach(r => last.set(((r.email || r.name) + "|" + r.code + "|" + r.onderdeel).toLowerCase(), r));
+                    list = list.filter(r => last.get(((r.email || r.name) + "|" + r.code + "|" + r.onderdeel).toLowerCase()) === r);
+                }
+                if ($("f-merge").checked) list = mergePerStudent(list);
+                const cp = (r, c) => { const v = Object.keys(r.skills).filter(k => chOf(k) === c).map(k => r.skills[k].pct); return v.length ? avgOf(v) : -1; };
+                const val = r => sortKey === "name" ? r.name.toLowerCase() : sortKey === "klas" ? (r.klas || "") + r.name.toLowerCase() : sortKey === "score" ? (r.score == null ? -1 : r.score)
+                    : sortKey === "ok" ? (r.ok === true ? 2 : r.ok === null ? 1 : 0) : sortKey.startsWith("ch:") ? cp(r, sortKey.slice(3)) : (r.skills[sortKey] ? r.skills[sortKey].pct : -1);
+                return list.slice().sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir || a.row - b.row; });
+            }
+            // Alle toetsen van één leerling in één rij: per vaardigheid telt de meest recente uitslag
+            function mergePerStudent(list) {
+                const groups = new Map();
+                list.forEach(r => {
+                    const key = (r.email || r.name).toLowerCase();
+                    if (!groups.has(key)) groups.set(key, []);
+                    groups.get(key).push(r);
+                });
+                return [...groups.values()].map(parts => {
+                    if (parts.length === 1) return parts[0];
+                    parts.sort((a, b) => a.row - b.row);
+                    const lastP = parts[parts.length - 1];
+                    const skills = {};
+                    parts.forEach(p0 => Object.keys(p0.skills).forEach(k => { skills[k] = Object.assign({ from: p0.onderdeel }, p0.skills[k]); }));
+                    const pcts = Object.values(skills).map(x => x.pct);
+                    return {
+                        row: 100000 + parts[0].row, merged: true, parts,
+                        name: lastP.name, account: lastP.account, email: lastP.email, date: lastP.date, klas: lastP.klas,
+                        code: [...new Set(parts.map(p0 => p0.code))].join(", "),
+                        onderdeel: parts.map(p0 => p0.onderdeel).join(" + "),
+                        score: pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length * 10) / 10 : null,
+                        skills,
+                        ok: parts.some(p0 => p0.ok === false) ? false : parts.some(p0 => p0.ok === null) ? null : true
+                    };
+                });
+            }
+            function usedSkills(list) {
+                const set = new Set();
+                list.forEach(r => Object.keys(r.skills).forEach(k => set.add(k)));
+                const known = SKILLS.filter(k => set.has(k));
+                return known.concat([...set].filter(k => !SKILLS.includes(k)).sort());
+            }
+            function fillSelect(el, values, allLabel) {
+                const cur = el.value;
+                el.innerHTML = `<option value="">${allLabel}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+                if (values.includes(cur)) el.value = cur;
+            }
+
+            // ---------- Tekenen ----------
+            function render() {
+                const has = records.length > 0;
+                $("overview").classList.toggle("hidden", !has);
+                $("empty").classList.toggle("hidden", has);
+                if (!has) return;
+                const list = visible();
+                const fh = $("f-hfd").value;
+                const allSkills = usedSkills(list);
+                const skills = fh ? allSkills.filter(k => chOf(k) === fh) : allSkills;
+                const chapters = [...new Set(allSkills.map(chOf))].sort((a, b) => chNum(a) - chNum(b));
+                // Score: in een hoofdstuk het Ø van de vaardigheden van dat hoofdstuk (bij samenvoegen), anders de toetsscore
+                const scoreOf = r => {
+                    if (fh && r.merged) { const v = Object.keys(r.skills).filter(k => chOf(k) === fh).map(k => r.skills[k].pct); return v.length ? Math.round(avgOf(v) * 10) / 10 : null; }
+                    return r.score;
+                };
+                const chPct = (r, c) => { const v = Object.keys(r.skills).filter(k => chOf(k) === c).map(k => r.skills[k].pct); return v.length ? avgOf(v) : null; };
+                const cols = fh ? skills.map(k => ({ key: k, sec: secOf(k), label: SHORT[k] || k.replace(/^\d+\.\d+\s*/, ""), title: k, cell: r => r.skills[k] || null }))
+                    : chapters.map(c => ({ key: "ch:" + c, sec: "Hoofdstukken", label: c, title: `${c}: gemiddelde van de vaardigheden`, cell: r => { const p = chPct(r, c); return p == null ? null : { pct: Math.round(p), chapter: true }; } }));
+                if (selected) selected = list.find(x => x.row === selected.row) || null;
+
+                // Samenvatting
+                const scores = fh ? list.map(scoreOf).filter(v => v != null) : [].concat(...list.map(r => r.merged ? r.parts.map(p0 => p0.score) : [r.score])).filter(v => v != null);
+                const avg = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null;
+                const bad = list.filter(r => r.ok === false).length;
+                const skillAvg = {};
+                cols.forEach(c => { const v = list.map(c.cell).filter(Boolean).map(x => x.pct); skillAvg[c.key] = v.length ? { avg: avgOf(v), n: v.length } : null; });
+                skills.forEach(k => {
+                    const v = list.filter(r => r.skills[k]).map(r => r.skills[k].pct);
+                    skillAvg[k] = v.length ? { avg: v.reduce((a, b) => a + b, 0) / v.length, n: v.length } : null;
+                });
+                const weakest = skills.filter(k => skillAvg[k]).sort((a, b) => skillAvg[a].avg - skillAvg[b].avg).slice(0, 3).filter(k => skillAvg[k].avg < 80);
+                $("summary").innerHTML = `
+                    <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">${$("f-merge").checked ? "Leerlingen" : "Inzendingen"}</div><div class="text-2xl font-extrabold text-slate-900">${list.length}</div><div class="text-xs text-slate-500">${records.length} geplakt in totaal</div></div>
+                    <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">Gemiddelde score</div><div class="text-2xl font-extrabold ${avg == null ? "text-slate-400" : avg >= 80 ? "text-emerald-700" : avg >= 55 ? "text-amber-600" : "text-red-700"}">${avg == null ? "–" : String(Math.round(avg * 10) / 10).replace(".", ",") + "%"}</div><div class="text-xs text-slate-500">${scores.length ? `laagste ${String(Math.min(...scores)).replace(".", ",")}% · hoogste ${String(Math.max(...scores)).replace(".", ",")}%` : ""}</div></div>
+                    <div class="lab-card p-3"><div class="text-xs font-bold uppercase tracking-wide text-slate-500">Controlecode</div><div class="text-2xl font-extrabold ${bad ? "text-red-700" : "text-emerald-700"}">${bad ? `${bad} ✗` : "alles ✓"}</div><div class="text-xs text-slate-500">${bad ? "aangepast na het openen van Forms" : "niets aangepast"}</div></div>
+                    <div class="lab-card p-3 sm:col-span-2 lg:col-span-1"><div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-1">Klassikaal herhalen</div>${weakest.length ? weakest.map(k => `<div class="flex items-center justify-between gap-2 text-sm"><span class="font-semibold text-slate-800">${esc(k)}</span><span class="px-1.5 rounded text-xs font-bold ${pctClass(skillAvg[k].avg)}">${pctText(skillAvg[k].avg)}</span></div>`).join("") : `<div class="text-sm font-semibold text-emerald-700">Alle vaardigheden gemiddeld ≥ 80%</div>`}</div>`;
+
+                // Tabel
+                const arrow = k => sortKey === k ? (sortDir > 0 ? " ▲" : " ▼") : "";
+                const th = (k, label, extra) => `<th data-sort="${esc(k)}" class="cursor-pointer select-none px-1.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 ${extra || ""}">${label}${arrow(k)}</th>`;
+                const secs = [];
+                cols.forEach(c => { if (!secs.length || secs[secs.length - 1].s !== c.sec) secs.push({ s: c.sec, n: 1 }); else secs[secs.length - 1].n++; });
+                let html = `<table class="w-full border-collapse text-sm"><thead>
+                    <tr><th colspan="2" class="sticky left-0 bg-white"></th>${secs.map(x => `<th colspan="${x.n}" class="px-1 py-1 text-xs font-extrabold border-l-2 border-white ${SEC_COLOR[x.s] || "bg-slate-50 text-slate-700"}">${x.s === "Hoofdstukken" ? "Hoofdstukken (klik een hoofdstuk aan in het filter voor de vaardigheden)" : "§" + esc(x.s)}</th>`).join("")}<th></th></tr>
+                    <tr class="border-b border-slate-200">${th("name", "Leerling", "text-left sticky left-0 bg-white min-w-[10rem]")}${th("score", fh ? `Score ${esc(fh)}` : ($("f-merge").checked ? `<span title="Bij samengevoegde leerlingen: gemiddelde van de vaardigheden (Ø)">Score</span>` : "Score"), "text-center")}${cols.map(c => th(c.key, `<span class="block leading-tight text-[0.7rem]" title="${esc(c.title)}">${esc(c.label)}</span>`, "text-center w-16")).join("")}${th("ok", "Code", "text-center")}</tr></thead><tbody>`;
+                list.forEach(r => {
+                    const isSel = selected && selected.row === r.row;
+                    html += `<tr data-row="${r.row}" class="border-b border-slate-100 cursor-pointer ${isSel ? "bg-blue-50" : "hover:bg-slate-50"}">
+                        <td class="sticky left-0 ${isSel ? "bg-blue-50" : "bg-white"} px-1.5 py-1"><div class="font-semibold ${r.ok === false ? "text-red-700" : "text-slate-900"} leading-tight">${esc(r.name)}</div><div class="text-[0.7rem] text-slate-500 leading-tight">${r.klas ? `<span class="font-bold text-slate-700">${esc(r.klas)}</span> · ` : ""}${r.merged ? `${r.parts.length} toetsen samengevoegd` : esc(r.code)}${r.date ? " · " + esc(r.date.split(" ")[0]) : ""}</div></td>
+                        <td class="px-1 py-1 text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(scoreOf(r))}" title="${r.merged ? "gemiddelde van de vaardigheden (Ø)" : ""}">${scoreOf(r) == null ? "–" : (r.merged ? "Ø " : "") + String(scoreOf(r)).replace(".", ",") + "%"}</span></td>
+                        ${cols.map(c => { const s = c.cell(r); return `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-bold ${pctClass(s ? s.pct : null)}" title="${s ? (s.chapter ? `${esc(c.title)}` : `${esc(c.key)}: ${s.r1}/${s.total} in één keer goed${s.r2 ? `, ${s.r2} verbeterd` : ""}${s.from ? ` (uit: ${esc(s.from)})` : ""}`) : "niet getoetst"}">${pctText(s ? s.pct : null)}</div></td>`; }).join("")}
+                        <td class="px-1 py-1 text-center font-bold ${r.ok === true ? "text-emerald-600" : r.ok === null ? "text-slate-400" : "text-red-600"}" title="${r.ok === true ? "ongewijzigd" : r.ok === null ? "geen controlecode (ingestuurd met een oudere versie van de toets)" : "aangepast na het openen van Forms"}">${r.ok === true ? "✓" : r.ok === null ? "?" : "✗"}</td></tr>`;
+                });
+                html += `</tbody><tfoot><tr class="border-t-2 border-slate-300"><td class="sticky left-0 bg-white px-1.5 py-1.5 font-extrabold text-slate-800">${$("f-klas").value ? "Gemiddelde " + esc($("f-klas").value) : "Gemiddelde"}</td><td class="text-center"><span class="inline-block min-w-[3.2rem] px-1.5 py-0.5 rounded font-extrabold ${pctClass(avg)}">${avg == null ? "–" : Math.round(avg) + "%"}</span></td>${cols.map(c => `<td class="p-0.5 text-center"><div class="rounded py-1 text-xs font-extrabold ring-2 ring-slate-300 ${pctClass(skillAvg[c.key] ? skillAvg[c.key].avg : null)}" title="${skillAvg[c.key] ? skillAvg[c.key].n + " leerlingen" : ""}">${pctText(skillAvg[c.key] ? skillAvg[c.key].avg : null)}</div></td>`).join("")}<td></td></tr></tfoot></table>`;
+                $("grid").innerHTML = html;
+                $("grid").querySelectorAll("th[data-sort]").forEach(el => el.addEventListener("click", () => {
+                    const k = el.getAttribute("data-sort");
+                    if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = k === "name" ? 1 : -1; }
+                    render();
+                }));
+                $("grid").querySelectorAll("tr[data-row]").forEach(el => el.addEventListener("click", () => {
+                    const r = list.find(x => x.row === +el.getAttribute("data-row"));
+                    selected = selected && selected.row === r.row ? null : r;
+                    render();
+                    if (selected) $("detail").scrollIntoView({ behavior: "smooth", block: "nearest" });
+                }));
+                renderDetail();
+            }
+
+            function renderDetail() {
+                const r = selected;
+                $("detail").classList.toggle("hidden", !r);
+                if (!r) return;
+                const rows = usedSkills([r]).sort((a, b) => chNum(chOf(a)) - chNum(chOf(b))).map(k => {
+                    const s = r.skills[k];
+                    return `<tr class="border-t border-slate-100"><td class="py-1 pr-3 text-sm font-semibold text-slate-800">${esc(k)}</td><td class="py-1 pr-3 text-sm text-slate-600 whitespace-nowrap">${s.r1}/${s.total} goed${s.r2 ? ` + ${s.r2} verbeterd` : ""}</td><td class="py-1 w-40"><div class="h-2.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ${s.pct >= 80 ? "bg-emerald-500" : s.pct >= 50 ? "bg-amber-400" : "bg-red-500"}" style="width:${s.pct}%"></div></div></td><td class="py-1 pl-2 text-sm font-bold text-right">${s.pct}%</td></tr>`;
+                }).join("");
+                const adv = usedSkills([r]).filter(k => r.skills[k].pct < 80 && ADVICE[k]).map(k => `<li><strong>${esc(k)}:</strong> ${esc(ADVICE[k])}</li>`).join("");
+                $("detail").innerHTML = `
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <div class="text-xl font-extrabold text-slate-900">${esc(r.name)}${r.klas ? ` <span class="text-base font-bold text-slate-500">· ${esc(r.klas)}</span>` : ""}</div>
+                            <div class="text-xs text-slate-500">${r.account && r.account !== r.name ? `account: ${esc(r.account)} · ` : ""}${esc(r.email)}${r.date ? " · " + esc(r.date) : ""}</div>
+                            ${r.merged ? `<div class="text-xs text-slate-500 mt-0.5">Samengevoegd uit ${r.parts.length} toetsen (per vaardigheid de meest recente uitslag):</div><ul class="text-xs text-slate-600 list-disc pl-4">${r.parts.map(p0 => `<li>${esc(p0.onderdeel)} · toetscode ${esc(p0.code)} · <strong>${p0.score == null ? "–" : String(p0.score).replace(".", ",") + "%"}</strong>${p0.date ? " · " + esc(p0.date) : ""}${p0.ok === false ? ' · <span class="text-red-700 font-bold">✗ aangepast</span>' : ""}</li>`).join("")}</ul>` : `<div class="text-xs text-slate-500">${esc(r.onderdeel)} · toetscode ${esc(r.code)} · ${esc(r.r1txt)} · ${esc(r.r2txt)}</div>`}
+                            ${r.ok === true ? "" : r.ok === null ? `<div class="mt-1 text-sm font-semibold text-slate-600">? Geen controlecode: ingestuurd met een oudere versie van de toets.</div>` : `<div class="mt-1 text-sm font-bold text-red-700">✗ De gegevens zijn aangepast na het openen van Forms. Vertrouw deze uitslag niet.</div>`}
+                        </div>
+                        <div class="flex items-center gap-2"><span class="text-3xl font-extrabold ${r.score >= 80 ? "text-emerald-700" : r.score >= 55 ? "text-amber-600" : "text-red-700"}">${r.score == null ? "–" : (r.merged ? "Ø " : "") + String(r.score).replace(".", ",") + "%"}</span>
+                            <button id="detail-close" type="button" class="no-print px-2 py-1 text-sm rounded-lg bg-slate-100 hover:bg-slate-200">✕</button></div>
+                    </div>
+                    <table class="w-full mt-2">${rows}</table>
+                    ${adv ? `<div class="mt-2 text-sm font-extrabold text-slate-800">Advies</div><ul class="list-disc pl-5 text-sm text-slate-700 space-y-0.5">${adv}</ul>` : `<div class="mt-2 text-sm font-bold text-emerald-700">Alle vaardigheden ≥ 80%.</div>`}`;
+                $("detail-close").addEventListener("click", () => { selected = null; render(); });
+            }
+
+            // ---------- Invoer ----------
+            function load(text, save) {
+                records = parseRows(text);
+                selected = null;
+                fillSelect($("f-code"), [...new Set(records.map(r => r.code))].sort(), "Alle toetscodes");
+                fillSelect($("f-onderdeel"), [...new Set(records.map(r => r.onderdeel))].sort(), "Alle onderdelen");
+                fillSelect($("f-klas"), [...new Set(records.map(r => r.klas).filter(Boolean))].sort(), "Alle klassen");
+                fillSelect($("f-hfd"), [...new Set([].concat(...records.map(r => Object.keys(r.skills).map(chOf))))].filter(c => c !== "?").sort((a, b) => chNum(a) - chNum(b)), "Alle hoofdstukken (overzicht)");
+                $("paste-msg").textContent = text.trim() ? (records.length ? `${records.length} inzending(en) ingelezen.` : "Geen inzendingen gevonden. Kopieer de rijen uit Excel met de kolommen Naam t/m Vaardigheden.") : "";
+                $("paste-msg").className = "text-sm font-semibold " + (records.length ? "text-emerald-700" : "text-amber-700");
+                if (save) { try { localStorage.setItem(STORE_KEY, text); } catch (e) { /* geen opslag */ } }
+                render();
+            }
+            $("paste-btn").addEventListener("click", () => load($("paste-input").value, true));
+            $("paste-input").addEventListener("paste", () => setTimeout(() => load($("paste-input").value, true), 0));
+            $("clear-btn").addEventListener("click", () => {
+                if (!confirm("Geplakte resultaten wissen?")) return;
+                $("paste-input").value = "";
+                try { localStorage.removeItem(STORE_KEY); } catch (e) { /* geen opslag */ }
+                load("", false);
+            });
+            ["f-code", "f-onderdeel", "f-klas", "f-hfd", "f-latest", "f-merge"].forEach(id => $(id).addEventListener("change", render));
+            $("f-search").addEventListener("input", render);
+            $("print-btn").addEventListener("click", () => window.print());
+
+            // Voorbeeld met verzonnen leerlingen (om te zien hoe het werkt)
+            $("demo-btn").addEventListener("click", () => {
+                const names = ["Anna de Vries", "Bram Jansen", "Chloë Bakker", "Daan Visser", "Emma Smit", "Finn Meijer", "Gijs de Boer", "Hanna Mulder", "Isa de Groot", "Jesse Bos", "Lotte Vos", "Milan Peters"];
+                let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+                const rows = [];
+                ["H1", "H9"].forEach((ch, ci) => names.forEach((n, i) => {
+                    const klas = i < 7 ? "4V1" : "4V2";
+                    const secSkills = SKILLS.filter(k => chOf(k) === ch && !/X benoemen|Normaal → kans p|Binomiaal met p/.test(k));
+                    const ability = 0.35 + rnd() * 0.6;
+                    let tot = 0, r1 = 0, r2 = 0, pts = 0;
+                    const sk = secSkills.map(k => {
+                        const t = 1 + Math.floor(rnd() * 3); let a = 0, b = 0;
+                        for (let x = 0; x < t; x++) { const hard = /NumWorks|Kansnotatie|Vergelijking|Geldigheid|Twee modellen/.test(k) ? 0.15 : 0; if (rnd() < ability - hard) a++; else if (rnd() < 0.5) b++; }
+                        tot += t; r1 += a; r2 += b; pts += a + 0.75 * b;
+                        return `${k}: ${Math.round((a + 0.75 * b) / t * 100)}% (${a}/${t}${b ? ` +${b} verb.` : ""})`;
+                    });
+                    const vals = [n, ch + "A", `klas ${klas} · ${ch} compleet · 12 vragen`, String(Math.round(pts / tot * 1000) / 10).replace(".", ","), `${r1} van ${tot} in één keer goed`, `${r2} verbeterd · ${tot - r1 - r2} fout`, sk.join("; ")];
+                    const code = controlCode(vals);
+                    if (ci === 1 && i === 4) vals[3] = "96"; // na het insturen aangepast
+                    const d = ci ? "8-12-2026" : "15-9-2026";
+                    rows.push([String(rows.length + 1), d + " 10:0" + (i % 10), d + " 10:3" + (i % 10), n.toLowerCase().replace(/[^a-z]/g, ".") + "@school.nl", n].concat(vals.slice(0, 6), [vals[6] + " || controlecode: " + code]).join("\t"));
+                }));
+                $("paste-input").value = rows.join("\n");
+                load($("paste-input").value, false);
+            });
+
+            try { const saved = localStorage.getItem(STORE_KEY); if (saved) { $("paste-input").value = saved; load(saved, false); } else render(); } catch (e) { render(); }
+        })();
+    </script>
+</body>
+</html>

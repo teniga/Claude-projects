@@ -22,6 +22,8 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 | `lijnLab12.html` | H1 4 vwo, §1.2: een lijn door twee gegeven punten |
 | `evenredigLab13.html` | H1 4 vwo, §1.3: interpoleren, extrapoleren en evenredigheid |
 | `modelLab14.html` | H1 4 vwo, §1.4: wiskundige modellen |
+| `toetsH1.html` | Diagnostische toets H1 |
+| `docentLab.html` | Docentoverzicht alle hoofdstukken en klassen (`docentH9.html` is dezelfde pagina, voor oude links) |
 
 Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN.
 
@@ -36,7 +38,7 @@ Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN
   4. formule gebruiken (invullen);
   5. vergelijking oplossen (balansmethode of de NumWorks-snijpunt).
 - Klaar: `modelLab14.html` (§1.4): lineair of niet (tabel met ongelijke stappen; per stuk `a = (… − …) / (… − …) = …`, conclusie typen: `niet lineair` of formule), model opstellen en gebruiken, geldigheid (vergelijking, dan `0 ≤ t ≤ …`), twee modellen (gelijkstellen, dan A of B typen; kaal: snijpunt met y).
-- Nog te doen: `toetsH1.html`. Forms per klas: zie de wensenlijst.
+- Klaar: `toetsH1.html` (vaardigheden 1.1 … 1.4, zie `toets-h1.js`). Elk onderdeel heeft een eigen `check` die de nakijkregels van de labs gebruikt; feedback laat zinnen met een formule of getal weg (`h1Msg`), zodat het antwoord niet uitlekt.
 - Rekenkern H1: `lin.js` (komt na `stats.js`, via `"core"` in `APPS`). Daarin:
   - formules nakijken: `checkFormulaLine`, `checkSubstLine`, `checkEquationLine`, `linParamSpec`;
   - getallen: breuk én kommagetal goed; een afgeronde breuk (0,67 voor 2/3) is niet goed;
@@ -125,9 +127,20 @@ Gedaan:
 Nog open, voor ideeën en nieuwe hoofdstukken:
 - Hetzelfde kleursysteem en dezelfde navigatiebalk ook in ronde 1 (bijv. de knoppen per vraag grijs = leeg, blauw = ingevuld).
 - Docentmodus (wat erin moet, beslist de docent nog).
-- Totaaloverzicht over alle hoofdstukken, automatisch inlezen en de accountnaam tonen (zie hieronder).
+- Automatisch inlezen en de accountnaam tonen (zie hieronder).
+- H11: nog geen labs of toets in deze repo. Het overzicht neemt H11 vanzelf mee zodra er een toets met vaardigheden "11.x …" is.
+- Leerpad: de keuze in het hoofdmenu (gemaakt door een collega) valt buiten deze repo.
 
-## Docentoverzicht (`docentH9.html`)
+## Toetsmodule voor meerdere hoofdstukken
+- `toets.js` is algemeen. Per hoofdstuk een bestand met `const CH = { id, title, all, sections, LEVELS, GEN, SECTION_NAME, makeParts(section, P) }`: `toets-h9.js`, `toets-h1.js`. In `build.py` staat de lijst `TOETSEN` (bestand, modules, kern, keuzes, standaard aantal vragen).
+- Een onderdeel mag eigen `check(value) → {ok, msg}`, `model` (uitwerking, html) en `tb` (knoppen) hebben; type `line` = één formuleveld.
+- Nieuw hoofdstuk: labs als module in `module_wrappers` (exporteer de nakijkfuncties), een `toets-hX.js`, een regel in `TOETSEN`, de vaardigheden ("X.1 …") in `ADVICE` (`shared-toets.js`) en korte namen in `SHORT` (`docent.js`). Het docentoverzicht herkent het hoofdstuk aan het getal vóór de punt.
+- **Klas**: verplicht. Staat in de link (`toetsH1.html?klas=4V1`, dan vergrendeld) of de leerling typt hem. Hij gaat mee als begin van ONDERDEEL (`klas 4V1 · H1 compleet · 12 vragen`), dus het huidige formulier werkt zonder aanpassing; de controlecode dekt hem.
+- **Forms per klas**: in `toets.js` staat `KLAS_FORMS` (klas → vooraf ingevulde link). Een klas zonder eigen link gebruikt `FORMS_URL`. In een eigen formulier mogen ook de velden `KLAS` en `HOOFDSTUK` staan.
+- H9-toetscodes geven na de ombouw nog precies dezelfde vragen (getest).
+
+## Docentoverzicht (`docentLab.html`, voorheen `docentH9.html`)
+- Filters op **klas** en **hoofdstuk**. Zonder hoofdstuk: per leerling een kolom per hoofdstuk (Ø van de vaardigheden). Met hoofdstuk: de vaardigheden van dat hoofdstuk, gegroepeerd per paragraaf.
 - De docent kopieert de Forms-antwoorden uit Excel (Ctrl+A, Ctrl+C) en plakt ze.
   - Het inlezen negeert regeleinden. Een inzending wordt herkend aan de cel met de controlecode of aan de vaardighedencel, ook bij oude inzendingen zonder code.
 - Het overzicht toont:

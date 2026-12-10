@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -593,11 +593,15 @@ ui = rep(ui, """                        row.appendChild(leftSide);
 
 
 def module_wrappers(names):
-    spec = {"MOD91": ("app-91.js", "buildP91"), "MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem")}
+    spec = {"MOD91": ("app-91.js", "buildP91"), "MOD92": ("app-binom.js", "buildBinomProblem"), "MOD93": ("app-normaal.js", "buildNormProblem"), "MOD94": ("app-toepassen.js", "buildApplProblem"),
+            "MOD11": ("app-11.js", "buildP11"), "MOD12": ("app-12.js", "buildP12"), "MOD13": ("app-13.js", "buildP13, checkInterp, checkEven"),
+            "MOD14": ("app-14.js", "buildP14, checkLinTable, checkModel, checkDom, checkCmp")}
     out = ""
     for name in names:
         js, builder = spec[name]
-        out += f"            const {name} = (function () {{\n{read(js)}\n                return Object.assign({{}}, APP, {{ build: {builder} }});\n            }})();\n\n"
+        names_ = [x.strip() for x in builder.split(",")]
+        extra = ", ".join(["build: " + names_[0]] + names_[1:])
+        out += f"            const {name} = (function () {{\n{read(js)}\n                return Object.assign({{}}, APP, {{ {extra} }});\n            }})();\n\n"
     return out
 
 
@@ -878,9 +882,9 @@ DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">DocentLab</span>
-                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · H9</span>{VERSION_TAG}
+                        <span class="px-2 py-0.5 rounded-full text-[0.68rem] font-bold bg-slate-100 text-slate-700">Klassenoverzicht · alle hoofdstukken</span>{VERSION_TAG}
                     </div>
-                    <div class="text-xs text-slate-500">Resultaten van de diagnostische toets per leerling en per vaardigheid</div>
+                    <div class="text-xs text-slate-500">Resultaten van de diagnostische toetsen per klas, per hoofdstuk en per vaardigheid</div>
                 </div>
             </div>
             <div class="flex gap-2 no-print">
@@ -904,6 +908,8 @@ DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
 
         <section id="overview" class="hidden space-y-3">
             <div class="lab-card px-4 py-2.5 flex flex-wrap items-center gap-2 no-print">
+                <select id="f-klas" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg font-semibold"></select>
+                <select id="f-hfd" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg font-semibold"></select>
                 <select id="f-code" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
                 <select id="f-onderdeel" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg"></select>
                 <input id="f-search" type="search" placeholder="Zoek leerling" class="px-2 py-1.5 text-sm bg-slate-50 border border-slate-300 rounded-lg w-40">
@@ -941,15 +947,17 @@ DOCENT_CSS = """
 def build_docent():
     head = SRC[:SRC.index("<body")]
     head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
-               "<title>DocentLab — Klassenoverzicht H9</title>")
+               "<title>DocentLab — Klassenoverzicht alle hoofdstukken</title>")
     head = rep(head, "    </style>", DOCENT_CSS + "    </style>")
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
               + read("shared-toets.js") + "\n" + read("docent.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
     out = head + DOCENT_BODY.replace("{VERSION_TAG}", VERSION_TAG) + script
-    with open(os.path.join(ROOT, "docentH9.html"), "w", encoding="utf-8") as f:
-        f.write(out)
-    print("gebouwd: docentH9.html", len(out), "tekens")
+    # docentLab.html is het overzicht; docentH9.html blijft bestaan (zelfde pagina) zodat oude links werken
+    for name in ("docentLab.html", "docentH9.html"):
+        with open(os.path.join(ROOT, name), "w", encoding="utf-8") as f:
+            f.write(out)
+        print("gebouwd:", name, len(out), "tekens")
 
 
 if __name__ == "__main__":
@@ -978,7 +986,7 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                 <div>
                     <div class="flex items-center gap-2">
                         <span class="font-extrabold text-slate-900 text-base tracking-tight">ToetsLab</span>
-                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · H9</span>{VERSION_TAG}
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Diagnostische toets · {CH_ID}</span>{VERSION_TAG}
                     </div>
                     <p class="text-xs text-slate-500 hidden sm:block">Eerst alles maken, dan feedback, verbeteren en een scoreoverzicht</p>
                 </div>
@@ -989,7 +997,7 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
         <!-- INSTELLINGEN -->
         <section id="setup-screen" class="lab-card p-6 sm:p-8 max-w-3xl mx-auto w-full">
             <div class="mb-5">
-                <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 mb-2 tracking-wide uppercase">Getal &amp; Ruimte · 5 vwo</div>
+                <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 mb-2 tracking-wide uppercase">{CH_TAG}</div>
                 <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Diagnostische toets</h1>
                 <p class="text-slate-600 mt-1 text-sm sm:text-base">Maak eerst de hele toets, zonder feedback. Daarna zie je per onderdeel wat goed en fout is, zonder het antwoord. Je mag de foute onderdelen verbeteren en opnieuw inleveren. Een verbeterd onderdeel telt voor ¾ punt. Aan het eind krijg je een scoreoverzicht dat je kunt afdrukken of als pdf kunt opslaan. Gebruik je NumWorks.</p>
             </div>
@@ -999,20 +1007,21 @@ TOETS_BODY = r'''<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
                     <input id="name-input" type="text" autocomplete="off" class="w-full sm:w-96 px-4 py-2 text-base bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" placeholder="Voor- en achternaam">
                 </div>
                 <div>
+                    <label for="klas-input" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Klas</label>
+                    <input id="klas-input" type="text" autocomplete="off" class="w-40 px-4 py-2 text-base bg-slate-50 border border-slate-300 rounded-xl uppercase focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200" placeholder="bijv. 4V1">
+                    <p id="klas-note" class="text-xs text-slate-500 mt-1"></p>
+                </div>
+                <div>
                     <label for="section-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Hoofdstuk / onderdeel</label>
                     <select id="section-select" class="w-full sm:w-[30rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
-                        <option value="H9" selected>Hoofdstuk 9 Kansverdelingen – compleet (9.1 t/m 9.4)</option>
-                        <option value="9.1">9.1 Toevalsvariabelen en verwachtingswaarde</option>
-                        <option value="9.2">9.2 De binomiale verdeling</option>
-                        <option value="9.3">9.3 De normale verdeling</option>
-                        <option value="9.4">9.4 De normale verdeling toepassen</option>
+{CH_OPTIONS}
                     </select>
                 </div>
                 <div>
                     <div class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">Soort toets</div>
                     <div class="flex flex-col gap-2 text-slate-800">
                         <label class="flex flex-wrap items-center gap-2"><input type="radio" name="mode" id="mode-aantal" checked> Vast aantal vragen:
-                            <input id="count-input" type="number" min="3" max="30" value="8" class="w-20 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg"> vragen</label>
+                            <input id="count-input" type="number" min="3" max="30" value="{CH_COUNT}" class="w-20 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg"> vragen</label>
                         <label class="flex flex-wrap items-center gap-2"><input type="radio" name="mode" id="mode-tijd"> Op tijd: zoveel vragen als je kunt in
                             <input id="minutes-input" type="number" min="5" max="120" value="20" class="w-20 px-2 py-1 bg-slate-50 border border-slate-300 rounded-lg"> minuten</label>
                     </div>
@@ -1106,24 +1115,40 @@ PRINT_CSS = '''
 '''
 
 
-def build_toets():
+TOETSEN = [
+    {"file": "toetsH9.html", "chapter": "toets-h9.js", "mods": ["MOD91", "MOD92", "MOD93", "MOD94"], "core": ("stats.js",),
+     "title": "ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen", "id": "H9", "tag": "Getal &amp; Ruimte · 5 vwo", "count": 8,
+     "options": [("H9", "Hoofdstuk 9 Kansverdelingen – compleet (9.1 t/m 9.4)"), ("9.1", "9.1 Toevalsvariabelen en verwachtingswaarde"),
+                 ("9.2", "9.2 De binomiale verdeling"), ("9.3", "9.3 De normale verdeling"), ("9.4", "9.4 De normale verdeling toepassen")]},
+    {"file": "toetsH1.html", "chapter": "toets-h1.js", "mods": ["MOD11", "MOD12", "MOD13", "MOD14"], "core": ("stats.js", "lin.js"),
+     "title": "ToetsLab — Diagnostische toets Hoofdstuk 1 Formules en grafieken", "id": "H1", "tag": "4 vwo · wiskunde A", "count": 12,
+     "options": [("H1", "Hoofdstuk 1 Formules en grafieken – compleet (1.1 t/m 1.4)"), ("1.1", "1.1 Lineaire formules"),
+                 ("1.2", "1.2 Een lijn door twee gegeven punten"), ("1.3", "1.3 Interpoleren, extrapoleren en evenredigheid"), ("1.4", "1.4 Wiskundige modellen")]},
+]
+
+
+def build_toets(t):
     head = SRC[:SRC.index("<body")]
     head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
-               "<title>ToetsLab — Diagnostische toets Hoofdstuk 9 Kansverdelingen</title>")
+               f"<title>{t['title']}</title>")
     head = rep(head, "    </style>", PRINT_CSS + "    </style>")
-    mods = ""
-    mods = module_wrappers(["MOD91", "MOD92", "MOD93", "MOD94"])
+    mods = module_wrappers(t["mods"])
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
-              + part_fmt + read("stats.js") + "\n" + mods + read("shared-toets.js") + read("toets.js")
+              + part_fmt + "".join(read(f) + "\n" for f in t["core"]) + mods + read("shared-toets.js") + read(t["chapter"]) + read("toets.js")
               + "        })();\n    </script>\n</body>\n</html>\n")
-    out = head + TOETS_BODY.replace("{VERSION_TAG}", VERSION_TAG) + script
-    with open(os.path.join(ROOT, "toetsH9.html"), "w", encoding="utf-8") as f:
+    opts = "\n".join(f'                        <option value="{v}"{" selected" if i == 0 else ""}>{lab}</option>' for i, (v, lab) in enumerate(t["options"]))
+    body = (TOETS_BODY.replace("{VERSION_TAG}", VERSION_TAG).replace("{CH_ID}", t["id"]).replace("{CH_TAG}", t["tag"])
+            .replace("{CH_OPTIONS}", opts).replace("{CH_COUNT}", str(t["count"])))
+    out = head + body + script
+    with open(os.path.join(ROOT, t["file"]), "w", encoding="utf-8") as f:
         f.write(out)
-    print("gebouwd: toetsH9.html", len(out), "tekens")
+    print("gebouwd:", t["file"], len(out), "tekens")
 
 
 if __name__ == "__main__":
     import sys as _sys
-    if not _sys.argv[1:] or "toetsH9.html" in _sys.argv[1:]:
-        build_toets()
+    for _t in TOETSEN:
+        if not _sys.argv[1:] or _t["file"] in _sys.argv[1:]:
+            build_toets(_t)
+    if not _sys.argv[1:] or "docentLab.html" in _sys.argv[1:] or "toetsH9.html" in _sys.argv[1:]:
         build_docent()
