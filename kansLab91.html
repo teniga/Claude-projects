@@ -3348,7 +3348,7 @@
                 const helped = Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(animStep));
                 const hideAnswer = Boolean(practiceQ) && !helped;
                 const hideCalc = hideAnswer && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
-                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
+                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params && !(activeAnimProblem.paramsKnownAfter && practiceQ.formsDone && practiceQ.formsDone[activeAnimProblem.paramsKnownAfter]);
                 const exp0 = activeAnimProblem.explanations[animStep];
                 let exp = exp0;
                 if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
@@ -3617,7 +3617,7 @@
                 /* ---------- Invulrijen (H11): hypothesen, beslissing, conclusie, ... ----------
                    P.forms = [{ id, phase: "pre"|"post", tag, badge, promptHtml,
                                 fields: [{ type: "text"|"choice", labelHtml, options, width, numeric, br, after, optional }],
-                                check(vals, q) -> { status: "ok"|"typo"|"wrong", msg }, summaryHtml(vals), askMsg, okMsg, animStep }]
+                                check(vals, q) -> { status: "ok"|"typo"|"wrong", msg }, summaryHtml(vals), askMsg (vervolgopdracht na deze rij), okMsg, animStep }]
                    pre: vóór de formulestappen; post: na het goede antwoord.
                    Met P.noFormula is de opgave klaar na de laatste rij. */
                 const formRow = document.getElementById("form-row");
@@ -3715,7 +3715,7 @@
                         return;
                     }
                     Sound.ping(3);
-                    const msg = [res.status === "typo" ? "Goed! " + res.msg : "Goed!", f.okMsg || "", next ? (next.askMsg || "") : (q.problem.afterFormsMsg || "")].filter(Boolean).join(" ");
+                    const msg = [res.status === "typo" ? "Goed! " + res.msg : "Goed!", f.okMsg || "", f.askMsg || (next ? "" : (q.problem.afterFormsMsg || ""))].filter(Boolean).join(" ");
                     setFeedback("step", msg);
                     if (f.animStep !== undefined) loadProblemIntoAnimation(q.problem, f.animStep, false);
                     renderCurrentQuestion();

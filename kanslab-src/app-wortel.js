@@ -261,6 +261,9 @@
                     muWrong: kind === "sum" ? [{ v: mu, msg: `Voor de som is μ = ${ES} = n · E(X) = ${n} · ${nl(mu)}.` }] : [{ v: mu * n, msg: `Voor het gemiddelde is μ = ${EXB} = E(X) = ${nl(mu)}.` }],
                     nextMsg: `Bekijk nu in het animatiescherm hoe je dit invult op de NumWorks. Schrijf daarna het antwoord op: ${notH} ≈ … (3 decimalen).`
                 });
+                const wnf = wnForm({ kind, mu, sd, n, askMsg: `Schrijf nu de kansnotatie op, zonder antwoord, bijvoorbeeld ${notH} =`, animStep: 1 });
+                P.forms = [wnf];
+                P.paramsKnownAfter = "wn";
                 if (story) {
                     const groups = kind === "sum" ? story.sumGroups : story.meanGroups;
                     P.forms = [{
@@ -275,8 +278,8 @@
                             return r;
                         },
                         summaryHtml: (vals) => `${VH} is ${String(vals[0]).replace(/[<>&]/g, "").replace(/^\s*((x̄|x|s)\s+is\s+)/i, "")}`,
-                        askMsg: `Schrijf nu de kansnotatie op, zonder antwoord, bijvoorbeeld ${notH} =`
-                    }];
+                        askMsg: `Pas nu de wortel-n-wet toe: schrijf ${eLab} en ${sLab} op.`
+                    }, wnf];
                 }
                 const side = ev.type === "lt" ? "links" : "rechts";
                 P.explanations = [
@@ -300,7 +303,7 @@
                 P.bannersHidden = [null, null, null, [`Kansrekenen-app → Normale verdeling: μ = ${pt(E)}, σ = ${sNum} → Volgende`, `Kies nu zelf het symbool en vul de grens in`, `Schrijf zelf op: ${notH} ≈ … (3 decimalen)`]];
                 P.bannersValue = [null, null, null, [`NumWorks: ${nwH} = ${String(+target.toPrecision(7))}`, `Rond nu zelf af: ${notH} ≈ … (3 decimalen)`]];
                 P.notebook = (story ? [`${VH} is ${what}`] : []).concat([
-                    `${eLab} = ${nl(E)} &nbsp; ${sLab} = ${sExact}${Math.abs(S - roundTo(S, 4)) < 1e-9 ? " = " + nl(S) : ""}`,
+                    wnf.line,
                     `${VH} is <strong>normaal</strong> verdeeld met μ = ${nl(E)} en σ = ${Stxt}`,
                     `${notH} = ${nwH} ≈ ${rounded}`]);
                 return P;
@@ -469,7 +472,7 @@
                 },
                 lockHint: (P, q, k) => {
                     if (P.noFormula) return P.kind === "n" ? "Bereken eerst zelf n." : "Bereken eerst zelf E en σ (de rij hierboven).";
-                    if (k === 1) return "Schrijf eerst zelf op wat de letter betekent (de rij hierboven).";
+                    if (k === 1) return "Vul eerst zelf de rij hierboven in (de letter en de wortel-n-wet).";
                     if (k === 2) return "Schrijf eerst zelf de kansnotatie op, zonder antwoord.";
                     return "Vul eerst zelf μ en σ in (met de wortel-n-wet).";
                 },

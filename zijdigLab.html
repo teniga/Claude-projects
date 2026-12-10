@@ -2791,6 +2791,51 @@
                 };
             }
 
+            // Invulrij: eerst zelf de wortel-n-wet opschrijven, daarna pas op de NumWorks invullen
+            // o: { kind: "mean"|"sum", mu, sd (σ van één waarneming), n, underH0, askMsg, animStep }
+            function wnForm(o) {
+                const VH = o.kind === "sum" ? VS : XB;
+                const eLab = `E(${VH})`, sLab = `σ(${VH})`;
+                const E = o.kind === "sum" ? o.n * o.mu : o.mu;
+                const S = o.kind === "sum" ? o.sd * Math.sqrt(o.n) : o.sd / Math.sqrt(o.n);
+                const exact = o.kind === "sum" ? `${nl(o.sd)} · √${o.n}` : `${nl(o.sd)}/√${o.n}`;
+                const nice = Math.abs(S - roundTo(S, 4)) < 1e-9;
+                const sTxt = nice ? nl(S) : `${exact} ≈ ${nl(roundTo(S, 2), 2)}`;
+                const eRule = o.kind === "sum" ? `n · μ = ${o.n} · ${nl(o.mu)}` : "μ";
+                const sRule = o.kind === "sum" ? "σ · √n" : "σ/√n";
+                const line = `${eLab} = ${eRule}${o.kind === "sum" ? " = " + nl(E) : " = " + nl(E)} &nbsp;&nbsp; ${sLab} = ${sRule} = ${exact}${nice ? " = " + nl(S) : " ≈ " + nl(roundTo(S, 2), 2)}`;
+                return {
+                    id: "wn", phase: "pre", tag: "√n-wet", badge: "wortel-n-wet",
+                    promptHtml: `Pas eerst de wortel-n-wet toe${o.underH0 ? ` (onder ${H0})` : ""}: schrijf ${eLab} en ${sLab} op. Een exacte vorm mag (bijvoorbeeld ${o.kind === "sum" ? "5√10" : "12/√36"}), anders rond je σ af op 2 decimalen.`,
+                    fields: [{ type: "text", labelHtml: `${eLab} =`, numeric: true, width: "w-28" }, { type: "text", labelHtml: `&nbsp;&nbsp;${sLab} =`, numeric: true, width: "w-32" }],
+                    check: (vals) => {
+                        const e = h11Num(vals[0]), sv = h11Num(vals[1]);
+                        if (!Number.isFinite(e.v)) return { status: "wrong", msg: `Vul bij ${eLab} een getal in.` };
+                        if (Math.abs(e.v - E) > 1e-6) {
+                            if (o.kind === "sum" && Math.abs(e.v - o.mu) < 1e-6) return { status: "wrong", msg: `Voor de som van n = ${o.n} waarden geldt ${eLab} = n · μ = ${o.n} · ${nl(o.mu)}.` };
+                            if (o.kind === "mean" && Math.abs(e.v - o.mu * o.n) < 1e-6) return { status: "wrong", msg: `Dat is de verwachting van de som. Voor het gemiddelde geldt ${eLab} = μ.` };
+                            return { status: "wrong", msg: `${eLab} klopt niet. ${o.kind === "sum" ? `${eLab} = n · μ.` : `${eLab} = μ${o.underH0 ? ` uit ${H0}` : ""}.`}` };
+                        }
+                        if (!Number.isFinite(sv.v)) return { status: "wrong", msg: `Vul bij ${sLab} een getal in (${exact} mag ook).` };
+                        const m = h11Match(sv, S, 2);
+                        if (m === "round") return { status: "wrong", msg: `${sLab} komt niet mooi uit: rond af op minstens 2 decimalen of schrijf ${exact}.` };
+                        if (m === "bad") {
+                            const near = (v) => Math.abs(sv.v - v) < 0.006;
+                            if (near(o.sd)) return { status: "wrong", msg: o.kind === "sum" ? `Dat is σ van één waarneming. Voor de som geldt ${sLab} = σ · √n.` : `Dat is σ van één waarneming. Een gemiddelde spreidt minder: ${sLab} = σ/√n.` };
+                            if (o.kind === "mean" && near(o.sd / o.n)) return { status: "wrong", msg: `Let op de wortel: ${sLab} = σ/√n, niet σ/n.` };
+                            if (o.kind === "mean" && near(o.sd * Math.sqrt(o.n))) return { status: "wrong", msg: `Dat is σ van de som. Voor het gemiddelde deel je door √n: ${sLab} = σ/√n.` };
+                            if (o.kind === "sum" && near(o.sd * o.n)) return { status: "wrong", msg: `Let op de wortel: ${sLab} = σ · √n, niet σ · n.` };
+                            if (o.kind === "sum" && near(o.sd / Math.sqrt(o.n))) return { status: "wrong", msg: `Dat is σ van het gemiddelde. Voor de som geldt ${sLab} = σ · √n.` };
+                            return { status: "wrong", msg: `${sLab} klopt niet. Gebruik de wortel-n-wet: ${sLab} = ${sRule}.` };
+                        }
+                        return { status: "ok" };
+                    },
+                    summaryHtml: () => line,
+                    askMsg: o.askMsg || "", animStep: o.animStep,
+                    line, E, S, sTxt
+                };
+            }
+
             /* =================================================================
                NORMALE TOETS (§11.2 en §11.3)
                spec: { method: "p"|"kg", mean: bool, mu0, sigma, n, side: "lt"|"gt"|"ne", alpha, obs, story, D, alphaPct }
@@ -2911,10 +2956,27 @@
                     animStep: 1
                 }));
                 if (two && method === "kg") P.forms[P.forms.length - 1].askMsg = `Tweezijdig: het kritieke gebied ligt aan beide kanten, met ½α = ${nl(aEff)} per kant. Begin met de linkergrens: P(${VH} ≤ <span class="math-var">g</span>) = ${nl(aEff)}.`;
+                let wnLines = [];
+                if (mean) {
+                    const hf = P.forms[P.forms.length - 1];
+                    const wf = wnForm({ kind: "mean", mu: mu0, sd: sigma, n, underH0: true, askMsg: hf.askMsg, animStep: 1 });
+                    hf.askMsg = `Pas nu de wortel-n-wet toe: schrijf ${"E(" + XB + ")"} en ${"σ(" + XB + ")"} op, voordat je iets op de NumWorks invult.`;
+                    P.forms.push(wf);
+                    wnLines = [wf.line];
+                }
 
                 const nwKindTxt = upper ? "P(X ≥ a)" : "P(X ≤ a)";
                 const hypLine = `${H0}: μ = ${nl(mu0)} &nbsp; ${H1}: μ ${REL_H[side]} ${nl(mu0)} &nbsp; α = ${nl(alpha)}`;
                 const distLine = `Onder ${H0}: ${VH} is <strong>normaal</strong> verdeeld met μ = ${nl(mu0)} en σ${mean ? `(${XB})` : ""} = ${sdTxt}`;
+                // Zolang de wortel-n-wet-rij niet is ingevuld: σ(X̄) niet verklappen in tussenstappen en uitleg
+                const hideWn = (Q) => {
+                    if (!mean) return Q;
+                    Q.paramsKnownAfter = "wn";
+                    Q.bannersNoParams = [null, [hypLine, `E(${XB}) = ? &nbsp; σ(${XB}) = ? <span style="color:var(--text-soft)">(wortel-n-wet: schrijf je eerst zelf op)</span>`], null, null];
+                    Q.explanations = Q.explanations.slice();
+                    Q.explanations[1] = Object.assign({}, Q.explanations[1], { noParamsBody: `${hypLine}. Onder ${H0} is ${XB} normaal verdeeld. Bereken nu zelf met de wortel-n-wet E(${XB}) en σ(${XB}).` });
+                    return Q;
+                };
 
                 if (method === "p") {
                     const pval = upper ? 1 - normCdf(obs, mu0, sd) : normCdf(obs, mu0, sd);
@@ -2953,7 +3015,7 @@
                     P.forms.push(dec);
                     P.reject = dec.reject;
                     P.answerMsg = `Goed, de overschrijdingskans is ${rounded}.`;
-                    P.notebook = [hypLine, distLine, `${notH} ≈ ${rounded}`,
+                    P.notebook = [hypLine, ...wnLines, distLine, `${notH} ≈ ${rounded}`,
                         `${rounded} ${dec.reject ? "&lt;" : "&gt;"} ${two ? "½α = " + nl(aEff) : "α = " + nl(alpha)}, dus ${H0} ${dec.reject ? "verwerpen" : "niet verwerpen"}.`,
                         `Conclusie: er is ${dec.reject ? "" : "geen "}reden om aan te nemen dat ${h1Text}.`];
                     P.explanations = [
@@ -2967,7 +3029,7 @@
                     ];
                     P.banners = [
                         [],
-                        [hypLine, distLine],
+                        [hypLine, ...wnLines, distLine],
                         [`Overschrijdingskans: <strong>${notH}</strong>`, `kans op ${obsHtml} of nog ${upper ? "groter" : "kleiner"}`],
                         [`NumWorks: ${notH} = ${String(+pval.toPrecision(7))}`, `<strong style="color: var(--emerald-dark);">${notH} ≈ ${rounded}</strong>`, `${rounded} ${dec.reject ? "&lt;" : "&gt;"} ${two ? "½α" : "α"} = ${nl(aEff)} → ${H0} ${dec.reject ? "verwerpen" : "niet verwerpen"}`]
                     ];
@@ -2987,22 +3049,22 @@
                         P2.answerMsg = `Goed, de rechtergrens is ${P2.ans}.`;
                         P1.nextStage = P2;
                         P1.forms = P.forms;
-                        P1.notebook = [hypLine, distLine, `P(${VH} ≤ <span class="math-var">g</span>) = ${nl(aEff)} geeft <span class="math-var">g</span> ≈ ${P1.ans}`];
+                        P1.notebook = [hypLine, ...wnLines, distLine, `P(${VH} ≤ <span class="math-var">g</span>) = ${nl(aEff)} geeft <span class="math-var">g</span> ≈ ${P1.ans}`];
                         P1.reject = kgf.inKG; P2.reject = kgf.inKG;
-                        return P1;
+                        return hideWn(P1);
                     }
                     const PG = mk(side, 0);
                     const kgf = kgDecisionForm({ vHtml: VH, side, g: PG.trueU, D, obs, obsHtml, h1Text, h0Text });
                     PG.forms = P.forms.concat([kgf]);
                     PG.reject = kgf.inKG;
                     PG.answerMsg = `Goed, de grens van het kritieke gebied is ${PG.ans}.`;
-                    PG.notebook = [hypLine, distLine, `P(${VH} ${side === "gt" ? "≥" : "≤"} <span class="math-var">g</span>) = ${nl(alpha)} geeft <span class="math-var">g</span> ≈ ${PG.ans}`,
+                    PG.notebook = [hypLine, ...wnLines, distLine, `P(${VH} ${side === "gt" ? "≥" : "≤"} <span class="math-var">g</span>) = ${nl(alpha)} geeft <span class="math-var">g</span> ≈ ${PG.ans}`,
                         `Kritiek gebied: ${VH} ${side === "gt" ? "≥" : "≤"} ${PG.ans}`,
                         `${obsHtml} ligt ${kgf.inKG ? "in" : "niet in"} het kritieke gebied, dus ${H0} ${kgf.inKG ? "verwerpen" : "niet verwerpen"}.`,
                         `Conclusie: er is ${kgf.inKG ? "" : "geen "}reden om aan te nemen dat ${h1Text}.`];
-                    return PG;
+                    return hideWn(PG);
                 }
-                return P;
+                return hideWn(P);
             }
 
             // Eén grens van het kritieke gebied (normaal). part: 0 = eenzijdig, 1 = linkergrens, 2 = rechtergrens
@@ -3178,7 +3240,7 @@
                 if (k === 1) {
                     if (!ctx.silent) ctx.Sound.ping(1);
                     col.appendChild(chipsRow(ctx, hypChips(P, ctx, true)));
-                    col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: `onder ${H0}: μ = ${nl(P.mu0)}, σ${P.mean ? `(${XB})` : ""} = ${P.sdTxt}`, type: "one" }], { badge: P.mean ? "wortel-n-wet" : "verdeling", animCls: "anim-enter" })]));
+                    col.appendChild(chipsRow(ctx, [ctx.chipBox([{ html: `onder ${H0}: μ = ${nl(P.mu0)}, σ${P.mean ? `(${XB})` : ""} = ${P.mean && ctx.hideParams ? "?" : P.sdTxt}`, type: "one" }], { badge: P.mean ? "wortel-n-wet" : "verdeling", animCls: "anim-enter" })]));
                     const chart = ntChart(P);
                     chart.svg.classList.add("anim-enter");
                     col.appendChild(chart.svg);
@@ -3720,7 +3782,7 @@
                 const helped = Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(animStep));
                 const hideAnswer = Boolean(practiceQ) && !helped;
                 const hideCalc = hideAnswer && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
-                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
+                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params && !(activeAnimProblem.paramsKnownAfter && practiceQ.formsDone && practiceQ.formsDone[activeAnimProblem.paramsKnownAfter]);
                 const exp0 = activeAnimProblem.explanations[animStep];
                 let exp = exp0;
                 if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
@@ -3989,7 +4051,7 @@
                 /* ---------- Invulrijen (H11): hypothesen, beslissing, conclusie, ... ----------
                    P.forms = [{ id, phase: "pre"|"post", tag, badge, promptHtml,
                                 fields: [{ type: "text"|"choice", labelHtml, options, width, numeric, br, after, optional }],
-                                check(vals, q) -> { status: "ok"|"typo"|"wrong", msg }, summaryHtml(vals), askMsg, okMsg, animStep }]
+                                check(vals, q) -> { status: "ok"|"typo"|"wrong", msg }, summaryHtml(vals), askMsg (vervolgopdracht na deze rij), okMsg, animStep }]
                    pre: vóór de formulestappen; post: na het goede antwoord.
                    Met P.noFormula is de opgave klaar na de laatste rij. */
                 const formRow = document.getElementById("form-row");
@@ -4087,7 +4149,7 @@
                         return;
                     }
                     Sound.ping(3);
-                    const msg = [res.status === "typo" ? "Goed! " + res.msg : "Goed!", f.okMsg || "", next ? (next.askMsg || "") : (q.problem.afterFormsMsg || "")].filter(Boolean).join(" ");
+                    const msg = [res.status === "typo" ? "Goed! " + res.msg : "Goed!", f.okMsg || "", f.askMsg || (next ? "" : (q.problem.afterFormsMsg || ""))].filter(Boolean).join(" ");
                     setFeedback("step", msg);
                     if (f.animStep !== undefined) loadProblemIntoAnimation(q.problem, f.animStep, false);
                     renderCurrentQuestion();

@@ -237,7 +237,7 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                 const helped = Boolean(practiceQ && practiceQ.helpSteps && practiceQ.helpSteps.includes(animStep));
                 const hideAnswer = Boolean(practiceQ) && !helped;
                 const hideCalc = hideAnswer && !practiceQ.valueFound;      // nog geen eigen uitkomst: alleen parameterscherm
-                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params;
+                const hideParams = hideAnswer && Boolean(activeAnimProblem.paramSpec) && !practiceQ.params && !(activeAnimProblem.paramsKnownAfter && practiceQ.formsDone && practiceQ.formsDone[activeAnimProblem.paramsKnownAfter]);
                 const exp0 = activeAnimProblem.explanations[animStep];
                 let exp = exp0;
                 if (hideCalc && exp0.hiddenBody) exp = Object.assign({}, exp0, { body: exp0.hiddenBody });
