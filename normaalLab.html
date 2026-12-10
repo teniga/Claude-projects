@@ -1374,8 +1374,15 @@
                 return out;
             }
 
+            // MathLive schrijft korte argumenten zonder accolades: \binom41, \frac12, \binom{10}1
+            function expandShorthandLatex(s) {
+                return String(s || "")
+                    .replace(/\\((?:d|t)?(?:frac|binom))\s*([0-9a-zA-Z])\s*([0-9a-zA-Z])/g, "\\$1{$2}{$3}")
+                    .replace(/\\((?:d|t)?(?:frac|binom))\s*([0-9a-zA-Z])\s*\{/g, "\\$1{$2}{")
+                    .replace(/\\((?:d|t)?(?:frac|binom))\s*(\{[^{}]*\})\s*([0-9a-zA-Z])/g, "\\$1$2{$3}");
+            }
             function normalizeFormulaLatex(raw) {
-                let s = raw || "";
+                let s = expandShorthandLatex(raw);
                 if (/\\placeholder/.test(s)) throw new Error("Vul eerst alle lege vakjes in de formule in.");
                 s = s.replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\scriptscriptstyle/g, "");
                 s = s.replace(/\\dfrac|\\tfrac/g, "\\frac");
