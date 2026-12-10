@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -775,6 +775,37 @@ APPS = [
         "explore_text": "Kies een voorbeeld uit een niveau of voer zelf een lineaire formule in.",
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">y = 2x + 3</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">K = 2,5t + 15</code>',
         "explore_default": "K=2{,}5t+15",
+    },
+    {
+        "file": "lijnLab12.html", "js": "app-12.js", "core": ("stats.js", "lin.js"),
+        "title": "FormuleLab — 1.2 Een lijn door twee gegeven punten",
+        "logo": "<span style=\"font-size:0.72em\">Δ<span class=\"math-var\">y</span>/Δ<span class=\"math-var\">x</span></span>",
+        "brand": "FormuleLab", "badge": "4 vwo · 1.2 Lijn door twee punten",
+        "subtitle": "Stap voor stap: rc = Δy/Δx, een punt invullen, b berekenen en de formule",
+        "h1": "1.2 Een lijn door twee gegeven punten",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Schrijf elke stap op een eigen regel: eerst de richtingscoëfficiënt (a = Δy / Δx = …), dan een punt invullen (bijvoorbeeld 5 = 2 · 2 + b), dan b = … en tot slot de formule. Een breuk of een kommagetal mag allebei. Rechts staat het animatiescherm klaar.",
+        "kaal_text": "Kale opgaven (met punten, x en y)",
+        "options": [
+            ("Richtingscoëfficiënt", "Niveau 1: Richtingscoëfficiënt berekenen – a = Δy / Δx"),
+            ("Lijn door twee punten", "Niveau 2: Formule van de lijn door twee punten"),
+            ("Twee punten uit een grafiek", "Niveau 3: Twee punten aflezen uit een grafiek"),
+            ("Lineair verband in een tabel", "Niveau 4: Lineair verband in een tabel (kies twee kolommen)"),
+            ("Evenwijdige lijn", "Niveau 5: Evenwijdige lijn door een punt"),
+        ],
+        "toolbar": [
+            ("a=\\frac{#?}{#?}", "a = Δy/Δx", "Richtingscoëfficiënt als breuk"),
+            ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren"),
+            ("\\cdot", "·", "Maalpunt"),
+            ("\\left(#?\\right)", "( )", "Haakjes"),
+            ("b", "b", "Letter b"),
+            ("=", "=", "Is-teken"),
+        ],
+        "steps": ["Opgave", "Richtingscoëfficiënt", "Startgetal b", "Formule"],
+        "explain_body": "Lees de opgave: welke twee punten liggen op de lijn?",
+        "explain_rule": "a = Δy / Δx. Vul daarna een punt in y = ax + b in om b te vinden.",
+        "explore_text": "Kies een voorbeeld uit een niveau of voer zelf twee punten in.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">(2, 5) en (6, 13)</code>',
+        "explore_default": "(2;5)\\text{ en }(6;13)",
     },
 ]
 

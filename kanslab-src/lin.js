@@ -445,3 +445,111 @@
                 x0 -= dx * 0.08; x1 += dx * 0.12; y0 -= dy * 0.1; y1 += dy * 0.12;
                 return { xmin: x0, xmax: x1, ymin: y0, ymax: y1, xstep: niceStep(x1 - x0, 4), ystep: niceStep(y1 - y0, 4) };
             }
+
+            /* ---------- 1.2: lijn door twee punten (a = Δy/Δx, punt invullen, b, formule) ---------- */
+            function ptHtml(x, y) { const sep = (Number.isInteger(+(+x).toFixed(6)) && Number.isInteger(+(+y).toFixed(6))) ? ", " : "; "; return `(${fmt(x)}${sep}${fmt(y)})`; }
+            // Voorbewerking: "rc = …" telt als "a = …", en Δy/Δx mag erin staan
+            function prepTwoPoint(raw) {
+                let s = String(raw || "");
+                if (/^\s*(?:\\frac\{\s*\\Delta|\\Delta)/.test(s)) s = "a=" + s;
+                s = s.replace(/\\frac\{\s*\\Delta\s*[a-zA-Z]\s*\}\{\s*\\Delta\s*[a-zA-Z]\s*\}\s*=?/g, "");
+                s = s.replace(/\\Delta\s*[a-zA-Z]\s*(?:\/|\\div)\s*\\Delta\s*[a-zA-Z]\s*=?/g, "");
+                s = s.replace(/^\s*(?:\\mathrm\{rc\}|\\text\{rc\}|\\operatorname\{rc\}|rc)\s*=/, "a=");
+                return stripEnd(s);
+            }
+            // Soort regel: "rc", "b", "subst" (punt ingevuld), "formb" (y = ax + b met b nog open), "formula", of null
+            function lineKind(raw, P) {
+                let parts;
+                try { parts = parseChain(prepTwoPoint(raw)); } catch (e) { return null; }
+                if (parts.length < 2) return null;
+                const vs = new Set(); parts.forEach(pp => collectVars(pp.ast, vs));
+                const L = parts[0].ast;
+                if (L.op === "var" && L.name === "a" && !vs.has(P.xv) && !vs.has(P.yv)) return "rc";
+                if (L.op === "var" && L.name === "b" && parts.length >= 2 && [...vs].every(v => v === "b")) return "b";
+                if (L.op === "var" && L.name === P.yv && vs.has(P.xv)) return vs.has("b") ? "formb" : "formula";
+                if (vs.has("b") && !vs.has(P.xv) && !vs.has(P.yv)) return "subst";
+                return null;
+            }
+            // Eindwaarde: heel getal, kommagetal of vereenvoudigde breuk
+            function finalNum(ast, target, what) {
+                const lit = literalInfo(ast);
+                if (lit) {
+                    if (near(lit.value, target)) return { ok: true };
+                    if (!isTerminating(target) && near(lit.value, target, 0.006)) return { warn: `Rond ${what} niet af: gebruik de breuk ${numText(target)}.` };
+                    return { bad: true };
+                }
+                const node = ast.op === "neg" ? ast.expr : ast;
+                if (node.op === "/" && literalInfo(node.left) && literalInfo(node.right) && literalInfo(node.left).decimals === 0 && literalInfo(node.right).decimals === 0) {
+                    const g = gcdInt(literalInfo(node.left).value, literalInfo(node.right).value);
+                    if (literalInfo(node.right).value / g === 1) return { more: `Reken de breuk uit: dat is een heel getal.` };
+                    return g === 1 ? { ok: true } : { more: `Vereenvoudig de breuk nog: deel teller en noemer door ${g}.` };
+                }
+                return { more: "Reken het verder uit." };
+            }
+            // P: { a, b, xv, yv, pts: [[x1,y1],[x2,y2]], needRc, rcOnly }
+            function checkTwoPointLine(raw, P, q) {
+                const kinds = q.steps.map(st => lineKind(st.latex, P));
+                const hasRc = kinds.includes("rc") || kinds.includes("formb");
+                const kind = lineKind(raw, P);
+                let parts;
+                try { parts = parseChain(prepTwoPoint(raw)); } catch (e) { return { status: "error", msg: e.message }; }
+                const [A, B] = P.pts;
+                const rcHint = `a = Δ${P.yv} / Δ${P.xv} = (${fmt(B[1])} − ${fmt(A[1])}) / (${fmt(B[0])} − ${fmt(A[0])})`;
+                if (!kind) {
+                    if (parts.length === 1) return { status: "warning", msg: P.rcOnly ? `Schrijf op: ${rcHint} = …` : (hasRc ? `Schrijf een vergelijking of de formule op, bijvoorbeeld ${P.yv} = … · ${P.xv} + b.` : `Begin met de richtingscoëfficiënt: ${rcHint} = …`) };
+                    return { status: "warning", msg: hasRc ? `Vul een punt in: ${fmt(A[1])} = ${numHtml(P.a)} · ${fmt(A[0])} + b, en reken b uit.` : `Begin met de richtingscoëfficiënt: ${rcHint} = …` };
+                }
+                if (kind === "rc") {
+                    let vals;
+                    try { vals = parts.map((pp, i) => i === 0 ? null : evalAst(pp.ast, { vars: {} })); } catch (e) { return { status: "error", msg: e.message }; }
+                    for (let i = 1; i < parts.length; i++) {
+                        const v = vals[i];
+                        if (!Number.isFinite(v)) return { status: "error", msg: "Delen door 0 kan niet. Controleer Δx." };
+                        if (near(v, P.a)) continue;
+                        const lit = literalInfo(parts[i].ast);
+                        if (lit && !isTerminating(P.a) && near(v, P.a, 0.006)) return { status: "warning", msg: `Rond de rc niet af: gebruik de breuk ${numText(P.a)}.` };
+                        if (near(v, 1 / P.a)) return { status: "error", msg: `Je hebt Δ${P.xv} / Δ${P.yv} gedaan. De rc is Δ${P.yv} / Δ${P.xv}: de verandering van ${P.yv} gedeeld door de verandering van ${P.xv}.` };
+                        if (near(v, -P.a)) return { status: "error", msg: "Let op de volgorde: trek in de teller en de noemer in dezelfde volgorde af (punt B min punt A, allebei)." };
+                        if (P.fromLine) return { status: "error", msg: `Evenwijdige lijnen hebben dezelfde richtingscoëfficiënt. Kijk naar de formule van de gegeven lijn.` };
+                        return { status: "error", msg: `Dat klopt niet. ${rcHint}.` };
+                    }
+                    const f = finalNum(parts[parts.length - 1].ast, P.a, "de rc");
+                    if (f.warn) return { status: "warning", msg: f.warn };
+                    if (f.ok && P.rcOnly) return { status: "solved" };
+                    if (f.ok) return { status: "step", note: "rc", msg: `Goed, de rc is ${numHtml(P.a)}. Vul nu een punt in: ${P.yv} = ${numHtml(P.a)}${P.xv} + b, met bijvoorbeeld ${P.xv} = ${fmt(A[0])} en ${P.yv} = ${fmt(A[1])}.` };
+                    return { status: "step", msg: `Goede tussenstap! ${f.more}` };
+                }
+                if (P.rcOnly) return { status: "warning", msg: `Hier is alleen de richtingscoëfficiënt gevraagd: ${rcHint} = …` };
+                if (P.needRc && !hasRc && kind !== "formb") return { status: "warning", msg: `Bereken eerst de richtingscoëfficiënt: ${rcHint} = …` };
+                if (kind === "formb") {
+                    const R = parts[1].ast;
+                    let a0;
+                    try { a0 = evalAst(R, { vars: { [P.xv]: 1, b: 0 } }) - evalAst(R, { vars: { [P.xv]: 0, b: 0 } }); } catch (e) { return { status: "error", msg: e.message }; }
+                    if (!near(a0, P.a)) return { status: "error", msg: `De rc in ${P.yv} = … · ${P.xv} + b klopt niet. ${P.fromLine ? "Evenwijdig betekent: dezelfde rc." : ""}` };
+                    return { status: "step", note: "rc ingevuld", msg: `Goed! Vul nu een punt in om b te berekenen: ${fmt(A[1])} = ${numHtml(P.a)} · ${fmt(A[0])} + b.` };
+                }
+                if (kind === "subst") {
+                    if (parts.length !== 2) return { status: "warning", msg: "Schrijf één vergelijking per regel op." };
+                    let sol;
+                    try { sol = solveLinEq(parts[0].ast, parts[1].ast, "b"); } catch (e) { return { status: "error", msg: e.message }; }
+                    if (sol === null) return { status: "error", msg: "Deze vergelijking kan ik niet oplossen voor b." };
+                    if (near(sol, P.b, 1e-7)) return { status: "step", note: "punt ingevuld", msg: "Goed ingevuld! Los nu b op: b = …" };
+                    const swapped = P.pts.some(p => near(sol, p[0] - P.a * p[1], 1e-7));
+                    if (swapped) return { status: "error", msg: `Je hebt ${P.xv} en ${P.yv} omgedraaid. Het eerste getal van een punt is ${P.xv}, het tweede is ${P.yv}.` };
+                    return { status: "error", msg: `Dit klopt niet. Vul ${P.xv} en ${P.yv} van hetzelfde punt in: ${fmt(A[1])} = ${numHtml(P.a)} · ${fmt(A[0])} + b.` };
+                }
+                if (kind === "b") {
+                    const f = finalNum(parts[parts.length - 1].ast, P.b, "b");
+                    let v;
+                    try { v = evalAst(parts[parts.length - 1].ast, { vars: {} }); } catch (e) { return { status: "error", msg: e.message }; }
+                    if (!near(v, P.b) && !f.warn) return { status: "error", msg: `b = ${fmt(v)} klopt niet. Controleer de balansmethode: ${fmt(A[1])} = ${numHtml(P.a)} · ${fmt(A[0])} + b.` };
+                    if (f.warn) return { status: "warning", msg: f.warn };
+                    if (!f.ok) return { status: "step", msg: f.more };
+                    return { status: "step", note: "b", msg: `Goed, b = ${numHtml(P.b)}. Schrijf nu de formule op: ${P.yv} = …` };
+                }
+                // formule
+                const res = checkFormulaLine(raw, Object.assign({}, P, { step: null, dyDx: true }));
+                if (res.status === "solved") return res;
+                if (res.status === "error" && /startgetal klopt niet/.test(res.msg)) return { status: "error", msg: `Het startgetal b klopt niet. Vul een punt in en reken b uit: ${fmt(A[1])} = ${numHtml(P.a)} · ${fmt(A[0])} + b.` };
+                return res;
+            }
