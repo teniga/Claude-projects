@@ -193,7 +193,7 @@
             }
 
             // ---------- Animatiescherm ----------
-            function chip12(ctx, html, type, badge, anim) { return ctx.chipBox([{ html, type }], { badge, animCls: anim || "anim-enter" }); }
+            function chip12(ctx, html, type, badge, anim) { return ctx.chipBox([{ html: `<span>${html}</span>`, type }], { badge, animCls: anim || "anim-enter" }); }
             function graph12(P) {
                 if (P.graphOpt) return linGraph(Object.assign({}, P.graphOpt, { W: 300, H: 220 }));
                 const C = P.ctx12;

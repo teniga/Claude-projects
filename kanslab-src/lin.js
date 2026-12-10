@@ -310,6 +310,18 @@
                         return el;
                     },
                     seg(x1, y1, x2, y2, attrs) { return svgEl("line", Object.assign({ x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), stroke: "#f59e0b", "stroke-width": 2 }, attrs || {}), layer); },
+                    // kromme y = f(x), alleen binnen het venster (bijv. een hyperbool)
+                    curve(f, attrs, from, to) {
+                        let d = "", pen = false;
+                        const x0 = from === undefined ? xmin : from, x1 = to === undefined ? xmax : to;
+                        for (let i = 0; i <= 240; i++) {
+                            const x = x0 + (x1 - x0) * i / 240, y = f(x);
+                            if (!Number.isFinite(y) || y < ymin - (ymax - ymin) * 0.02 || y > ymax + (ymax - ymin) * 0.02) { pen = false; continue; }
+                            d += (pen ? " L " : " M ") + X(x).toFixed(1) + " " + Y(Math.max(ymin, Math.min(ymax, y))).toFixed(1);
+                            pen = true;
+                        }
+                        return svgEl("path", Object.assign({ d, fill: "none", stroke: "#2563eb", "stroke-width": 2.4, "stroke-linecap": "round" }, attrs || {}), layer);
+                    },
                     dot(x, y, attrs) { return svgEl("circle", Object.assign({ cx: X(x), cy: Y(y), r: 4.2, fill: "#2563eb", stroke: "#fff", "stroke-width": 1.5 }, attrs || {}), layer); },
                     text(x, y, t, attrs) { const el = svgEl("text", Object.assign({ x: X(x), y: Y(y), "font-size": 11, "font-weight": 700, fill: "#b45309", "font-family": "-apple-system, Segoe UI, sans-serif" }, attrs || {}), layer); el.innerHTML = svgTxt(t); return el; }
                 };

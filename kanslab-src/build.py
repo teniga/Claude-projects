@@ -10,7 +10,7 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 VERSION_DATE = "10-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
@@ -806,6 +806,37 @@ APPS = [
         "explore_text": "Kies een voorbeeld uit een niveau of voer zelf twee punten in.",
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">(2, 5) en (6, 13)</code>',
         "explore_default": "(2;5)\\text{ en }(6;13)",
+    },
+    {
+        "file": "evenredigLab13.html", "js": "app-13.js", "core": ("stats.js", "lin.js"),
+        "title": "FormuleLab — 1.3 Interpoleren, extrapoleren en evenredigheid",
+        "logo": "<span style=\"font-size:0.72em\"><span class=\"math-var\">y</span>∝<span class=\"math-var\">x</span></span>",
+        "brand": "FormuleLab", "badge": "4 vwo · 1.3 Interpoleren en evenredigheid",
+        "subtitle": "Stap voor stap: toename per 1, interpoleren en extrapoleren, recht en omgekeerd evenredig",
+        "h1": "1.3 Interpoleren, extrapoleren en evenredigheid",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bij interpoleren en extrapoleren bereken je eerst de toename per 1 (a = Δy / Δx = …) en daarna de gevraagde waarde. Bij evenredigheid laat je eerst zien dat het quotiënt y / x of het product x · y constant is (a = …) en schrijf je daarna de formule op: y = a · x of y = a / x. Rechts staat het animatiescherm klaar.",
+        "kaal_text": "Kale opgaven (met x en y)",
+        "options": [
+            ("Interpoleren", "Niveau 1: Lineair interpoleren – een waarde tussen twee waarnemingen"),
+            ("Extrapoleren", "Niveau 2: Lineair extrapoleren – een waarde buiten de waarnemingen"),
+            ("Recht evenredig", "Niveau 3: Recht evenredig – y / x constant, y = a · x"),
+            ("Omgekeerd evenredig", "Niveau 4: Omgekeerd evenredig – x · y constant, y = a / x"),
+            ("Welk verband?", "Niveau 5: Welk verband? Recht, omgekeerd evenredig of lineair"),
+        ],
+        "toolbar": [
+            ("a=\\frac{#?}{#?}", "a = …/…", "Constante of toename als breuk"),
+            ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren (ook voor y = a / x)"),
+            ("\\cdot", "·", "Maalpunt"),
+            ("\\left(#?\\right)", "( )", "Haakjes"),
+            ("=", "=", "Is-teken"),
+            ("\\approx", "≈", "Afgerond gelijk aan"),
+        ],
+        "steps": ["Opgave", "Toename per 1", "Invullen", "Antwoord"],
+        "explain_body": "Lees de opgave: welke waarden zijn gegeven en wat wordt er gevraagd?",
+        "explain_rule": "Interpoleren: tussen de waarnemingen. Extrapoleren: erbuiten (minder betrouwbaar).",
+        "explore_text": "Kies een voorbeeld uit een niveau of laat een willekeurige opgave maken.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">y = 24 / x</code>',
+        "explore_default": "y=\\frac{24}{x}",
     },
 ]
 

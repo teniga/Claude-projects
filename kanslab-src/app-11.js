@@ -300,7 +300,7 @@
             }
 
             // ---------- Animatiescherm ----------
-            function chip11(ctx, html, type, badge, anim) { return ctx.chipBox([{ html, type }], { badge, animCls: anim || "anim-enter" }); }
+            function chip11(ctx, html, type, badge, anim) { return ctx.chipBox([{ html: `<span>${html}</span>`, type }], { badge, animCls: anim || "anim-enter" }); }
             function stageGraph(P, extraYs) {
                 if (P.graphOpt) return linGraph(Object.assign({}, P.graphOpt, { W: 300, H: 220 }));
                 const C = P.ctx11;

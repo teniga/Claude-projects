@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <meta name="version" content="1.3.0">
+    <meta name="version" content="1.4.0">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>FormuleLab — 1.1 Lineaire formules</title>
@@ -666,7 +666,7 @@
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-slate-900 text-base tracking-tight">FormuleLab</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.3.0 · 10-12-2026</span>
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">FormuleLab</span><span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v1.4.0 · 10-12-2026</span>
                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                             4 vwo · 1.1 Lineaire formules
                         </span>
@@ -2812,6 +2812,18 @@
                         return el;
                     },
                     seg(x1, y1, x2, y2, attrs) { return svgEl("line", Object.assign({ x1: X(x1), y1: Y(y1), x2: X(x2), y2: Y(y2), stroke: "#f59e0b", "stroke-width": 2 }, attrs || {}), layer); },
+                    // kromme y = f(x), alleen binnen het venster (bijv. een hyperbool)
+                    curve(f, attrs, from, to) {
+                        let d = "", pen = false;
+                        const x0 = from === undefined ? xmin : from, x1 = to === undefined ? xmax : to;
+                        for (let i = 0; i <= 240; i++) {
+                            const x = x0 + (x1 - x0) * i / 240, y = f(x);
+                            if (!Number.isFinite(y) || y < ymin - (ymax - ymin) * 0.02 || y > ymax + (ymax - ymin) * 0.02) { pen = false; continue; }
+                            d += (pen ? " L " : " M ") + X(x).toFixed(1) + " " + Y(Math.max(ymin, Math.min(ymax, y))).toFixed(1);
+                            pen = true;
+                        }
+                        return svgEl("path", Object.assign({ d, fill: "none", stroke: "#2563eb", "stroke-width": 2.4, "stroke-linecap": "round" }, attrs || {}), layer);
+                    },
                     dot(x, y, attrs) { return svgEl("circle", Object.assign({ cx: X(x), cy: Y(y), r: 4.2, fill: "#2563eb", stroke: "#fff", "stroke-width": 1.5 }, attrs || {}), layer); },
                     text(x, y, t, attrs) { const el = svgEl("text", Object.assign({ x: X(x), y: Y(y), "font-size": 11, "font-weight": 700, fill: "#b45309", "font-family": "-apple-system, Segoe UI, sans-serif" }, attrs || {}), layer); el.innerHTML = svgTxt(t); return el; }
                 };
@@ -3358,7 +3370,7 @@
             }
 
             // ---------- Animatiescherm ----------
-            function chip11(ctx, html, type, badge, anim) { return ctx.chipBox([{ html, type }], { badge, animCls: anim || "anim-enter" }); }
+            function chip11(ctx, html, type, badge, anim) { return ctx.chipBox([{ html: `<span>${html}</span>`, type }], { badge, animCls: anim || "anim-enter" }); }
             function stageGraph(P, extraYs) {
                 if (P.graphOpt) return linGraph(Object.assign({}, P.graphOpt, { W: 300, H: 220 }));
                 const C = P.ctx11;
