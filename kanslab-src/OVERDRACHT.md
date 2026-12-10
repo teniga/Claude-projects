@@ -13,13 +13,13 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 |---|---|
 | `eLab.html` | Differentiëren met e-machten (ketting- en productregel). Dit is ook de **bron** van de engine: layout, animatiepodium en formatter. |
 | `kansLab91.html` | §9.1: Laplace, zonder terugleggen, kansverdeling (tabel), verwachtingswaarde, spellen |
-| `binomiaalLab.html` | §9.2: binomiale verdeling |
-| `normaalLab.html` | §9.3: normale verdeling |
-| `normaalToepassenLab.html` | §9.4: onbekende μ/σ, kansvergelijking, normaal + binomiaal (twee delen) |
-| `wortelNLab.html` | §11.1: wortel-n-wet: som S, gemiddelde X̄, verschillende variabelen, kansen met S/X̄, steekproefgrootte n |
-| `beslissenLab.html` | §11.2: hypothesen, overschrijdingskans (één waarneming en X̄), kritiek gebied (eenzijdig) |
-| `zijdigLab.html` | §11.3: eenzijdig of tweezijdig, ½α, tweezijdig kritiek gebied (linker- en rechtergrens) |
-| `binomToetsLab.html` | §11.4: binomiale toetsen: X en hypothesen over p, overschrijdingskans, tweezijdig, kritiek gebied met P(X ≥ g) ≤ α |
+| `binomiaalLab92.html` | §9.2: binomiale verdeling |
+| `normaalLab93.html` | §9.3: normale verdeling |
+| `normaalToepassenLab94.html` | §9.4: onbekende μ/σ, kansvergelijking, normaal + binomiaal (twee delen) |
+| `wortelNLab111.html` | §11.1: wortel-n-wet: som S, gemiddelde X̄, verschillende variabelen, kansen met S/X̄, steekproefgrootte n |
+| `beslissenLab112.html` | §11.2: hypothesen, overschrijdingskans (één waarneming en X̄), kritiek gebied (eenzijdig) |
+| `zijdigLab113.html` | §11.3: eenzijdig of tweezijdig, ½α, tweezijdig kritiek gebied (linker- en rechtergrens) |
+| `binomToetsLab114.html` | §11.4: binomiale toetsen: X en hypothesen over p, overschrijdingskans, tweezijdig, kritiek gebied met P(X ≥ g) ≤ α |
 | `toetsH9.html` | Diagnostische toets H9 (§9.1 t/m §9.4), voor leerlingen |
 | `toetsH11.html` | Diagnostische toets H11 (§11.1 t/m §11.4), voor leerlingen |
 | `docentH9.html` | Klassenoverzicht, **alleen voor de docent** |
