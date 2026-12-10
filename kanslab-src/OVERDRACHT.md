@@ -18,8 +18,34 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 | `normaalToepassenLab.html` | §9.4: onbekende μ/σ, kansvergelijking, normaal + binomiaal (twee delen) |
 | `toetsH9.html` | Diagnostische toets H9 (§9.1 t/m §9.4), voor leerlingen |
 | `docentH9.html` | Klassenoverzicht, **alleen voor de docent** |
+| `lineairLab11.html` | H1 4 vwo, §1.1: lineaire formules (opstellen, tabel, grafiek, invullen, vergelijking) |
 
 Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN.
+
+## H1 Formules en grafieken (4 vwo, wiskunde A) — in aanbouw
+- **Geen verwijzing naar de methode** in H1: geen naam of editie van het boek, geen opgavenummers, alle contexten zelf verzonnen. De badge is "4 vwo · 1.x …".
+- Klaar: `lineairLab11.html` (§1.1 Lineaire formules), met vijf niveaus:
+  1. formule opstellen bij een beschrijving of verhaal;
+  2. formule bij een tabel;
+  3. formule bij een grafiek (roosterpunten);
+  4. formule gebruiken (invullen);
+  5. vergelijking oplossen (balansmethode of de NumWorks-snijpunt).
+- Nog te doen: 1.2 (lijn door twee punten), 1.3 (interpoleren/extrapoleren, recht én omgekeerd evenredig), 1.4 (wiskundige modellen), daarna `toetsH1.html`. Forms per klas: zie de wensenlijst.
+- Rekenkern H1: `lin.js` (komt na `stats.js`, via `"core"` in `APPS`). Daarin:
+  - formules nakijken: `checkFormulaLine`, `checkSubstLine`, `checkEquationLine`, `linParamSpec`;
+  - getallen: breuk én kommagetal goed; een afgeronde breuk (0,67 voor 2/3) is niet goed;
+  - het assenstelsel `linGraph` / `graphHtml` (letters in svg-tekst als entiteit, anders verandert de tekstopmaak ze);
+  - de nagebootste **Grafieken-app** `nwGrapher` (Uitdrukkingen, Grafiek met Berekenen → Snijpunt, Tabel).
+- Didactiek H1:
+  - bij een formule opstellen eerst "startgetal = …" en "rc = …" (rij "Eerst"), dan de formule;
+  - bij een vergelijking eerst de vergelijking zonder antwoord, dan oplossen;
+  - de letters uit de opgave zijn verplicht (op de NumWorks x);
+  - stappen in het animatiescherm blijven op slot tot de leerling dat deel heeft gedaan.
+- Haakjes in de engine (alleen actief als een module ze zet, H9 merkt er niets van):
+  - `paramSpec.first` (parameters vóór de eerste stap);
+  - `APP.animPos(q)` (positie van het animatiescherm);
+  - `APP.stepLabels(P)` (namen van de 4 stappen per opgave);
+  - `"kaal_text"` in `APPS`.
 
 ## Bouwen
 Bewerk nooit de html in de root. Bewerk de bronnen in `kanslab-src/` en bouw daarna opnieuw:

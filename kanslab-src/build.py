@@ -67,7 +67,7 @@ def build_head(c):
     new_opts = sel_start + "\n" + "\n".join(f'                        <option value="{v}">{html.escape(l)}</option>' for v, l in c["options"]) + "\n"
     h = rep(h, old_opts, new_opts)
     # keuze kaal / verhaaltjes
-    h = rep(h, "                    </select>\n                </div>\n", """                    </select>
+    h = rep(h, "                    </select>\n                </div>\n", f"""                    </select>
                 </div>
 
                 <!-- Soort opgaven -->
@@ -79,7 +79,7 @@ def build_head(c):
                         id="story-select"
                         class="w-full sm:w-[40rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
                     >
-                        <option value="kaal" selected>Kale opgaven (alleen gegevens en kansnotatie)</option>
+                        <option value="kaal" selected>{c.get("kaal_text", "Kale opgaven (alleen gegevens en kansnotatie)")}</option>
                         <option value="verhaal">Met verhaaltjes (contextopgaven)</option>
                         <option value="mixed">Gemengd (kaal en verhaaltjes door elkaar)</option>
                     </select>
@@ -111,7 +111,7 @@ def build_head(c):
                         </div>
                         <div id="param-row" class="hidden mb-3 pb-3 border-b border-blue-100">
                             <div class="flex items-center gap-3">
-                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
+                                <span id="param-tag" class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
                                 <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
                                     <span id="param-lab-0" class="math-font text-lg text-slate-900"><span class="math-var">n</span> =</span>
                                     <input id="param-in-0" type="text" autocomplete="off" placeholder="…" class="w-24 px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
@@ -219,6 +219,7 @@ RENDER_INNER = r'''            let currentBannerLines = [];
                     const num = tab.querySelector(".step-tab-num");
                     if (!num.dataset.base) num.dataset.base = num.textContent;
                     num.textContent = (isOpen(i) ? "" : "🔒 ") + num.dataset.base;
+                    if (APP.stepLabels) { const lb = tab.querySelector(".step-tab-label"); if (lb) lb.textContent = APP.stepLabels(activeAnimProblem)[i]; }
                     tab.style.opacity = isOpen(i) ? "" : "0.55";
                     tab.title = isOpen(i) ? "" : "Op slot: probeer dit eerst zelf";
                 }
@@ -361,7 +362,7 @@ EVAL_STEP = r'''                function evaluateStudentStep() {
                         q.currentInput = "";
                         Sound.ping(2);
                         setFeedback("step", (res.calc && q.problem.paramSpec) ? q.problem.paramSpec.askMsg : res.msg);
-                        const nextAnimStep = q.calcShown ? 3 : Math.min(2, q.steps.length);
+                        const nextAnimStep = APP.animPos ? APP.animPos(q) : (q.calcShown ? 3 : Math.min(2, q.steps.length));
                         loadProblemIntoAnimation(q.problem, nextAnimStep, false);
                         renderCurrentQuestion();
                     }
@@ -404,7 +405,7 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                 const paramIns = [document.getElementById("param-in-0"), document.getElementById("param-in-1")];
                 const paramLabs = [document.getElementById("param-lab-0"), document.getElementById("param-lab-1")];
                 const paramBtn = document.getElementById("param-btn");
-                const awaitingParams = q => Boolean(q.problem.paramSpec) && !q.solved && !q.params && q.steps.some(st => st.calc);
+                const awaitingParams = q => Boolean(q.problem.paramSpec) && !q.solved && !q.params && (Boolean(q.problem.paramSpec.first) || q.steps.some(st => st.calc));
 
                 // "n = …  p = …": de parameters die je op de NumWorks invult
                 function checkParams() {
@@ -415,10 +416,10 @@ ui = rep(ui, "const inputParts = Array.from(inputRow.children).filter(el => el !
                     const res = q.problem.paramSpec.check(vals);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
                     q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i] || "?"}`).join(", "), note: res.msg || "" };
-                    q.calcShown = true;
+                    q.calcShown = !q.problem.paramSpec.first;
                     Sound.ping(3);
                     setFeedback("step", (res.msg ? res.msg + " " : "Goed! ") + q.problem.paramSpec.nextMsg);
-                    loadProblemIntoAnimation(q.problem, 3, false);
+                    loadProblemIntoAnimation(q.problem, APP.animPos ? APP.animPos(q) : 3, false);
                     renderCurrentQuestion();
                     formulaInput.focus();
                 }
@@ -470,15 +471,16 @@ ui = rep(ui, """                        solvedNextBtn.textContent = nextBtn.text
                         }
 """)
 ui = rep(ui, "solvedBar.classList.toggle(\"hidden\", !q.solved);", "solvedBar.classList.toggle(\"hidden\", !q.solved);\n                    notebookBox.classList.toggle(\"hidden\", !q.solved || !q.problem.notebook);")
-ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)", 2)
+ui = rep(ui, "q.solved ? 3 : Math.min(2, q.steps.length)", "(APP.animPos ? APP.animPos(q) : ((q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)))", 2)
 ui = rep(ui, """                                q.solved = q.steps.some(s => s.isSolution);
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
                                 loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), true);""", """                                q.solved = q.steps.some(s => s.isSolution);
-                                if (!q.steps.some(s => s.calc)) q.params = null;
+                                const pFirst = Boolean(q.problem.paramSpec && q.problem.paramSpec.first);
+                                if (!q.steps.some(s => s.calc) && !pFirst) q.params = null;
                                 q.valueFound = q.steps.some(s => s.valueFound);
-                                q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
+                                q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params)) && !pFirst;
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
-                                loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);""")
+                                loadProblemIntoAnimation(q.problem, APP.animPos ? APP.animPos(q) : (q.calcShown ? 3 : Math.min(2, q.steps.length)), true);""")
 cats_block = between(ui, "                    const cats = [", "                    cats.forEach(cat => {")
 ui = rep(ui, cats_block, "                    const cats = APP.categories;\n\n")
 ui = rep(ui, "btn.innerHTML = `<span>${ex.fHtml}</span>`;", "btn.innerHTML = `<span>${ex.btnHtml}</span>`;")
@@ -513,6 +515,7 @@ ui = rep(ui, """                    if (!q.solved && activeScreenMode === "pract
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
                         q.problem.paramSpec.fields.forEach((f, i) => { paramLabs[i].innerHTML = f.labelHtml + " ="; paramIns[i].value = (q.paramDraft && q.paramDraft[i]) || ""; });
+                        document.getElementById("param-tag").textContent = q.problem.paramSpec.first ? "Eerst" : "Daarna";
                     }
                     if (!q.solved && activeScreenMode === "practice") {
                         if (needX) xdefInput.focus(); else if (needP) paramIns[0].focus(); else formulaInput.focus();
@@ -554,6 +557,9 @@ ui = rep(ui, """                    stepsContainer.innerHTML = "";
                             `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ " + (q.problem.xVar || "X") + " benoemd"}</span>`;
                         stepsContainer.appendChild(xr);
                     }
+                    if (q.params && q.problem.paramSpec && q.problem.paramSpec.first) {
+                        stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-1.5 bg-white flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">Eerst</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ ${q.problem.paramSpec.doneLabel || "ingevuld"}</span></div>`);
+                    }
                     if (q.tableDone && q.problem.tableHtml) {
                         stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-2 bg-white flex items-start justify-between gap-2"><div class="flex items-start gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase pt-1">Tabel</span><div class="math-font text-slate-900 overflow-x-auto">${q.problem.tableHtml}</div></div><span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ tabel</span></div>`);
                     }
@@ -588,13 +594,13 @@ def module_wrappers(names):
     return out
 
 
-def build_script(app_js, deps=()):
+def build_script(app_js, deps=(), core=("stats.js",)):
     return (part_sound
             + "            /* =================================================================\n"
             + "               1b. TEKSTOPMAAK\n"
             + "               ================================================================= */\n"
             + part_fmt
-            + read("stats.js") + "\n"
+            + "".join(read(f) + "\n" for f in core)
             + module_wrappers(deps)
             + app_js + "\n"
             + "            const EXAMPLES = APP.EXAMPLES;\n\n"
@@ -731,6 +737,38 @@ APPS = [
         "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">μ=50, σ=4, P(X&lt;g)=0.05</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">σ=4, P(X&lt;1000)=0.02</code>',
         "explore_default": "\\mu=50,\\ \\sigma=4,\\ P(X<g)=0.05",
     },
+    # ---------------- H1 Formules en grafieken (4 vwo) ----------------
+    {
+        "file": "lineairLab11.html", "js": "app-11.js", "core": ("stats.js", "lin.js"),
+        "title": "FormuleLab — 1.1 Lineaire formules",
+        "logo": "<span style=\"font-size:0.72em\"><span class=\"math-var\">ax</span>+<span class=\"math-var\">b</span></span>",
+        "brand": "FormuleLab", "badge": "4 vwo · 1.1 Lineaire formules",
+        "subtitle": "Stap voor stap: startgetal, richtingscoëfficiënt, formule, invullen en oplossen",
+        "h1": "1.1 Lineaire formules",
+        "intro": "Stel het aantal vragen, het niveau en het soort opgaven in. Bij het opstellen van een formule vul je eerst het startgetal en de richtingscoëfficiënt (rc) in, en schrijf je daarna de formule op, bijvoorbeeld K = 2,5t + 15. Een breuk of een kommagetal mag allebei. Bij een vergelijking schrijf je eerst de vergelijking op en los je die daarna op met de balansmethode of de NumWorks. Rechts staat het animatiescherm klaar.",
+        "kaal_text": "Kale opgaven (met x en y)",
+        "options": [
+            ("Formule opstellen", "Niveau 1: Formule opstellen bij een beschrijving of verhaal"),
+            ("Formule bij een tabel", "Niveau 2: Formule opstellen bij een tabel"),
+            ("Formule bij een grafiek", "Niveau 3: Formule opstellen bij een grafiek (roosterpunten)"),
+            ("Formule gebruiken", "Niveau 4: Formule gebruiken – invullen en uitrekenen"),
+            ("Vergelijking oplossen", "Niveau 5: Vergelijking oplossen – balansmethode of NumWorks"),
+        ],
+        "toolbar": [
+            ("\\frac{#?}{#?}", "Breuk a/b", "Breuk invoeren"),
+            ("\\cdot", "·", "Maalpunt"),
+            ("\\left(#?\\right)", "( )", "Haakjes"),
+            ("-", "−", "Min"),
+            ("=", "=", "Is-teken"),
+            ("\\approx", "≈", "Afgerond gelijk aan"),
+        ],
+        "steps": ["Opgave", "Startgetal en rc", "Formule", "Grafiek"],
+        "explain_body": "Lees de opgave: wat is het startgetal en hoeveel verandert de grootheid per 1?",
+        "explain_rule": "Lineaire formule: y = a · x + b, met a de richtingscoëfficiënt en b het startgetal.",
+        "explore_text": "Kies een voorbeeld uit een niveau of voer zelf een lineaire formule in.",
+        "explore_hint": 'Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">y = 2x + 3</code> of <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">K = 2,5t + 15</code>',
+        "explore_default": "K=2{,}5t+15",
+    },
 ]
 
 DOCENT_BODY = r"""<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
@@ -824,7 +862,7 @@ if __name__ == "__main__":
         if not os.path.exists(os.path.join(HERE, c["js"])):
             print("overslaan (nog niet gebouwd):", c["file"])
             continue
-        out = build_head(c) + build_script(read(c["js"]), c.get("deps", ()))
+        out = build_head(c) + build_script(read(c["js"]), c.get("deps", ()), c.get("core", ("stats.js",)))
         with open(os.path.join(ROOT, c["file"]), "w", encoding="utf-8") as f:
             f.write(out)
         print("gebouwd:", c["file"], len(out), "tekens")

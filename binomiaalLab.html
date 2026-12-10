@@ -857,7 +857,7 @@
                         </div>
                         <div id="param-row" class="hidden mb-3 pb-3 border-b border-blue-100">
                             <div class="flex items-center gap-3">
-                                <span class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
+                                <span id="param-tag" class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">Daarna</span>
                                 <div class="flex-1 min-w-0 flex flex-wrap items-center gap-2">
                                     <span id="param-lab-0" class="math-font text-lg text-slate-900"><span class="math-var">n</span> =</span>
                                     <input id="param-in-0" type="text" autocomplete="off" placeholder="…" class="w-24 px-3 py-1.5 text-base bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200">
@@ -3296,6 +3296,7 @@
                     const num = tab.querySelector(".step-tab-num");
                     if (!num.dataset.base) num.dataset.base = num.textContent;
                     num.textContent = (isOpen(i) ? "" : "🔒 ") + num.dataset.base;
+                    if (APP.stepLabels) { const lb = tab.querySelector(".step-tab-label"); if (lb) lb.textContent = APP.stepLabels(activeAnimProblem)[i]; }
                     tab.style.opacity = isOpen(i) ? "" : "0.55";
                     tab.title = isOpen(i) ? "" : "Op slot: probeer dit eerst zelf";
                 }
@@ -3526,7 +3527,7 @@
                 const paramIns = [document.getElementById("param-in-0"), document.getElementById("param-in-1")];
                 const paramLabs = [document.getElementById("param-lab-0"), document.getElementById("param-lab-1")];
                 const paramBtn = document.getElementById("param-btn");
-                const awaitingParams = q => Boolean(q.problem.paramSpec) && !q.solved && !q.params && q.steps.some(st => st.calc);
+                const awaitingParams = q => Boolean(q.problem.paramSpec) && !q.solved && !q.params && (Boolean(q.problem.paramSpec.first) || q.steps.some(st => st.calc));
 
                 // "n = …  p = …": de parameters die je op de NumWorks invult
                 function checkParams() {
@@ -3537,10 +3538,10 @@
                     const res = q.problem.paramSpec.check(vals);
                     if (res.status === "wrong") { setFeedback("error", res.msg); Sound.error(); return; }
                     q.params = { text: q.problem.paramSpec.fields.map((f, i) => `${f.label} = ${vals[i] || "?"}`).join(", "), note: res.msg || "" };
-                    q.calcShown = true;
+                    q.calcShown = !q.problem.paramSpec.first;
                     Sound.ping(3);
                     setFeedback("step", (res.msg ? res.msg + " " : "Goed! ") + q.problem.paramSpec.nextMsg);
-                    loadProblemIntoAnimation(q.problem, 3, false);
+                    loadProblemIntoAnimation(q.problem, APP.animPos ? APP.animPos(q) : 3, false);
                     renderCurrentQuestion();
                     formulaInput.focus();
                 }
@@ -3826,7 +3827,7 @@
                 document.getElementById("btn-sync-step").addEventListener("click", () => {
                     const q = questions[currentIndex];
                     if (!q) return;
-                    const mappedStep = (q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length);
+                    const mappedStep = (APP.animPos ? APP.animPos(q) : ((q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)));
                     loadProblemIntoAnimation(q.problem, mappedStep, false);
                     showToast(`Animatie gesynchroniseerd met stap ${mappedStep + 1}.`);
                 });
@@ -3929,7 +3930,7 @@
                         q.currentInput = "";
                         Sound.ping(2);
                         setFeedback("step", (res.calc && q.problem.paramSpec) ? q.problem.paramSpec.askMsg : res.msg);
-                        const nextAnimStep = q.calcShown ? 3 : Math.min(2, q.steps.length);
+                        const nextAnimStep = APP.animPos ? APP.animPos(q) : (q.calcShown ? 3 : Math.min(2, q.steps.length));
                         loadProblemIntoAnimation(q.problem, nextAnimStep, false);
                         renderCurrentQuestion();
                     }
@@ -4007,7 +4008,7 @@
                     }
 
                     if (activeAnimProblem !== q.problem) {
-                        const syncStep = (q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length);
+                        const syncStep = (APP.animPos ? APP.animPos(q) : ((q.solved || q.calcShown) ? 3 : Math.min(2, q.steps.length)));
                         loadProblemIntoAnimation(q.problem, syncStep, true);
                     }
 
@@ -4075,6 +4076,9 @@
                             `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${q.xdef.note ? "bg-amber-100 text-amber-800" : "bg-green-100 text-green-800"}" title="${q.xdef.note.replace(/"/g, "")}">${q.xdef.note ? "✓ let op spelling" : "✓ " + (q.problem.xVar || "X") + " benoemd"}</span>`;
                         stepsContainer.appendChild(xr);
                     }
+                    if (q.params && q.problem.paramSpec && q.problem.paramSpec.first) {
+                        stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-1.5 bg-white flex items-center justify-between gap-2"><div class="flex items-center gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase">Eerst</span><span class="math-font text-base font-semibold text-slate-900">${q.params.text.replace(/[<>&]/g, "")}</span></div><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ ${q.problem.paramSpec.doneLabel || "ingevuld"}</span></div>`);
+                    }
                     if (q.tableDone && q.problem.tableHtml) {
                         stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-2 bg-white flex items-start justify-between gap-2"><div class="flex items-start gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase pt-1">Tabel</span><div class="math-font text-slate-900 overflow-x-auto">${q.problem.tableHtml}</div></div><span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ tabel</span></div>`);
                     }
@@ -4119,11 +4123,12 @@
                             undoBtn.addEventListener("click", () => {
                                 q.steps.pop();
                                 q.solved = q.steps.some(s => s.isSolution);
-                                if (!q.steps.some(s => s.calc)) q.params = null;
+                                const pFirst = Boolean(q.problem.paramSpec && q.problem.paramSpec.first);
+                                if (!q.steps.some(s => s.calc) && !pFirst) q.params = null;
                                 q.valueFound = q.steps.some(s => s.valueFound);
-                                q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params));
+                                q.calcShown = q.steps.some(s => s.calc) && (!q.problem.paramSpec || Boolean(q.params)) && !pFirst;
                                 q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
-                                loadProblemIntoAnimation(q.problem, q.calcShown ? 3 : Math.min(2, q.steps.length), true);
+                                loadProblemIntoAnimation(q.problem, APP.animPos ? APP.animPos(q) : (q.calcShown ? 3 : Math.min(2, q.steps.length)), true);
                                 renderCurrentQuestion();
                             });
                             rightSide.appendChild(undoBtn);
@@ -4179,6 +4184,7 @@
                     paramRow.classList.toggle("hidden", !needP);
                     if (needP) {
                         q.problem.paramSpec.fields.forEach((f, i) => { paramLabs[i].innerHTML = f.labelHtml + " ="; paramIns[i].value = (q.paramDraft && q.paramDraft[i]) || ""; });
+                        document.getElementById("param-tag").textContent = q.problem.paramSpec.first ? "Eerst" : "Daarna";
                     }
                     if (!q.solved && activeScreenMode === "practice") {
                         if (needX) xdefInput.focus(); else if (needP) paramIns[0].focus(); else formulaInput.focus();
