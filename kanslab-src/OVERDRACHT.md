@@ -21,6 +21,7 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 | `zijdigLab.html` | §11.3: eenzijdig of tweezijdig, ½α, tweezijdig kritiek gebied (linker- en rechtergrens) |
 | `binomToetsLab.html` | §11.4: binomiale toetsen: X en hypothesen over p, overschrijdingskans, tweezijdig, kritiek gebied met P(X ≥ g) ≤ α |
 | `toetsH9.html` | Diagnostische toets H9 (§9.1 t/m §9.4), voor leerlingen |
+| `toetsH11.html` | Diagnostische toets H11 (§11.1 t/m §11.4), voor leerlingen |
 | `docentH9.html` | Klassenoverzicht, **alleen voor de docent** |
 
 Elke html is één bestand dat los werkt. Tailwind en MathLive komen via een CDN.
@@ -40,6 +41,12 @@ cd kanslab-src && python3 build.py
 - `app-*.js` zijn de modules per paragraaf. Elke module heeft de interface `APP`: `generate`, `parseCustom`, `renderStep`, `checkStep`, `maxUnlocked`, `lockHint`, `categories`, `EXAMPLES` enzovoort. De lab-configuratie staat in `APPS` in `build.py`.
 - `toets.js` bevat de logica van de toets. `shared-toets.js` bevat `ADVICE` (de vaardigheden met oefenadvies) en de controlecode. Die gebruikt zowel de toets als het docentoverzicht.
 - `docent.js` is het klassenoverzicht.
+
+### Toets H11 (`toetsH11.html`)
+- Wordt gebouwd uit `toets.js` (gedeeld met H9) plus `toets-h11.js`. `build.py` (`toets_js_h11`) haalt het H9-deel (LEVELS, GEN, SECTION_NAME, makeQuestion) uit `toets.js` en zet het H11-deel ervoor in de plaats, met een paar `rep()`-haakjes voor de nieuwe onderdelen. Wijzigingen in `toets.js` (bijv. Forms of de verbeterronde) komen dus vanzelf ook in H11.
+- Nieuwe soorten onderdelen: `form` (een invulrij uit de labs: X, hypothesen, wortel-n-wet, E en σ, n, besluit en conclusie), `eqH11` (vergelijking voor g), `ineq` (P(X ≥ g) ≤ α) en `gval` (g bij de binomiale toets).
+- De vaardigheden (11.1 Wortel-n-wet, 11.2 Hypothesen, …) en het advies staan in `toets-h11.js` (`Object.assign(ADVICE, …)`). De controlecode en de Forms-link zijn dezelfde als bij H9 (één formulier per klas).
+- Invulrijen kunnen `modelHtml` hebben: de uitwerking die de toets na ronde 2 laat zien. Feedback in de toets wordt ingekort zodat het antwoord niet wordt voorgezegd (`sanitizeH11`).
 
 ### Uitbreidingen voor H11 (Toetsen)
 - **Invulrijen ("forms")** in `engine-forms.js` (wordt door `build.py` in de engine geplakt). Een opgave kan `P.forms` hebben: rijen met tekstvakjes en keuzeknoppen, bijv. "X is het aantal …", H₀/H₁/α, het besluit en de conclusie.
@@ -122,7 +129,7 @@ Nog open, voor ideeën en nieuwe hoofdstukken:
 - De gegevens blijven alleen in de browser (localStorage).
 
 ## Plannen voor later (met de docent besproken, nog niet gebouwd)
-0. **H11 vervolg** (afgesproken): `toetsH11.html` en `docentH11.html`, met vaardigheden "11.1 …" t/m "11.4 …" in `ADVICE`. De docent wil ook de **docentmodule aanpassen** (nog te bespreken).
+0. **Docentmodule**: wordt in een aparte chat gemaakt. `toetsH11.html` is klaar; de H11-vaardigheden staan in `toets-h11.js`.
 1. **Nieuw hoofdstuk** (H10 enz.): dezelfde opzet met labs per paragraaf en een toets. Vaardigheden beginnen met het paragraafnummer (bijv. "10.2 …") en komen in `ADVICE`.
 2. **Totaaloverzicht over alle hoofdstukken**:
    - één Forms-formulier voor alle toetsen;

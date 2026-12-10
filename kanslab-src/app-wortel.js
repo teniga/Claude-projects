@@ -269,6 +269,7 @@
                     P.forms = [{
                         id: "xdef", phase: "pre", tag: V, badge: `${V} benoemd`,
                         promptHtml: `Schrijf eerst op wat ${VH} is.`,
+                        modelHtml: `${VH} is ${what}`,
                         fields: [{ type: "text", labelHtml: `${VH} is`, width: "flex-1 min-w-[200px]", placeholder: kind === "sum" ? "het totale …" : "het gemiddelde …" }],
                         check: (vals) => {
                             const r = h11TextCheck(vals[0], { groups, strip: /^((x|s)\s+is\s+)?/, emptyMsg: `Vul in wat ${V} is.`, wrongMsg: `Waar gaat het om? Bijvoorbeeld: ${VH} is ${what}.` });

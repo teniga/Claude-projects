@@ -58,6 +58,7 @@
                 return {
                     id: "xdef", phase: "pre", tag: "X", badge: "X benoemd",
                     promptHtml: "Schrijf eerst op wat X telt.",
+                    modelHtml: `${VX} is het aantal ${st.xUnit}`,
                     fields: [{ type: "text", labelHtml: `${VX} is het aantal`, width: "flex-1 min-w-[200px]", placeholder: "…………" }],
                     check: (vals) => {
                         const r = h11TextCheck(vals[0], { groups: st.groups, forbid: st.forbid, strip: /^(x\s+is\s+)?(het\s+)?(aantal\s+)?/, emptyMsg: "Vul in wat X telt: X is het aantal …", wrongMsg: `Dat klopt nog niet. ${st.xMsg.replace("X telt", "Wat telt X?")} ` });

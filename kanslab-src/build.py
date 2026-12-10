@@ -1139,8 +1139,65 @@ def build_toets():
     print("gebouwd: toetsH9.html", len(out), "tekens")
 
 
+# ---------------------------------------------------------------------------
+# Diagnostische toets H11 (toetsH11.html): toets.js met het H11-deel uit toets-h11.js
+# ---------------------------------------------------------------------------
+H11_MODS = [("MOD111", "app-wortel.js"), ("MOD112", "app-beslissen.js"), ("MOD113", "app-zijdig.js"), ("MOD114", "app-binomtoets.js")]
+
+
+def toets_js_h11():
+    t = read("toets.js")
+    a, b = t.index("            const LEVELS = {"), t.index("            // ---------- Toeval met zaadje")
+    t = t[:a] + t[b:]
+    a, b = t.index("            function makeQuestion(i, cfg) {"), t.index("            // ---------- Nakijken per onderdeel")
+    t = t[:a] + read("toets-h11.js") + "\n" + t[b:]
+    t = rep(t, "function isBlank(part) {\n                if (part.dontKnow) return false;",
+            "function isBlank(part) {\n                if (part.dontKnow) return false;\n                if (part.type === \"form\") return formBlankH11(part);")
+    t = rep(t, "function filled(part, q) {\n                if (part.dontKnow) return true;",
+            "function filled(part, q) {\n                if (part.dontKnow) return true;\n                if (part.type === \"form\") return formFilledH11(part);")
+    t = rep(t, "                try {\n                    if (part.type === \"table\") {",
+            "                try {\n                    const h11 = checkPartH11(q, part, P); if (h11) return h11;\n                    if (part.type === \"table\") {")
+    t = rep(t, "q.section === \"9.2\" || q.section === \"9.3\" || Boolean(part.P)", "true")
+    t = rep(t, "function modelAnswer(q, part) {\n                const P = PP(q, part);",
+            "function modelAnswer(q, part) {\n                const P = PP(q, part);\n                const mh = modelAnswerH11(q, part, P); if (mh) return mh;")
+    t = rep(t, "                    const P = PP(q, part);\n                    if (part.type === \"table\") {",
+            "                    const P = PP(q, part);\n                    if (part.type === \"form\") { wrap.appendChild(formEditorH11(part, locked, onChange)); return wrap; }\n                    if (part.type === \"gval\") { wrap.appendChild(gvalEditorH11(part, locked, onChange)); return wrap; }\n                    if (part.type === \"table\") {")
+    t = rep(t, "(part.type === \"equation\" ? TB_EQUATION : part.type === \"calc91\" ? TB_91 : TB_NOTATION)",
+            "(part.tb || (part.type === \"equation\" ? TB_EQUATION : part.type === \"calc91\" ? TB_91 : TB_NOTATION))")
+    t = rep(t, ": part.type === \"table\" ? part.value.map(row => row.map(v => esc(v || \"—\")).join(\" | \")).join(\"<br>\")",
+            ": part.type === \"form\" ? formOwnH11(part)\n                                : part.type === \"table\" ? part.value.map(row => row.map(v => esc(v || \"—\")).join(\" | \")).join(\"<br>\")")
+    t = rep(t, 'cfg.section === "H9" ? "Hoofdstuk 9 Kansverdelingen"', 'cfg.section === "H11" ? "Hoofdstuk 11 Toetsen"')
+    t = rep(t, 'cfg.section === "H9" ? "H9 compleet"', 'cfg.section === "H11" ? "H11 compleet"')
+    return t
+
+
+def build_toets_h11():
+    head = SRC[:SRC.index("<body")]
+    head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
+               "<title>ToetsLab — Diagnostische toets Hoofdstuk 11 Toetsen</title>")
+    head = rep(head, "    </style>", PRINT_CSS + "    </style>")
+    body = rep(TOETS_BODY, "Diagnostische toets · H9</span>", "Diagnostische toets · H11</span>")
+    a, b = body.index('<option value="H9" selected>'), body.index("</select>")
+    body = body[:a] + """<option value="H11" selected>Hoofdstuk 11 Toetsen – compleet (11.1 t/m 11.4)</option>
+                        <option value="11.1">11.1 De wortel-n-wet</option>
+                        <option value="11.2">11.2 Beslissen op grond van een steekproef</option>
+                        <option value="11.3">11.3 Eenzijdig en tweezijdig toetsen</option>
+                        <option value="11.4">11.4 Binomiale toetsen</option>
+                    """ + body[b:]
+    mods = "".join(f"            const {name} = (function () {{\n{read(js)}\n                return Object.assign({{}}, APP);\n            }})();\n\n" for name, js in H11_MODS)
+    script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
+              + part_fmt + read("stats.js") + "\n" + read("shared-h11.js") + "\n" + mods + read("shared-toets.js") + toets_js_h11()
+              + "        })();\n    </script>\n</body>\n</html>\n")
+    out = head + body + script
+    with open(os.path.join(ROOT, "toetsH11.html"), "w", encoding="utf-8") as f:
+        f.write(out)
+    print("gebouwd: toetsH11.html", len(out), "tekens")
+
+
 if __name__ == "__main__":
     import sys as _sys
     if not _sys.argv[1:] or "toetsH9.html" in _sys.argv[1:]:
         build_toets()
         build_docent()
+    if not _sys.argv[1:] or "toetsH11.html" in _sys.argv[1:]:
+        build_toets_h11()

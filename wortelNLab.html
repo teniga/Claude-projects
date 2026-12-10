@@ -2681,6 +2681,7 @@
                     },
                     summaryHtml: (vals) => `${pr} ${reject ? "&lt;" : "&gt;"} ${o.two ? "½α" : "α"} = ${nl(aEff)}, dus ${H0} ${reject ? "verwerpen" : "niet verwerpen"}. ${concl[+vals[2]].html}`,
                     askMsg: `Vergelijk nu de overschrijdingskans met ${o.two ? "½α" : "α"} en trek de conclusie.`,
+                    modelHtml: `${pr} ${reject ? "&lt;" : "&gt;"} ${o.two ? "½α" : "α"} = ${nl(aEff)}, dus ${H0} ${reject ? "verwerpen" : "niet verwerpen"}. ${(concl.find(c => !conclusionCheck(c, reject)) || { html: "" }).html}`,
                     reject, aEff
                 };
             }
@@ -2735,6 +2736,7 @@
                         return `Kritiek gebied: ${kgTxt}. ${o.obsHtml} ligt ${inKG ? "erin" : "er niet in"}, dus ${H0} ${inKG ? "verwerpen" : "niet verwerpen"}. ${concl[+vals[k + 2]].html}`;
                     },
                     askMsg: "Schrijf nu het kritieke gebied op en neem een besluit.",
+                    modelHtml: `Kritiek gebied: ${o.side === "two" ? `${o.vHtml} ≤ ${gTxt(o.g1)} of ${o.vHtml} ≥ ${gTxt(o.g2)}` : `${o.vHtml} ${o.side === "gt" ? "≥" : "≤"} ${gTxt(o.g)}`}. ${o.obsHtml} ligt ${inKG ? "erin" : "er niet in"}, dus ${H0} ${inKG ? "verwerpen" : "niet verwerpen"}. ${(concl.find(c => !conclusionCheck(c, inKG)) || { html: "" }).html}`,
                     inKG
                 };
             }
@@ -2935,6 +2937,7 @@
                     P.forms.push({
                         id: "xdef", phase: "pre", tag: V, badge: `${V} benoemd`,
                         promptHtml: `Schrijf eerst op wat ${VH} is${mean ? " (het steekproefgemiddelde van …)" : ""}.`,
+                        modelHtml: `${VH} is ${lab} ${mean ? "de " + n + " " + story.what : "een van de " + story.what}`,
                         fields: [{ type: "text", labelHtml: `${VH} is`, width: "flex-1 min-w-[200px]", placeholder: mean ? "het gemiddelde …" : "het/de …" }],
                         check: (vals) => {
                             const r = h11TextCheck(vals[0], { groups: [story.groups[0]], strip: /^((x|s)\s+is\s+)?/, emptyMsg: `Vul in wat ${V} is.`,
@@ -3635,6 +3638,7 @@
                     P.forms = [{
                         id: "xdef", phase: "pre", tag: V, badge: `${V} benoemd`,
                         promptHtml: `Schrijf eerst op wat ${VH} is.`,
+                        modelHtml: `${VH} is ${what}`,
                         fields: [{ type: "text", labelHtml: `${VH} is`, width: "flex-1 min-w-[200px]", placeholder: kind === "sum" ? "het totale …" : "het gemiddelde …" }],
                         check: (vals) => {
                             const r = h11TextCheck(vals[0], { groups, strip: /^((x|s)\s+is\s+)?/, emptyMsg: `Vul in wat ${V} is.`, wrongMsg: `Waar gaat het om? Bijvoorbeeld: ${VH} is ${what}.` });
