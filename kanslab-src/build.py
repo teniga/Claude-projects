@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Bouwt alle labs, toetsen en het docentoverzicht.
 
-De opmaak en de oefen-/animatie-engine komen uit ../eLab.html; de wiskunde
-en de animaties per paragraaf staan in stats.js en app-*.js.
+De opmaak en de oefen-/animatie-engine komen uit basisLab.html (een kopie
+van eLab zonder wiskunde); de wiskunde en de animaties per paragraaf staan in
+stats.js en app-*.js. eLab.html zelf is een losse oefenapp en wordt hier niet
+gebruikt.
 Gebruik:  python3 kanslab-src/build.py
 """
 import html
@@ -10,14 +12,14 @@ import os
 
 # Versie van de hele site: verhoog dit bij elke wijziging die je uploadt.
 # Het nummer staat rechtsboven in elke pagina (labs, toets, docentoverzicht).
-VERSION = "1.7.1"
-VERSION_DATE = "10-12-2026"
+VERSION = "1.7.2"
+VERSION_DATE = "11-12-2026"
 VERSION_TAG = (f'<span class="ml-1 text-[10px] font-semibold text-slate-400 whitespace-nowrap" '
                f'title="Versie van de site. Staat hier een ouder nummer? Upload dan opnieuw.">v{VERSION} · {VERSION_DATE}</span>')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SRC = open(os.path.join(ROOT, "eLab.html"), encoding="utf-8").read()
+SRC = open(os.path.join(HERE, "basisLab.html"), encoding="utf-8").read()
 
 
 def read(name):
@@ -61,13 +63,13 @@ head_src = SRC[:SRC.index(HEAD_END)]
 
 def build_head(c):
     h = head_src.replace("<head>", f'<head>\n    <meta name="version" content="{VERSION}">', 1)
-    h = rep(h, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>", f"<title>{c['title']}</title>")
-    h = rep(h, "(<span class=\"math-var\">e</span><sup>x</sup>)′", c["logo"])
-    h = rep(h, ">e-Lab</span>", f">{c['brand']}</span>{VERSION_TAG}")
-    h = rep(h, "                            Kettingregel &amp; Productregel\n", f"                            {c['badge']}\n")
-    h = rep(h, "Stap-voor-stap regel herkennen, differentiëren en samenvoegen met live animatiehulp", c["subtitle"])
-    h = rep(h, "                    Differentiëren van e-machten: Kettingregel &amp; Productregel\n", f"                    {c['h1']}\n")
-    h = rep(h, "Stel het aantal vragen en het niveau in en werk stap voor stap toe naar de vereenvoudigde afgeleide f′(x). Rechts staat het animatiescherm klaar om je bij elke stap te helpen.", c["intro"])
+    h = rep(h, "<title>BasisLab — Titel van je lab</title>", f"<title>{c['title']}</title>")
+    h = rep(h, "§", c["logo"])
+    h = rep(h, ">BasisLab</span>", f">{c['brand']}</span>{VERSION_TAG}")
+    h = rep(h, "                            Klas · paragraaf\n", f"                            {c['badge']}\n")
+    h = rep(h, "Korte omschrijving van wat leerlingen in dit lab oefenen", c["subtitle"])
+    h = rep(h, "                    Titel van je lab\n", f"                    {c['h1']}\n")
+    h = rep(h, "Stel het aantal vragen en het niveau in en werk stap voor stap naar het antwoord. Rechts staat het animatiescherm klaar om je bij elke stap te helpen.", c["intro"])
     # niveaus
     sel_start = '<option value="mixed" selected>Gemengd (alle niveaus door elkaar)</option>'
     old_opts = between(h, sel_start, "                    </select>")
@@ -141,36 +143,31 @@ def build_head(c):
                         </div>
                         <div class="flex items-center gap-3">""")
     # stappenbalk
-    for old, new in zip(["Opgave", "Regel herkennen", "Delen differentiëren", "Samenvoegen"], c["steps"]):
+    for old, new in zip(["Opgave", "Aanpak", "Uitwerken", "Antwoord"], c["steps"]):
         h = rep(h, f'<span class="step-tab-label">{old}</span>', f'<span class="step-tab-label">{new}</span>')
-    h = rep(h, "                                Stap 1: De functie\n", "                                Stap 1: De opgave\n")
-    h = rep(h, "Bekijk de functie en herken uit welke delen hij bestaat.", c["explain_body"])
+    h = rep(h, "Bekijk de opgave.", c["explain_body"])
     h = rep(h, between(h, '<span id="explain-rule">', "</span>\n", include_start=False), c["explain_rule"])
     # verkenmodus
-    h = rep(h, "Uitleg &amp; Eigen Functie", "Uitleg &amp; Eigen Opgave")
-    h = rep(h, "Voorbeelden per niveau &amp; Eigen Functie", "Voorbeelden per niveau &amp; Eigen Opgave")
-    h = rep(h, "Kies een voorbeeld uit een niveau of voer een eigen functie in van de vorm (veelterm) · e-macht.", c["explore_text"])
-    h = rep(h, "🎲 Willekeurige functie", "🎲 Willekeurige opgave")
-    h = rep(h, "Eigen functie invoeren (Formule Editor)", "Eigen opgave invoeren (Formule Editor)")
+    h = rep(h, "Kies een voorbeeld uit een niveau of voer een eigen opgave in.", c["explore_text"])
     h = rep(h, between(h, "Bijv. <code", "\n", include_start=True), c["explore_hint"])
-    h = rep(h, "                            x\\cdot e^{2x}\n", f"                            {c['explore_default']}\n")
-    h = rep(h, "Of bekijk voorbeelden / voer eigen functie in →", "Of bekijk voorbeelden / voer een eigen opgave in →")
+    h = rep(h, "                            \\text{eigen opgave}\n", f"                            {c['explore_default']}\n")
     return h
 
 
 # ---------------------------------------------------------------------------
-# Script: generieke engine uit eLab + wiskunde/animaties per paragraaf
+# Script: generieke engine uit basisLab + wiskunde/animaties per paragraaf
 # ---------------------------------------------------------------------------
 script = SRC[SRC.index(HEAD_END):]
-part_sound = between(script, HEAD_END, "            /* =================================================================\n               2. WISKUNDIGE HULPFUNCTIES")
-part_fmt = between(script, "            function formatMathText(str) {", "            function polyTrim(c) {")
-part_engine = between(script, "            /* =================================================================\n               6. ANIMATIEPODIUM ENGINE", "            function polyChip(c, type, extra) {")
+part_sound = between(script, HEAD_END, "            /* =================================================================\n               2. TEKSTOPMAAK")
+part_fmt = between(script, "            function formatMathText(str) {", "            /* =================================================================\n               3. WISKUNDE VAN JE LAB")
+part_engine = between(script, "            /* =================================================================\n               4. ANIMATIEPODIUM ENGINE", "            /* ---------- Hier kun je eigen hulpjes")
 part_zoom = between(script, "            /* ---------- Vergrootglas", "            function renderAnimStepInner(silent) {")
 part_zoom = rep(part_zoom, "const lines = p.banners[animStep] || [];", "const lines = currentBannerLines || [];")
-part_play = between(script, "            function loadProblemIntoAnimation(problem, targetStep, silent) {", "            /* =================================================================\n               7. PARSER")
-part_ui = script[script.index("            /* =================================================================\n               8. OEFENSTATUS"):]
+part_play = between(script, "            function loadProblemIntoAnimation(problem, targetStep, silent) {", "            /* =================================================================\n               5. EIGEN OPGAVE")
+part_ui = script[script.index("            /* =================================================================\n               6. OEFENSTATUS"):]
+part_ui = rep(part_ui, "               6. OEFENSTATUS & UI-KOPPELING", "               8. OEFENSTATUS & UI-KOPPELING")
 
-part_engine = rep(part_engine, "6. ANIMATIEPODIUM ENGINE (4 STAPPEN: KETTINGREGEL & PRODUCTREGEL)", "7. ANIMATIEPODIUM ENGINE (4 STAPPEN)")
+part_engine = rep(part_engine, "4. ANIMATIEPODIUM ENGINE (4 STAPPEN)", "7. ANIMATIEPODIUM ENGINE (4 STAPPEN)")
 part_play = rep(part_play, "const extra = animStep === 2 ? 1300 : animStep === 3 ? 5000 : 300;", "const extra = APP.autoplayExtra(activeAnimProblem, animStep);")
 
 RENDER_INNER = r'''            let currentBannerLines = [];
@@ -519,7 +516,7 @@ ui = rep(ui, "btn.innerHTML = `<span>${ex.fHtml}</span>`;", "btn.innerHTML = `<s
 ui = rep(ui, "const prob = generatePracticeProblem(diff);", "const prob = APP.generate(diff, storySelect.value);")
 ui = rep(ui, 'const prob = generatePracticeProblem("mixed");', 'const prob = APP.generate("mixed", storySelect.value);')
 ui = rep(ui, 'const rnd = generatePracticeProblem("mixed");', 'const rnd = APP.generate("mixed", "mixed");')
-ui = rep(ui, "const customProb = parseCustomEFunction(exploreFormulaInput.value || \"\");", "const customProb = APP.parseCustom(exploreFormulaInput.value || \"\");")
+ui = rep(ui, "const customProb = parseCustomProblem(exploreFormulaInput.value || \"\");", "const customProb = APP.parseCustom(exploreFormulaInput.value || \"\");")
 ui = rep(ui, between(ui, "exploreError.textContent = ", ";\n", include_start=True), "exploreError.textContent = APP.customError")
 ui = rep(ui, between(ui, "                function evaluateStudentStep() {", "                function setFeedback(type, message) {"), EVAL_STEP)
 ui = rep(ui, "                    currentEquationDisplay.value = q.problem.equationLatex;\n", """                    if (q.problem.storyHtml) {
@@ -599,7 +596,7 @@ ui = rep(ui, """                    stepsContainer.innerHTML = "";
                         stepsContainer.insertAdjacentHTML("beforeend", `<div class="px-4 py-2 bg-white flex items-start justify-between gap-2"><div class="flex items-start gap-3 min-w-0"><span class="w-16 shrink-0 text-xs font-bold text-slate-400 uppercase pt-1">Tabel</span><div class="math-font text-slate-900 overflow-x-auto">${q.problem.tableHtml}</div></div><span class="shrink-0 px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800">✓ tabel</span></div>`);
                     }
                     q.steps.forEach((step, idx) => {""")
-ui = rep(ui, "solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? \"stap\" : \"stappen\"}! Dit is de vereenvoudigde afgeleide.`;",
+ui = rep(ui, "solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? \"stap\" : \"stappen\"}! Dit is het juiste antwoord.`;",
          "const nSteps = q.steps.length + (q.stages || []).reduce((a0, st) => a0 + st.steps.length, 0);\n                        solvedText.textContent = `★ Opgelost in ${nSteps} ${nSteps === 1 ? \"stap\" : \"stappen\"}! ${APP.solvedSuffix}`;")
 ui = rep(ui, '                const restartNewBtn = document.getElementById("restart-new-btn");\n',
          '                const restartNewBtn = document.getElementById("restart-new-btn");\n'
@@ -1102,7 +1099,7 @@ DOCENT_CSS = """
 
 def build_docent():
     head = SRC[:SRC.index("<body")]
-    head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
+    head = rep(head, "<title>BasisLab — Titel van je lab</title>",
                "<title>DocentLab — Klassenoverzicht alle hoofdstukken</title>")
     head = rep(head, "    </style>", DOCENT_CSS + "    </style>")
     script = ("    <script>\n        (function () {\n            \"use strict\";\n\n"
@@ -1289,7 +1286,7 @@ TOETSEN = [
 
 def build_toets(t):
     head = SRC[:SRC.index("<body")]
-    head = rep(head, "<title>e-Lab — Differentiëren met e-machten: Kettingregel &amp; Productregel</title>",
+    head = rep(head, "<title>BasisLab — Titel van je lab</title>",
                f"<title>{t['title']}</title>")
     head = rep(head, "    </style>", PRINT_CSS + "    </style>")
     mods = module_wrappers(t["mods"])

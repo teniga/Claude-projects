@@ -1,0 +1,2202 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BasisLab — Titel van je lab</title>
+
+    <!-- Tailwind CSS voor responsieve layout en strak onderwijsontwerp -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- MathLive Bibliotheek (voor het wiskundige invoerveld, read-only formules en virtueel toetsenbord) -->
+    <script defer src="https://unpkg.com/mathlive" crossorigin="anonymous"></script>
+
+    <style>
+        /* =====================================================================
+           1. DESIGN TOKENS & ACADEMISCH LICHT KLEURENPALET
+           ===================================================================== */
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --border-light: #e2e8f0;
+            --border-medium: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --text-soft: #64748b;
+
+            /* Vakinhoudelijke kleurcodes */
+            --indigo-main: #4f46e5;
+            --indigo-dark: #3730a3;
+            --indigo-bg: #eef2ff;
+            --indigo-border: #a5b4fc;
+
+            --emerald-main: #059669;
+            --emerald-dark: #065f46;
+            --emerald-bg: #ecfdf5;
+            --emerald-border: #6ee7b7;
+
+            --teal-main: #0d9488;
+            --teal-dark: #115e59;
+            --teal-bg: #f0fdfa;
+            --teal-border: #5eead4;
+
+            --amber-main: #d97706;
+            --amber-dark: #92400e;
+            --amber-bg: #fffbeb;
+            --amber-border: #fcd34d;
+
+            --red-main: #dc2626;
+            --red-dark: #991b1b;
+            --red-bg: #fef2f2;
+            --red-border: #fca5a5;
+
+            /* Animatie-snelheid en vloeiende curves */
+            --speed-mult: 1;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04);
+            --shadow-chip: 0 2px 6px rgba(15, 23, 42, 0.06);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-page);
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: var(--text-main);
+            line-height: 1.5;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        .math-font {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            letter-spacing: 0.01em;
+        }
+
+        .math-var {
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-style: italic;
+        }
+
+        sup, .math-sup {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.66em;
+            line-height: 0;
+            position: relative;
+            vertical-align: baseline;
+            top: -0.5em;
+            margin-left: 1px;
+            font-style: normal;
+            font-weight: 700;
+        }
+
+        /* =====================================================================
+           2. MATHLIVE INVOERVELD & READ-ONLY WEERGAVE
+           ===================================================================== */
+        math-field.formula-editor-field {
+            font-size: 1.25rem;
+            padding: 0.45rem 0.8rem;
+            min-height: 2.85rem;
+            border-radius: 0.7rem;
+            border: 1.5px solid #cbd5e1;
+            background-color: #ffffff;
+            color: var(--text-main);
+            width: 100%;
+            transition: all 0.18s ease-in-out;
+        }
+
+        math-field.formula-editor-field:focus-within {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+            background-color: #ffffff;
+        }
+
+        math-field.math-display {
+            border: none;
+            background: transparent;
+            padding: 0;
+            margin: 0;
+            width: auto;
+            min-height: 0;
+            display: inline-block;
+            pointer-events: none;
+            font-size: 1.15rem;
+            color: var(--text-main);
+        }
+
+        /* =====================================================================
+           3. KAARTEN, VOORBEELDEN & 4-STAPPEN ANIMATIEPODIUM
+           ===================================================================== */
+        .lab-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+        }
+
+        .mini-frac {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.1;
+            gap: 1.5px;
+        }
+
+        .mini-frac-num,
+        .mini-frac-den {
+            padding: 0 2px;
+            white-space: nowrap;
+        }
+
+        .mini-frac-bar {
+            width: 100%;
+            min-width: 18px;
+            height: 1.5px;
+            background: currentColor;
+            border-radius: 999px;
+            opacity: 0.85;
+        }
+
+        .ex-btn {
+            padding: 6px 9px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-medium);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.18s ease;
+        }
+
+        .ex-btn:hover {
+            border-color: var(--indigo-main);
+            background: var(--indigo-bg);
+            color: var(--indigo-dark);
+            transform: translateY(-1px);
+        }
+
+        .ex-btn.selected {
+            background: var(--indigo-main);
+            border-color: var(--indigo-main);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(79, 70, 229, 0.25);
+        }
+
+        .stepper-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+        }
+
+        .step-tab {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 4px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--border-light);
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .step-tab:hover {
+            border-color: var(--indigo-border);
+            background: #ffffff;
+        }
+
+        .step-tab.active {
+            background: var(--indigo-bg);
+            border-color: var(--indigo-main);
+            color: var(--indigo-dark);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.14);
+        }
+
+        .step-tab.done {
+            background: var(--emerald-bg);
+            border-color: var(--emerald-border);
+            color: var(--emerald-dark);
+        }
+
+        .step-tab-num {
+            font-size: 0.64rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .step-tab-label {
+            font-size: 0.72rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        /* Breuk Stage */
+        .fraction-stage {
+            min-height: 235px;
+            padding: 34px 12px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            position: relative;
+            overflow-x: auto;
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+        }
+
+        .expr-stage-row {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 120px;
+            padding: 8px 6px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        .single-frac-box {
+            position: relative;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+            border-radius: 12px;
+            transition: all calc(0.35s * var(--speed-mult)) var(--ease-smooth);
+        }
+
+        .single-frac-box.flipped-box {
+            background: rgba(238, 242, 255, 0.7);
+            border: 1.5px dashed var(--indigo-border);
+        }
+
+        .flip-badge {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--indigo-main);
+            color: #ffffff;
+            font-size: 0.6rem;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);
+            animation: popBadge calc(0.3s * var(--speed-mult)) var(--ease-spring) forwards;
+        }
+
+        .fraction-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            min-height: 38px;
+            gap: 4px;
+            padding: 2px 4px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .fraction-bar {
+            height: 3px;
+            min-width: 72px;
+            width: 100%;
+            background: var(--text-main);
+            border-radius: 999px;
+            margin: 8px 0;
+            transition: width calc(0.45s * var(--speed-mult)) var(--ease-smooth),
+                        opacity calc(0.35s * var(--speed-mult)) ease,
+                        margin calc(0.35s * var(--speed-mult)) ease;
+            z-index: 10;
+        }
+
+        .fraction-bar.bar-hidden {
+            opacity: 0;
+            height: 0;
+            min-width: 0;
+            margin: 3px 0;
+        }
+
+        .stage-op-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            background: #ffffff;
+            border: 2px solid var(--border-medium);
+            color: var(--text-main);
+            box-shadow: var(--shadow-chip);
+            flex-shrink: 0;
+        }
+
+        .stage-op-badge.op-div {
+            background: var(--amber-bg);
+            border-color: var(--amber-border);
+            color: var(--amber-dark);
+        }
+
+        .stage-op-badge.op-mul {
+            background: var(--indigo-bg);
+            border-color: var(--indigo-border);
+            color: var(--indigo-dark);
+        }
+
+        /* SVG Verbindingslijnen */
+        .svg-overlay {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            overflow: visible;
+        }
+
+        .connector-path {
+            fill: none;
+            stroke: var(--red-main);
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-dasharray: 5 4;
+            opacity: 0.9;
+            transition: opacity 0.3s ease;
+        }
+
+        .connector-path.faded {
+            opacity: 0.45;
+        }
+
+        /* Tussenregels onder de breuken */
+        .decomp-banner {
+            width: 100%;
+            max-width: 520px;
+            background: #ffffff;
+            border: 1.5px solid var(--indigo-border);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            margin-top: 14px;
+            font-size: 0.78rem;
+            color: var(--text-main);
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.06);
+            animation: fadeSlideUp calc(0.35s * var(--speed-mult)) var(--ease-smooth) forwards;
+        }
+
+        .decomp-banner-title {
+            font-size: 0.66rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--indigo-main);
+            margin-bottom: 3px;
+        }
+
+        .decomp-banner-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-weight: 600;
+        }
+
+        .autoplay-btn {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .autoplay-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 0%;
+            background: rgba(217, 119, 6, 0.18);
+            pointer-events: none;
+        }
+
+        /* =====================================================================
+           4. FACTOR-BLOKJES & DIDACTISCHE ANIMATIES
+           ===================================================================== */
+        .factor-chip {
+            position: relative;
+            z-index: 12;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 34px;
+            min-width: 32px;
+            padding: 0 9px;
+            border-radius: 9px;
+            font-size: 0.98rem;
+            font-weight: 700;
+            line-height: 1;
+            box-shadow: var(--shadow-chip);
+            user-select: none;
+            white-space: nowrap;
+            transition: transform calc(0.3s * var(--speed-mult)) var(--ease-smooth),
+                        opacity calc(0.3s * var(--speed-mult)) ease,
+                        box-shadow calc(0.25s * var(--speed-mult)) ease,
+                        background-color 0.25s ease;
+        }
+
+        .type-num {
+            background: var(--indigo-bg);
+            border: 1.5px solid var(--indigo-border);
+            color: var(--indigo-dark);
+        }
+
+        .type-var1 {
+            background: var(--emerald-bg);
+            border: 1.5px solid var(--emerald-border);
+            color: var(--emerald-dark);
+        }
+
+        .type-var2 {
+            background: var(--teal-bg);
+            border: 1.5px solid var(--teal-border);
+            color: var(--teal-dark);
+        }
+
+        .type-group {
+            background: var(--amber-bg);
+            border: 1.5px solid var(--amber-border);
+            color: var(--amber-dark);
+        }
+
+        .type-one {
+            background: var(--bg-subtle);
+            border: 1.5px solid var(--border-medium);
+            color: var(--text-muted);
+        }
+
+        .dot-sep {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            color: var(--text-soft);
+            font-size: 0.95rem;
+            padding: 0 1px;
+            user-select: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .cancel-tag {
+            position: absolute;
+            top: -12px;
+            right: -7px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: var(--red-main);
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 0.58rem;
+            font-weight: 800;
+            white-space: nowrap;
+            box-shadow: 0 2px 6px rgba(220, 38, 38, 0.3);
+            opacity: 0;
+            transform: scale(0.5);
+            transition: opacity calc(0.3s * var(--speed-mult)) ease, transform calc(0.32s * var(--speed-mult)) var(--ease-spring);
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        .anim-denominator .cancel-tag {
+            top: auto;
+            bottom: -12px;
+        }
+
+        .factor-chip::after {
+            content: "";
+            position: absolute;
+            left: 10%;
+            right: 10%;
+            top: 50%;
+            height: 2.8px;
+            background: var(--red-main);
+            border-radius: 999px;
+            transform: translateY(-50%) rotate(-24deg) scaleX(0);
+            transform-origin: center;
+            transition: transform calc(0.32s * var(--speed-mult)) var(--ease-spring);
+            pointer-events: none;
+            z-index: 22;
+        }
+
+        .factor-chip.crossed-out {
+            opacity: 0.56;
+            background: #f8fafc;
+            border-color: var(--red-border);
+        }
+
+        .factor-chip.crossed-out::after {
+            transform: translateY(-50%) rotate(-24deg) scaleX(1);
+        }
+
+        .factor-chip.crossed-out .cancel-tag {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .pair-active-top {
+            box-shadow: 0 0 0 3px var(--red-main), 0 5px 14px rgba(220, 38, 38, 0.22);
+            transform: translateY(-3px) scale(1.08);
+            z-index: 24;
+        }
+
+        .pair-active-bottom {
+            box-shadow: 0 0 0 3px var(--red-main), 0 5px 14px rgba(220, 38, 38, 0.22);
+            transform: translateY(3px) scale(1.08);
+            z-index: 24;
+        }
+
+        .remains-one-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--emerald-bg);
+            border: 1.5px solid var(--emerald-border);
+            color: var(--emerald-dark);
+            font-size: 0.82rem;
+            font-weight: 800;
+            margin-left: 4px;
+            animation: popBadge calc(0.35s * var(--speed-mult)) var(--ease-spring) forwards;
+        }
+
+        .shrinking-away {
+            transform: scale(0.15) !important;
+            opacity: 0 !important;
+        }
+
+        @keyframes fadeScaleIn {
+            from { opacity: 0; transform: scale(0.84) translateY(5px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes flipRotateIn {
+            from { opacity: 0; transform: rotateX(85deg) scale(0.9); }
+            to { opacity: 1; transform: rotateX(0deg) scale(1); }
+        }
+
+        @keyframes popBadge {
+            from { opacity: 0; transform: translateX(-50%) scale(0.5); }
+            to { opacity: 1; transform: translateX(-50%) scale(1); }
+        }
+
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .anim-enter {
+            animation: fadeScaleIn calc(0.32s * var(--speed-mult)) var(--ease-spring) backwards;
+        }
+
+        .anim-flip {
+            animation: flipRotateIn calc(0.45s * var(--speed-mult)) var(--ease-spring) backwards;
+        }
+
+        /* Feedback Toast */
+        .toast-notice {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translate(-50%, 80px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        .toast-notice.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="py-3 px-3 sm:px-6 flex flex-col items-center">
+
+    <div class="max-w-6xl w-full space-y-3">
+
+        <!-- ===================================================================
+             BOVENSTE WERK- & MODUSBALK (ALTIJD BESCHIKBAAR)
+             =================================================================== -->
+        <header class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-emerald-600 text-white flex items-center justify-center font-bold text-xs shadow-sm math-font shrink-0" aria-hidden="true">
+                    §
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-slate-900 text-base tracking-tight">BasisLab</span>
+                        <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Klas · paragraaf
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">
+                        Korte omschrijving van wat leerlingen in dit lab oefenen
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Moduswisselaar -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1" role="tablist" aria-label="Werkmodus">
+                    <button id="mode-practice-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">
+                        Oefenen &amp; Animatie
+                    </button>
+                    <button id="mode-explore-btn" type="button" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">
+                        Uitleg &amp; Eigen Opgave
+                    </button>
+                </div>
+
+                <!-- Animatiesnelheid -->
+                <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 gap-0.5" aria-label="Animatiesnelheid">
+                    <button id="speed-slow" type="button" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">0.6x</button>
+                    <button id="speed-norm" type="button" class="px-2 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all">1.0x</button>
+                    <button id="speed-fast" type="button" class="px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">1.5x</button>
+                </div>
+
+                <!-- Optionele geluidsknop -->
+                <button id="btn-sound" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors" title="Geluidseffecten aan of uit">
+                    <span id="sound-icon">🔇</span>
+                    <span id="sound-text" class="hidden md:inline">Geluid uit</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ===================================================================
+             SCHERM 1: INSTELLINGEN (AANTAL VRAGEN & NIVEAU/CATEGORIE)
+             =================================================================== -->
+        <section id="setup-screen" class="lab-card p-6 sm:p-8 max-w-4xl mx-auto w-full mt-2">
+            <div class="mb-6">
+                <div class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 mb-2 tracking-wide uppercase">
+                    Nederlandse Wiskundige Notatie
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    Titel van je lab
+                </h1>
+                <p class="text-slate-600 mt-1">
+                    Stel het aantal vragen en het niveau in en werk stap voor stap naar het antwoord. Rechts staat het animatiescherm klaar om je bij elke stap te helpen.
+                </p>
+            </div>
+
+            <div class="space-y-5">
+                <!-- Aantal vragen -->
+                <div>
+                    <label for="question-count-input" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">
+                        Aantal vragen
+                    </label>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input
+                            type="number"
+                            id="question-count-input"
+                            min="1"
+                            max="50"
+                            value="5"
+                            class="w-28 px-4 py-2 text-lg font-bold text-slate-900 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                        >
+                        <div class="flex gap-2">
+                            <button type="button" data-preset="3" class="preset-btn px-3 py-2 text-sm font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">3 vragen</button>
+                            <button type="button" data-preset="5" class="preset-btn px-3 py-2 text-sm font-semibold rounded-lg bg-blue-100 text-blue-800 transition-colors">5 vragen</button>
+                            <button type="button" data-preset="10" class="preset-btn px-3 py-2 text-sm font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors">10 vragen</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Niveau / Categorie -->
+                <div>
+                    <label for="difficulty-select" class="block text-sm font-bold text-slate-700 mb-2 uppercase tracking-wide">
+                        Niveau / Categorie
+                    </label>
+                    <select
+                        id="difficulty-select"
+                        class="w-full sm:w-[40rem] px-4 py-2.5 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-800 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+                    >
+                        <option value="mixed" selected>Gemengd (alle niveaus door elkaar)</option>
+                        <option value="Niveau 1">Niveau 1: omschrijving van het niveau</option>
+                        <option value="Niveau 2">Niveau 2: omschrijving van het niveau</option>
+                        <option value="Niveau 3">Niveau 3: omschrijving van het niveau</option>
+                    </select>
+                </div>
+
+                <div class="pt-2 flex flex-wrap items-center gap-3">
+                    <button
+                        id="start-btn"
+                        type="button"
+                        class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors text-base"
+                    >
+                        Start oefening
+                    </button>
+                    <button
+                        id="setup-open-explore-btn"
+                        type="button"
+                        class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl transition-colors text-sm"
+                    >
+                        Of bekijk voorbeelden / voer een eigen opgave in →
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             SCHERM 2: GEDEELD OEFENSCHERM (LINKS: UITWERKINGEN & EDITOR, RECHTS: ANIMATIE)
+             =================================================================== -->
+        <section id="practice-screen" class="hidden space-y-2.5">
+
+            <!-- Bovenbalk -->
+            <div class="lab-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span id="question-counter" class="text-sm font-extrabold uppercase tracking-wide text-blue-600">
+                        Vraag 1 / 5
+                    </span>
+                    <span id="solved-counter" class="text-xs font-medium text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-md">
+                        0/5 opgelost
+                    </span>
+                    <div id="question-nav-pills" class="flex flex-wrap gap-1" aria-label="Vragenoverzicht"></div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="level-badge" class="hidden sm:inline-block text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-md"></span>
+                    <button
+                        id="reset-btn"
+                        type="button"
+                        class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 py-1.5 px-3 rounded-lg font-semibold transition-colors"
+                    >
+                        Instellingen
+                    </button>
+                </div>
+            </div>
+
+            <!-- Gedeeld Werkveld -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+
+                <!-- LINKERKANT (7 kolommen): Opgave, Tussenstappen & Formule Editor -->
+                <div class="lg:col-span-7 lab-card overflow-hidden">
+
+                    <!-- Regel 1: De opgave -->
+                    <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-16 shrink-0 text-xs font-bold text-slate-500 uppercase tracking-wide">Opgave</span>
+                            <math-field id="current-equation-display" read-only class="math-display font-bold text-slate-900"></math-field>
+                        </div>
+                        <span id="question-status-badge" class="hidden shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                            ✓ Opgelost
+                        </span>
+                    </div>
+
+                    <!-- Regels 2..N: Goedgekeurde tussenstappen -->
+                    <div id="steps-container" class="divide-y divide-slate-100 max-h-[34vh] overflow-y-auto"></div>
+
+                    <!-- Actieve invoerregel -->
+                    <div class="px-4 py-3 bg-blue-50/40 border-t border-slate-200">
+                        <div class="flex items-center gap-3">
+                            <span id="next-step-label" class="w-16 shrink-0 text-xs font-bold text-blue-700 uppercase tracking-wide">
+                                Stap 1
+                            </span>
+                            <div class="flex-1 min-w-0">
+                                <math-field id="formula-input" class="formula-editor-field" math-virtual-keyboard-policy="manual"></math-field>
+                            </div>
+                        </div>
+
+                        <!-- Snelle wiskundige invoerknoppen -->
+                        <div class="mt-2.5 sm:pl-[4.75rem] flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Wiskundige snelknoppen">
+                                <button type="button" data-insert="\cdot" title="Maalpunt" class="quick-insert px-2 py-1 text-xs font-bold bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">·</button>
+                                <button type="button" data-insert="#@^{2}" title="Kwadraat" class="quick-insert px-2 py-1 text-xs font-serif bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800"><span class="math-var">x</span><sup>2</sup></button>
+                                <button type="button" data-insert="\left(#?\right)" title="Haakjes" class="quick-insert px-2 py-1 text-xs font-serif bg-white border border-slate-200 hover:bg-blue-50 hover:border-blue-300 rounded text-slate-800">( <span class="math-var">x</span> )</button>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button
+                                    id="clear-input-btn"
+                                    type="button"
+                                    class="px-2.5 py-1 text-xs bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 font-semibold rounded-lg transition-colors"
+                                >
+                                    Wissen
+                                </button>
+                                <button
+                                    id="check-step-btn"
+                                    type="button"
+                                    class="px-3.5 py-1 text-xs sm:text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-sm transition-colors"
+                                >
+                                    Controleer stap ↵
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Feedbackmelding -->
+                        <div id="feedback-box" class="hidden mt-2.5 sm:ml-[4.75rem] px-3 py-2 rounded-lg border text-xs sm:text-sm font-medium"></div>
+                    </div>
+                </div>
+
+                <!-- RECHTERKANT (5 kolommen): Gedeeld Animatiescherm -->
+                <aside id="shared-animation-panel" class="lg:col-span-5 lab-card p-3.5 flex flex-col gap-2.5" aria-label="Animatiescherm voor stap-voor-stap hulp">
+                    <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                        <div>
+                            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                                Animatiescherm • Stap-voor-stap hulp
+                            </div>
+                            <div id="anim-current-label" class="text-xs font-bold text-slate-700">
+                                Gesynchroniseerd met actuele opgave
+                            </div>
+                        </div>
+                        <button id="btn-sync-step" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition-colors" title="Synchroniseer animatie met je huidige stap">
+                            Volg mijn stap
+                        </button>
+                    </div>
+
+                    <!-- Klikbare 4-stappenbalk -->
+                    <div class="stepper-bar" role="tablist" aria-label="Stappenplan animatie">
+                        <button id="step-tab-0" class="step-tab active" type="button">
+                            <span class="step-tab-num">Stap 1</span>
+                            <span class="step-tab-label">Opgave</span>
+                        </button>
+                        <button id="step-tab-1" class="step-tab" type="button">
+                            <span class="step-tab-num">Stap 2</span>
+                            <span class="step-tab-label">Aanpak</span>
+                        </button>
+                        <button id="step-tab-2" class="step-tab" type="button">
+                            <span class="step-tab-num">Stap 3</span>
+                            <span class="step-tab-label">Uitwerken</span>
+                        </button>
+                        <button id="step-tab-3" class="step-tab" type="button">
+                            <span class="step-tab-num">Stap 4</span>
+                            <span class="step-tab-label">Antwoord</span>
+                        </button>
+                    </div>
+
+                    <!-- Animatie Stage met SVG verbindingslijnen -->
+                    <div id="fraction-stage" class="fraction-stage">
+                        <svg id="connector-svg" class="svg-overlay" aria-hidden="true"></svg>
+                        <div id="expr-stage-row" class="expr-stage-row"></div>
+
+                        <!-- Tussenregels onder de breuken -->
+                        <div id="decomp-banner" class="decomp-banner hidden">
+                            <div class="decomp-banner-title">🔍 Tussenstappen</div>
+                            <div id="decomp-banner-lines" class="decomp-banner-lines"></div>
+                        </div>
+                    </div>
+
+                    <!-- Uitleg & rekenregel -->
+                    <div class="bg-slate-50 border border-slate-200/90 rounded-xl p-2.5 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h2 id="explain-title" class="text-xs sm:text-sm font-extrabold text-slate-900">
+                                Stap 1: De opgave
+                            </h2>
+                            <span id="explain-cat-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
+                                Basis
+                            </span>
+                        </div>
+                        <p id="explain-body" class="text-xs text-slate-600 leading-relaxed">
+                            Bekijk de opgave.
+                        </p>
+                        <div class="pt-1 border-t border-slate-200/80 text-[11px] font-semibold text-indigo-900">
+                            📌 <span id="explain-rule">Hier komt de regel of tip bij deze stap.</span>
+                        </div>
+                    </div>
+
+                    <!-- Bedieningsknoppen -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
+                        <button id="btn-prev" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors" type="button">
+                            ← Vorige
+                        </button>
+
+                        <div class="flex items-center gap-1.5">
+                            <button id="btn-replay" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors" type="button">
+                                ↻ Herhaal
+                            </button>
+                            <button id="btn-autoplay" class="autoplay-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 transition-colors flex items-center gap-1" type="button">
+                                <span id="autoplay-fill" class="autoplay-fill"></span>
+                                <span id="autoplay-icon">▶</span>
+                                <span id="autoplay-text">Speel alles af</span>
+                            </button>
+                        </div>
+
+                        <button id="btn-next" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 disabled:pointer-events-none transition-colors" type="button">
+                            Volgende →
+                        </button>
+                    </div>
+                </aside>
+            </div>
+
+            <!-- Navigatiebalk onderaan -->
+            <div class="flex items-center justify-between">
+                <button
+                    id="prev-btn"
+                    type="button"
+                    class="px-4 py-1.5 text-sm bg-white hover:bg-slate-50 disabled:opacity-40 disabled:pointer-events-none text-slate-800 font-semibold rounded-lg border border-slate-300 shadow-sm transition-colors"
+                >
+                    ← Vorige vraag
+                </button>
+
+                <button
+                    id="next-btn"
+                    type="button"
+                    class="px-4 py-1.5 text-sm bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-lg shadow-sm transition-colors"
+                >
+                    Volgende vraag →
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================
+             SCHERM 3: UITLEG & EIGEN SOM INVOEREN (VRIJE VERKENNING)
+             =================================================================== -->
+        <section id="explore-screen" class="hidden space-y-3">
+            <div class="lab-card p-4 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
+                    <div>
+                        <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">
+                            Voorbeelden per niveau &amp; Eigen Opgave
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Kies een voorbeeld uit een niveau of voer een eigen opgave in.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-random-explore" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors">
+                            🎲 Willekeurige opgave
+                        </button>
+                        <button id="btn-back-to-practice" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                            Terug naar oefenen →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5 Categorieën met voorbeeldknoppen -->
+                <div id="example-categories" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 mb-4"></div>
+
+                <!-- Formule-editor voor eigen som -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wide text-slate-700">
+                            Eigen opgave invoeren (Formule Editor)
+                        </span>
+                        <span class="text-xs text-slate-500">
+                            Bijv. <code class="font-mono bg-slate-200 px-1.5 py-0.5 rounded">…</code>
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1">
+                        <button type="button" data-explore-insert="\cdot" class="explore-quick px-2 py-1 text-xs font-bold bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">·</button>
+                        <button type="button" data-explore-insert="#@^{2}" class="explore-quick px-2 py-1 text-xs font-serif bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800"><span class="math-var">x</span><sup>2</sup></button>
+                        <button type="button" data-explore-insert="\left(#?\right)" class="explore-quick px-2 py-1 text-xs font-serif bg-white border border-slate-200 hover:bg-blue-50 rounded text-slate-800">( <span class="math-var">x</span> )</button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <math-field id="explore-formula-input" class="formula-editor-field flex-1 min-w-[240px]" math-virtual-keyboard-policy="manual">
+                            \text{eigen opgave}
+                        </math-field>
+                        <button id="btn-explore-apply" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors">
+                            ▶ Toon in animatie
+                        </button>
+                    </div>
+
+                    <div id="explore-error" class="hidden px-3 py-2 rounded-lg bg-red-50 border border-red-200 text-red-800 text-xs font-semibold"></div>
+                </div>
+            </div>
+
+            <!-- Gedeelde animatiecontainer -->
+            <div id="explore-animation-slot"></div>
+        </section>
+
+        <!-- ===================================================================
+             SCHERM 4: EINDOVERZICHT
+             =================================================================== -->
+        <section id="summary-screen" class="hidden lab-card p-6 max-w-4xl mx-auto w-full space-y-5 mt-2">
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-green-100 text-green-700 text-xl font-bold mb-2">
+                    ✓
+                </div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Overzicht van je oefening</h2>
+                <p id="summary-score-text" class="text-slate-600 mt-1 text-base"></p>
+            </div>
+
+            <div id="summary-list" class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden"></div>
+
+            <div class="flex flex-wrap justify-between gap-3 pt-1">
+                <button
+                    id="back-to-questions-btn"
+                    type="button"
+                    class="px-4 py-2 text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-xl transition-colors"
+                >
+                    ← Terugbladeren naar vragen
+                </button>
+                <button
+                    id="restart-new-btn"
+                    type="button"
+                    class="px-4 py-2 text-sm bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-sm transition-colors"
+                >
+                    Nieuwe oefening starten
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Feedback Toast -->
+    <div id="toast" role="status" aria-live="polite" class="toast-notice">
+        <span id="toast-message"></span>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            /* =================================================================
+               1. GELUIDSSYNTHESIZER (STANDAARD UIT)
+               ================================================================= */
+            const Sound = {
+                ctx: null,
+                enabled: false,
+
+                ensureContext() {
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (AudioCtx) this.ctx = new AudioCtx();
+                        }
+                        if (this.ctx && this.ctx.state === "suspended") {
+                            this.ctx.resume();
+                        }
+                    } catch (e) {
+                        this.ctx = null;
+                    }
+                },
+
+                tone(freqStart, freqEnd, duration, type, peakGain) {
+                    if (!this.enabled) return;
+                    try {
+                        this.ensureContext();
+                        if (!this.ctx) return;
+                        const now = this.ctx.currentTime;
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = type || "sine";
+                        osc.frequency.setValueAtTime(freqStart, now);
+                        if (freqEnd && freqEnd !== freqStart) {
+                            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+                        }
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.linearRampToValueAtTime(peakGain || 0.04, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + duration + 0.02);
+                    } catch (e) {}
+                },
+
+                step() { this.tone(240, 380, 0.13, "sine", 0.035); },
+                ping(idx) { this.tone(440 * Math.pow(1.12, idx || 0), 440 * Math.pow(1.12, idx || 0), 0.16, "triangle", 0.04); },
+                cancel() { this.tone(720, 320, 0.14, "sine", 0.04); },
+                error() { this.tone(170, 130, 0.16, "triangle", 0.045); },
+                success() {
+                    this.ping(0);
+                    setTimeout(() => this.ping(2), 70);
+                    setTimeout(() => this.ping(4), 140);
+                }
+            };
+
+            /* =================================================================
+               2. TEKSTOPMAAK
+               ================================================================= */
+            function formatMathText(str) {
+                const unicodeMap = { "²": "2", "³": "3", "⁴": "4", "⁵": "5" };
+                const normalized = String(str).replace(/[²³⁴⁵]/g, m => "^" + unicodeMap[m]);
+                const tags = [];
+                const withoutTags = normalized.replace(/<[^>]+>/g, tag => {
+                    tags.push(tag);
+                    return `${tags.length - 1}`;
+                });
+
+                const formatted = withoutTags
+                    .replace(/([a-zA-Z])\^(\d+)/g, '<span class="math-var">$1</span><sup class="math-sup">$2</sup>')
+                    .replace(/(^|[^a-zA-Z-])([a-zA-Z])(?![a-zA-Z0-9])/g, '$1<span class="math-var">$2</span>');
+
+                return formatted.replace(/(\d+)/g, (_, idx) => tags[Number(idx)]);
+            }
+
+            /* =================================================================
+               3. WISKUNDE VAN JE LAB (HIER INVULLEN)
+                  Dit basisbestand bevat bewust geen wiskunde. Elke opgave is een
+                  object met deze velden:
+                    label          korte naam (onder het animatiescherm)
+                    category       niveau, gelijk aan een value in de niveaukeuze
+                    fHtml          tekst op de voorbeeldknop (verkenmodus)
+                    equationLatex  de opgave zoals die boven de stappen staat
+                    explanations   4 × { title, body, rule }: uitleg per stap
+                    banners        4 × [regels]: tussenstappen per stap
+                  In de echte labs komt dit uit app-*.js (zie OVERDRACHT.md).
+               ================================================================= */
+            const CATEGORIES = ["Niveau 1", "Niveau 2", "Niveau 3"];
+            const STEP_NAMES = ["De opgave", "Aanpak", "Uitwerken", "Antwoord"];
+
+            function randChoice(arr) {
+                return arr[Math.floor(Math.random() * arr.length)];
+            }
+
+            function buildProblem(category, nr) {
+                return {
+                    label: `${category} · voorbeeld ${nr}`,
+                    category,
+                    fHtml: `Voorbeeld ${nr}`,
+                    equationLatex: `\\text{Hier komt opgave ${nr} (${category})}`,
+                    explanations: STEP_NAMES.map((name, i) => ({
+                        title: `Stap ${i + 1}: ${name}`,
+                        body: i === 0 ? "Bekijk de opgave." : `Hier komt de uitleg van stap ${i + 1}.`,
+                        rule: "Hier komt de regel of tip bij deze stap."
+                    })),
+                    banners: [[], ["Hier komen de tussenstappen van stap 2."], ["Hier komen de tussenstappen van stap 3."], ["Hier komt het antwoord."]]
+                };
+            }
+
+            const EXAMPLES = CATEGORIES.flatMap(cat => [1, 2].map(nr => buildProblem(cat, nr)));
+
+            function generatePracticeProblem(categoryChoice) {
+                const cat = categoryChoice === "mixed" ? randChoice(CATEGORIES) : categoryChoice;
+                return buildProblem(cat, Math.floor(Math.random() * 90) + 10);
+            }
+
+            // Controle van een ingevoerde stap: hier komt de wiskunde van je lab.
+            // Geef terug: "solved" (eindantwoord goed), "step" (goede tussenstap) of "error".
+            function checkStudentStep(raw, problem) {
+                return "error";
+            }
+
+            /* =================================================================
+               4. ANIMATIEPODIUM ENGINE (4 STAPPEN)
+               ================================================================= */
+            let activeAnimProblem = EXAMPLES[0];
+            let animStep = 0;
+            let speedMult = 1.0;
+            let animTimers = [];
+            let autoPlayTimer = null;
+            let autoPlayTicker = null;
+            let arcIds = [];
+
+            const elStageRow = document.getElementById("expr-stage-row");
+            const elStage = document.getElementById("fraction-stage");
+            const elSvg = document.getElementById("connector-svg");
+            const elDecompBanner = document.getElementById("decomp-banner");
+            const elDecompLines = document.getElementById("decomp-banner-lines");
+
+            function clearAnimTimers() {
+                animTimers.forEach(id => clearTimeout(id));
+                animTimers = [];
+            }
+
+            let animEndMs = 0;
+            function scheduleAnim(fn, delayMs) {
+                animEndMs = Math.max(animEndMs, delayMs);
+                const id = setTimeout(fn, Math.round(delayMs * speedMult));
+                animTimers.push(id);
+                return id;
+            }
+
+            function stopAutoPlay() {
+                if (autoPlayTimer) {
+                    clearTimeout(autoPlayTimer);
+                    autoPlayTimer = null;
+                }
+                clearInterval(autoPlayTicker);
+                document.getElementById("autoplay-fill").style.width = "0%";
+                document.getElementById("autoplay-icon").textContent = "▶";
+                document.getElementById("autoplay-text").textContent = "Speel alles af";
+            }
+
+            function clearSvgLines() {
+                elSvg.innerHTML = "";
+            }
+
+            // Boog onder twee blokjes in dezelfde rij (gemeenschappelijke factor / samen te nemen factoren)
+            function drawArc(id, isFaded) {
+                const chips = elStage.querySelectorAll(`[data-pair-id='${id}']`);
+                if (chips.length < 2) return;
+                const stageRect = elStage.getBoundingClientRect();
+                let path = elSvg.querySelector(`path[data-pair='${id}']`);
+                if (!path) {
+                    path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                    path.setAttribute("data-pair", id);
+                    elSvg.appendChild(path);
+                }
+                let d = "";
+                for (let i = 0; i < chips.length - 1; i++) {
+                    const rA = chips[i].getBoundingClientRect();
+                    const rB = chips[i + 1].getBoundingClientRect();
+                    const x1 = rA.left - stageRect.left + rA.width / 2;
+                    const y1 = rA.bottom - stageRect.top + 2;
+                    const x2 = rB.left - stageRect.left + rB.width / 2;
+                    const y2 = rB.bottom - stageRect.top + 2;
+                    const depth = 26;
+                    d += `M ${x1} ${y1} C ${x1} ${y1 + depth}, ${x2} ${y2 + depth}, ${x2} ${y2} `;
+                }
+                path.setAttribute("d", d);
+                path.setAttribute("class", isFaded ? "connector-path faded" : "connector-path");
+            }
+
+            // Huidige rij schuift (kleiner en vervaagd) omhoog; de nieuwe rij verschijnt eronder
+            function pushStageRow() {
+                elStage.querySelectorAll(".prev-stage-row, .stage-arrow").forEach(n => n.remove());
+                clearSvgLines();
+                arcIds = [];
+                if (!elStageRow.children.length) return;
+                const prev = document.createElement("div");
+                prev.className = "expr-stage-row prev-stage-row";
+                prev.setAttribute("aria-hidden", "true");
+                Object.assign(prev.style, {
+                    minHeight: "0", padding: "0", opacity: "0.6",
+                    transform: "scale(0.8)", transformOrigin: "center top",
+                    gap: elStageRow.style.gap || "", marginBottom: "-10px"
+                });
+                Array.from(elStageRow.childNodes).forEach(n => prev.appendChild(n));
+                prev.querySelectorAll("*").forEach(n => {
+                    n.classList.remove("anim-enter", "anim-flip", "pair-active-top", "pair-active-bottom");
+                    n.removeAttribute("data-pair-id");
+                });
+                const arrow = document.createElement("div");
+                arrow.className = "stage-arrow";
+                arrow.setAttribute("aria-hidden", "true");
+                arrow.textContent = "↓";
+                Object.assign(arrow.style, {
+                    textAlign: "center", fontWeight: "800", lineHeight: "1",
+                    color: "var(--indigo-main)", position: "relative", zIndex: "10"
+                });
+                elStage.insertBefore(prev, elStageRow);
+                elStage.insertBefore(arrow, elStageRow);
+                elStageRow.innerHTML = "";
+                elStageRow.style.gap = "";
+            }
+
+            function drawArcsFaded() {
+                clearSvgLines();
+                arcIds.forEach(id => drawArc(id, true));
+            }
+
+            function redrawAllConnectors() {
+                clearSvgLines();
+                arcIds.forEach(id => drawArc(id, true));
+            }
+
+            function createChip(item, extraCls) {
+                const span = document.createElement("span");
+                span.className = `factor-chip math-font type-${item.type}${extraCls ? " " + extraCls : ""}`;
+                span.innerHTML = item.html;
+                if (item.pairId) span.dataset.pairId = item.pairId;
+                if (item.tag) {
+                    const cTag = document.createElement("span");
+                    cTag.className = "cancel-tag";
+                    cTag.innerHTML = item.tag;
+                    span.appendChild(cTag);
+                }
+                return span;
+            }
+
+            function createDot(symbol) {
+                const s = document.createElement("span");
+                s.className = "dot-sep math-font";
+                s.textContent = symbol || "·";
+                return s;
+            }
+
+            // Kader met (optioneel) label bovenaan en een rij blokjes
+            function buildChipBox(items, options = {}) {
+                const box = document.createElement("div");
+                box.className = "single-frac-box math-font" + (options.badge ? " flipped-box" : "") + (options.animCls ? " " + options.animCls : "");
+
+                if (options.badge) {
+                    const badge = document.createElement("span");
+                    badge.className = "flip-badge";
+                    badge.innerHTML = options.badge;
+                    box.appendChild(badge);
+                }
+
+                const row = document.createElement("div");
+                row.className = "fraction-row anim-numerator";
+                if (options.prefix) row.appendChild(createDot(options.prefix));
+                items.forEach((it) => {
+                    if (it.sep) { row.appendChild(createDot(it.sep)); return; }
+                    row.appendChild(createChip(it, it.cls || options.chipCls || ""));
+                });
+                box.appendChild(row);
+                return box;
+            }
+
+            function opBadge(symbol, isAlt) {
+                const b = document.createElement("span");
+                b.className = `stage-op-badge math-font ${isAlt ? "op-div" : "op-mul"}`;
+                b.textContent = symbol;
+                return b;
+            }
+
+            /* ---------- Hier kun je eigen hulpjes voor je animatie toevoegen ---------- */
+
+            /* ---------- Vergrootglas: tussenstappen groot bekijken (pas als de animatie klaar is) ---------- */
+            const elBannerTitle = elDecompBanner.querySelector(".decomp-banner-title");
+            let zoomReady = false;
+            let zoomOverlay = null;
+
+            function setZoomReady(ready) {
+                zoomReady = ready;
+                elBannerTitle.style.cursor = ready ? "zoom-in" : "default";
+                elBannerTitle.title = ready ? "Klik om de tussenstappen te vergroten" : "Wacht tot de animatie klaar is";
+                let hint = elBannerTitle.querySelector(".zoom-hint");
+                if (!hint) {
+                    hint = document.createElement("span");
+                    hint.className = "zoom-hint";
+                    Object.assign(hint.style, { marginLeft: "6px", fontWeight: "700", textTransform: "none", letterSpacing: "0", color: "var(--text-soft)" });
+                    elBannerTitle.appendChild(hint);
+                }
+                hint.textContent = ready ? "· klik om te vergroten" : "";
+            }
+
+            function closeZoom() {
+                if (zoomOverlay) { zoomOverlay.remove(); zoomOverlay = null; }
+            }
+
+            function openZoom() {
+                if (!zoomReady) return;
+                closeZoom();
+                const p = activeAnimProblem;
+                const lines = p.banners[animStep] || [];
+                if (!lines.length) return;
+
+                const overlay = document.createElement("div");
+                overlay.setAttribute("role", "dialog");
+                overlay.setAttribute("aria-modal", "true");
+                overlay.setAttribute("aria-label", "Tussenstappen vergroot");
+                Object.assign(overlay.style, {
+                    position: "fixed", inset: "0", zIndex: "70", background: "rgba(15, 23, 42, 0.55)",
+                    display: "flex", alignItems: "center", justifyContent: "center", padding: "16px"
+                });
+
+                const card = document.createElement("div");
+                card.className = "lab-card";
+                Object.assign(card.style, {
+                    width: "100%", maxWidth: "960px", maxHeight: "90vh", overflowY: "auto",
+                    padding: "22px 26px", position: "relative", animation: "fadeSlideUp 0.25s ease forwards"
+                });
+
+                const close = document.createElement("button");
+                close.type = "button";
+                close.textContent = "✕ Sluiten";
+                close.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 transition-colors";
+                Object.assign(close.style, { position: "absolute", top: "14px", right: "14px" });
+                close.addEventListener("click", closeZoom);
+
+                const head = document.createElement("div");
+                head.className = "decomp-banner-title";
+                head.style.fontSize = "0.85rem";
+                head.style.paddingRight = "96px";
+                head.textContent = `🔍 Tussenstappen • ${p.explanations[animStep].title}`;
+
+                const opg = document.createElement("div");
+                opg.className = "math-font";
+                Object.assign(opg.style, { fontSize: "1.15rem", color: "var(--text-muted)", margin: "4px 0 14px" });
+                opg.innerHTML = `Opgave: ${p.label}`;
+
+                const body = document.createElement("div");
+                body.className = "math-font";
+                Object.assign(body.style, {
+                    display: "flex", flexDirection: "column", gap: "12px",
+                    fontSize: "clamp(1.15rem, 3.2vw, 1.9rem)", fontWeight: "600", lineHeight: "1.6", color: "var(--text-main)"
+                });
+                lines.forEach(l => {
+                    const row = document.createElement("div");
+                    row.innerHTML = formatMathText(l);
+                    Object.assign(row.style, { padding: "6px 12px", borderLeft: "4px solid var(--indigo-border)", background: "var(--bg-subtle)", borderRadius: "8px" });
+                    body.appendChild(row);
+                });
+
+                const tip = document.createElement("p");
+                Object.assign(tip.style, { marginTop: "16px", fontSize: "0.85rem", color: "var(--text-soft)" });
+                tip.textContent = "Vergelijk deze tussenstappen met je eigen uitwerking. Klik buiten dit venster of druk op Esc om te sluiten.";
+
+                card.append(close, head, opg, body, tip);
+                overlay.appendChild(card);
+                overlay.addEventListener("click", (e) => { if (e.target === overlay) closeZoom(); });
+                document.body.appendChild(overlay);
+                zoomOverlay = overlay;
+                close.focus();
+            }
+
+            elBannerTitle.addEventListener("click", openZoom);
+            document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeZoom(); });
+
+            function renderAnimStep(silent) {
+                animEndMs = 0;
+                setZoomReady(false);
+                renderAnimStepInner(silent);
+                scheduleAnim(() => setZoomReady(true), animEndMs + 250);
+            }
+
+            function renderAnimStepInner(silent) {
+                clearAnimTimers();
+                clearSvgLines();
+                arcIds = [];
+
+                for (let i = 0; i < 4; i++) {
+                    const tab = document.getElementById(`step-tab-${i}`);
+                    tab.classList.remove("active", "done");
+                    if (i === animStep) tab.classList.add("active");
+                    else if (i < animStep) tab.classList.add("done");
+                }
+
+                document.getElementById("btn-prev").disabled = animStep === 0;
+                document.getElementById("btn-next").disabled = animStep === 3;
+                document.getElementById("anim-current-label").innerHTML =
+                    `Opgave: <strong class="math-font">${activeAnimProblem.label}</strong>`;
+
+                const exp = activeAnimProblem.explanations[animStep];
+                document.getElementById("explain-cat-badge").textContent = activeAnimProblem.category;
+                document.getElementById("explain-title").innerHTML = formatMathText(exp.title);
+                document.getElementById("explain-body").innerHTML = formatMathText(exp.body);
+                document.getElementById("explain-rule").innerHTML = formatMathText(exp.rule);
+
+                const bannerLines = activeAnimProblem.banners[animStep] || [];
+                if (bannerLines.length > 0) {
+                    elDecompLines.innerHTML = bannerLines.map(l => `<div>${formatMathText(l)}</div>`).join("");
+                    elDecompBanner.classList.remove("hidden");
+                } else {
+                    elDecompBanner.classList.add("hidden");
+                }
+
+                elStage.querySelectorAll(".prev-stage-row, .stage-arrow").forEach(n => n.remove());
+                elStageRow.innerHTML = "";
+                elStageRow.style.gap = "";
+
+                // Hier komt de animatie van je lab. Voorbeeld: één kader met blokjes.
+                const box = buildChipBox([
+                    { html: `Stap ${animStep + 1}`, type: "group" },
+                    { sep: "·" },
+                    { html: "animatie", type: "var2" }
+                ], { animCls: "anim-enter" });
+                elStageRow.appendChild(box);
+                if (!silent) Sound.step();
+            }
+
+            function loadProblemIntoAnimation(problem, targetStep, silent) {
+                stopAutoPlay();
+                activeAnimProblem = problem;
+                animStep = Math.max(0, Math.min(3, targetStep));
+                renderAnimStep(Boolean(silent));
+            }
+
+            function goToAnimStep(stepIdx) {
+                stopAutoPlay();
+                animStep = Math.max(0, Math.min(3, stepIdx));
+                Sound.step();
+                renderAnimStep(false);
+            }
+
+            function toggleAutoPlay() {
+                if (autoPlayTimer) {
+                    stopAutoPlay();
+                    return;
+                }
+                if (animStep === 3) {
+                    animStep = 0;
+                    renderAnimStep(false);
+                }
+                document.getElementById("autoplay-icon").textContent = "⏸";
+                document.getElementById("autoplay-text").textContent = "Pauzeer";
+                const fillEl = document.getElementById("autoplay-fill");
+
+                const scheduleNext = () => {
+                    const extra = animStep === 2 ? 1300 : animStep === 3 ? 5000 : 300;
+                    const totalMs = Math.round((2400 + extra) * speedMult);
+                    const start = performance.now();
+
+                    clearInterval(autoPlayTicker);
+                    autoPlayTicker = setInterval(() => {
+                        const pct = Math.min(100, ((performance.now() - start) / totalMs) * 100);
+                        fillEl.style.width = `${pct}%`;
+                    }, 35);
+
+                    autoPlayTimer = setTimeout(() => {
+                        clearInterval(autoPlayTicker);
+                        fillEl.style.width = "0%";
+                        if (animStep < 3) {
+                            animStep++;
+                            renderAnimStep(false);
+                            scheduleNext();
+                        } else {
+                            stopAutoPlay();
+                        }
+                    }, totalMs);
+                };
+
+                scheduleNext();
+            }
+
+            /* =================================================================
+               5. EIGEN OPGAVE IN DE VERKENMODUS (HIER INVULLEN)
+                  Zet de invoer om in een opgave-object, of geef null terug.
+               ================================================================= */
+            function parseCustomProblem(latex) {
+                return null;
+            }
+
+            /* =================================================================
+               6. OEFENSTATUS & UI-KOPPELING
+               ================================================================= */
+            let questions = [];
+            let currentIndex = 0;
+            let activeScreenMode = "setup";
+            let toastTimer = null;
+
+            function showToast(msg) {
+                const toast = document.getElementById("toast");
+                const toastMsg = document.getElementById("toast-message");
+                if (!toast || !toastMsg) return;
+                toastMsg.textContent = msg;
+                toast.classList.add("show");
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+            }
+
+            document.addEventListener("DOMContentLoaded", async () => {
+                await customElements.whenDefined("math-field");
+
+                const setupScreen = document.getElementById("setup-screen");
+                const practiceScreen = document.getElementById("practice-screen");
+                const exploreScreen = document.getElementById("explore-screen");
+                const summaryScreen = document.getElementById("summary-screen");
+
+                const sharedAnimPanel = document.getElementById("shared-animation-panel");
+                const practiceGrid = practiceScreen.querySelector(".grid");
+                const exploreAnimSlot = document.getElementById("explore-animation-slot");
+
+                const modePracticeBtn = document.getElementById("mode-practice-btn");
+                const modeExploreBtn = document.getElementById("mode-explore-btn");
+                const setupOpenExploreBtn = document.getElementById("setup-open-explore-btn");
+                const btnBackToPractice = document.getElementById("btn-back-to-practice");
+
+                const questionCountInput = document.getElementById("question-count-input");
+                const difficultySelect = document.getElementById("difficulty-select");
+                const startBtn = document.getElementById("start-btn");
+                const presetBtns = document.querySelectorAll(".preset-btn");
+
+                const questionCounter = document.getElementById("question-counter");
+                const solvedCounter = document.getElementById("solved-counter");
+                const levelBadge = document.getElementById("level-badge");
+                const questionNavPills = document.getElementById("question-nav-pills");
+                const resetBtn = document.getElementById("reset-btn");
+
+                const currentEquationDisplay = document.getElementById("current-equation-display");
+                const questionStatusBadge = document.getElementById("question-status-badge");
+                const stepsContainer = document.getElementById("steps-container");
+                const nextStepLabel = document.getElementById("next-step-label");
+
+                const formulaInput = document.getElementById("formula-input");
+                const checkStepBtn = document.getElementById("check-step-btn");
+                const clearInputBtn = document.getElementById("clear-input-btn");
+                const feedbackBox = document.getElementById("feedback-box");
+
+                const prevBtn = document.getElementById("prev-btn");
+                const nextBtn = document.getElementById("next-btn");
+
+                const exploreFormulaInput = document.getElementById("explore-formula-input");
+                const btnExploreApply = document.getElementById("btn-explore-apply");
+                const btnRandomExplore = document.getElementById("btn-random-explore");
+                const exploreError = document.getElementById("explore-error");
+
+                const summaryScoreText = document.getElementById("summary-score-text");
+                const summaryList = document.getElementById("summary-list");
+                const backToQuestionsBtn = document.getElementById("back-to-questions-btn");
+                const restartNewBtn = document.getElementById("restart-new-btn");
+
+                // Invoerregel en 'opgelost'-balk (vervangt de invoer zodra de opgave is opgelost)
+                const inputRow = formulaInput.closest("div.px-4.py-3");
+                const inputParts = Array.from(inputRow.children).filter(el => el !== feedbackBox);
+                const solvedBar = document.createElement("div");
+                solvedBar.className = "hidden flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg border bg-emerald-50 border-emerald-400 text-emerald-900";
+                const solvedText = document.createElement("span");
+                solvedText.className = "font-extrabold text-sm";
+                const solvedNextBtn = document.createElement("button");
+                solvedNextBtn.type = "button";
+                solvedNextBtn.className = "px-3.5 py-1 text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition-colors";
+                solvedBar.append(solvedText, solvedNextBtn);
+                inputRow.insertBefore(solvedBar, inputRow.firstChild);
+
+                // Exponenten als 2x of x²+1 moeten volledig in de macht blijven staan
+                [formulaInput, exploreFormulaInput].forEach(f => { f.smartSuperscript = false; });
+
+                function setModeTabStyles(isExplore) {
+                    if (isExplore) {
+                        modeExploreBtn.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+                        modePracticeBtn.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all";
+                    } else {
+                        modePracticeBtn.className = "px-3 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+                        modeExploreBtn.className = "px-3 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all";
+                    }
+                }
+
+                function placeAnimationPanelIn(targetContainer) {
+                    if (sharedAnimPanel.parentElement !== targetContainer) {
+                        targetContainer.appendChild(sharedAnimPanel);
+                    }
+                }
+
+                function switchToScreen(screenName) {
+                    stopAutoPlay();
+                    activeScreenMode = screenName;
+
+                    setupScreen.classList.add("hidden");
+                    practiceScreen.classList.add("hidden");
+                    exploreScreen.classList.add("hidden");
+                    summaryScreen.classList.add("hidden");
+
+                    if (screenName === "setup") {
+                        setModeTabStyles(false);
+                        setupScreen.classList.remove("hidden");
+                    } else if (screenName === "practice") {
+                        setModeTabStyles(false);
+                        placeAnimationPanelIn(practiceGrid);
+                        practiceScreen.classList.remove("hidden");
+                        renderCurrentQuestion();
+                    } else if (screenName === "explore") {
+                        setModeTabStyles(true);
+                        placeAnimationPanelIn(exploreAnimSlot);
+                        exploreScreen.classList.remove("hidden");
+                        renderExampleCategories();
+                        renderAnimStep(true);
+                    } else if (screenName === "summary") {
+                        setModeTabStyles(false);
+                        summaryScreen.classList.remove("hidden");
+                    }
+
+                    requestAnimationFrame(() => redrawAllConnectors());
+                }
+
+                function renderExampleCategories() {
+                    const container = document.getElementById("example-categories");
+                    container.innerHTML = "";
+                    const cats = [
+                        { name: "Niveau 1", icon: "🌱", cls: "bg-slate-50 border-slate-200" },
+                        { name: "Niveau 2", icon: "🎯", cls: "bg-amber-50/50 border-amber-200" },
+                        { name: "Niveau 3", icon: "✨", cls: "bg-purple-50/50 border-purple-200" }
+                    ];
+
+                    cats.forEach(cat => {
+                        const box = document.createElement("div");
+                        box.className = `p-2.5 rounded-xl border ${cat.cls} flex flex-col gap-2`;
+
+                        const head = document.createElement("div");
+                        head.className = "text-xs font-extrabold text-slate-800 flex items-center gap-1.5";
+                        head.innerHTML = `<span>${cat.icon}</span><span>${cat.name}</span>`;
+                        box.appendChild(head);
+
+                        const row = document.createElement("div");
+                        row.className = "flex flex-wrap gap-1.5";
+
+                        EXAMPLES.forEach(ex => {
+                            if (ex.category !== cat.name) return;
+                            const btn = document.createElement("button");
+                            btn.type = "button";
+                            btn.className = "ex-btn math-font" + (activeAnimProblem === ex ? " selected" : "");
+                            btn.innerHTML = `<span>${ex.fHtml}</span>`;
+                            btn.addEventListener("click", () => {
+                                loadProblemIntoAnimation(ex, 0, false);
+                                renderExampleCategories();
+                            });
+                            row.appendChild(btn);
+                        });
+
+                        box.appendChild(row);
+                        container.appendChild(box);
+                    });
+                }
+
+                presetBtns.forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        questionCountInput.value = btn.dataset.preset;
+                        presetBtns.forEach(b => {
+                            b.classList.remove("bg-blue-100", "text-blue-800", "font-semibold");
+                            b.classList.add("bg-slate-100", "text-slate-700");
+                        });
+                        btn.classList.remove("bg-slate-100", "text-slate-700");
+                        btn.classList.add("bg-blue-100", "text-blue-800", "font-semibold");
+                    });
+                });
+
+                document.querySelectorAll(".quick-insert").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        formulaInput.focus();
+                        formulaInput.executeCommand(["insert", btn.dataset.insert]);
+                    });
+                });
+
+                document.querySelectorAll(".explore-quick").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        exploreFormulaInput.focus();
+                        exploreFormulaInput.executeCommand(["insert", btn.dataset.exploreInsert]);
+                    });
+                });
+
+                startBtn.addEventListener("click", () => {
+                    let count = parseInt(questionCountInput.value, 10);
+                    if (isNaN(count) || count < 1) count = 1;
+                    if (count > 50) count = 50;
+                    questionCountInput.value = count;
+
+                    const diff = difficultySelect.value;
+                    questions = [];
+                    for (let i = 0; i < count; i++) {
+                        const prob = generatePracticeProblem(diff);
+                        questions.push({
+                            index: i,
+                            problem: prob,
+                            steps: [],
+                            currentInput: "",
+                            solved: false,
+                            lastFeedback: null
+                        });
+                    }
+                    currentIndex = 0;
+                    switchToScreen("practice");
+                });
+
+                modePracticeBtn.addEventListener("click", () => {
+                    if (questions.length === 0) {
+                        const prob = generatePracticeProblem("mixed");
+                        questions = [{
+                            index: 0,
+                            problem: prob,
+                            steps: [],
+                            currentInput: "",
+                            solved: false,
+                            lastFeedback: null
+                        }];
+                        currentIndex = 0;
+                    }
+                    switchToScreen("practice");
+                });
+
+                const openExplore = () => switchToScreen("explore");
+                modeExploreBtn.addEventListener("click", openExplore);
+                setupOpenExploreBtn.addEventListener("click", openExplore);
+                btnBackToPractice.addEventListener("click", () => {
+                    if (questions.length === 0) startBtn.click();
+                    else switchToScreen("practice");
+                });
+
+                resetBtn.addEventListener("click", () => switchToScreen("setup"));
+                restartNewBtn.addEventListener("click", () => switchToScreen("setup"));
+
+                btnExploreApply.addEventListener("click", () => {
+                    const customProb = parseCustomProblem(exploreFormulaInput.value || "");
+                    if (!customProb) {
+                        exploreError.textContent = "Hier komt de uitleg hoe je een eigen opgave invoert.";
+                        exploreError.classList.remove("hidden");
+                        Sound.error();
+                        return;
+                    }
+                    exploreError.classList.add("hidden");
+                    loadProblemIntoAnimation(customProb, 0, false);
+                    renderExampleCategories();
+                });
+
+                btnRandomExplore.addEventListener("click", () => {
+                    exploreError.classList.add("hidden");
+                    const rnd = generatePracticeProblem("mixed");
+                    loadProblemIntoAnimation(rnd, 0, false);
+                    renderExampleCategories();
+                });
+
+                formulaInput.addEventListener("input", () => {
+                    if (questions[currentIndex]) {
+                        questions[currentIndex].currentInput = formulaInput.value;
+                    }
+                });
+
+                formulaInput.addEventListener("keydown", (e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        evaluateStudentStep();
+                    }
+                }, true);
+
+                checkStepBtn.addEventListener("click", evaluateStudentStep);
+                solvedNextBtn.addEventListener("click", () => nextBtn.click());
+
+                clearInputBtn.addEventListener("click", () => {
+                    formulaInput.value = "";
+                    if (questions[currentIndex]) questions[currentIndex].currentInput = "";
+                    formulaInput.focus();
+                });
+
+                prevBtn.addEventListener("click", () => {
+                    if (currentIndex > 0) {
+                        currentIndex--;
+                        renderCurrentQuestion();
+                    }
+                });
+
+                nextBtn.addEventListener("click", () => {
+                    if (currentIndex < questions.length - 1) {
+                        currentIndex++;
+                        renderCurrentQuestion();
+                    } else {
+                        showSummary();
+                    }
+                });
+
+                backToQuestionsBtn.addEventListener("click", () => switchToScreen("practice"));
+
+                for (let i = 0; i < 4; i++) {
+                    document.getElementById(`step-tab-${i}`).addEventListener("click", () => goToAnimStep(i));
+                }
+                document.getElementById("btn-prev").addEventListener("click", () => goToAnimStep(animStep - 1));
+                document.getElementById("btn-next").addEventListener("click", () => goToAnimStep(animStep + 1));
+                document.getElementById("btn-replay").addEventListener("click", () => {
+                    stopAutoPlay();
+                    Sound.step();
+                    renderAnimStep(false);
+                });
+                document.getElementById("btn-autoplay").addEventListener("click", toggleAutoPlay);
+
+                document.getElementById("btn-sync-step").addEventListener("click", () => {
+                    const q = questions[currentIndex];
+                    if (!q) return;
+                    const mappedStep = q.solved ? 3 : Math.min(2, q.steps.length);
+                    loadProblemIntoAnimation(q.problem, mappedStep, false);
+                    showToast(`Animatie gesynchroniseerd met stap ${mappedStep + 1}.`);
+                });
+
+                const speedCfg = [
+                    { id: "speed-slow", mult: 1.65 },
+                    { id: "speed-norm", mult: 1.0 },
+                    { id: "speed-fast", mult: 0.65 }
+                ];
+                speedCfg.forEach(cfg => {
+                    const btn = document.getElementById(cfg.id);
+                    btn.addEventListener("click", () => {
+                        speedMult = cfg.mult;
+                        document.documentElement.style.setProperty("--speed-mult", String(cfg.mult));
+                        speedCfg.forEach(b => {
+                            document.getElementById(b.id).className = "px-2 py-1 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all";
+                        });
+                        btn.className = "px-2 py-1 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition-all";
+                    });
+                });
+
+                const btnSound = document.getElementById("btn-sound");
+                btnSound.addEventListener("click", () => {
+                    Sound.enabled = !Sound.enabled;
+                    document.getElementById("sound-icon").textContent = Sound.enabled ? "🔊" : "🔇";
+                    document.getElementById("sound-text").textContent = Sound.enabled ? "Geluid aan" : "Geluid uit";
+                    if (Sound.enabled) Sound.ping(2);
+                });
+
+                window.addEventListener("resize", () => redrawAllConnectors());
+
+                function evaluateStudentStep() {
+                    const q = questions[currentIndex];
+                    if (!q || q.solved) return;
+
+                    const raw = (formulaInput.value || "").trim();
+                    if (!raw) {
+                        setFeedback("error", "Voer eerst een tussenstap of het antwoord in via de formule-editor.");
+                        Sound.error();
+                        return;
+                    }
+
+                    const status = checkStudentStep(raw, q.problem);
+                    if (status === "error") {
+                        setFeedback("error", "Hier komt de controle van je lab. In dit basisbestand wordt nog niets nagekeken.");
+                        Sound.error();
+                        return;
+                    }
+                    if (status === "solved") {
+                        q.steps.push({ latex: raw, isSolution: true, note: "Juist!" });
+                        q.solved = true;
+                        q.currentInput = "";
+                        Sound.success();
+                        setFeedback("solved", "Uitstekend! Dit is het juiste antwoord.");
+                        loadProblemIntoAnimation(q.problem, 3, false);
+                    } else {
+                        q.steps.push({ latex: raw, isSolution: false, note: "Goede tussenstap!" });
+                        q.currentInput = "";
+                        Sound.ping(2);
+                        setFeedback("step", "Goede tussenstap! Ga verder.");
+                        loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), false);
+                    }
+                    renderCurrentQuestion();
+                }
+
+                function setFeedback(type, message) {
+                    const q = questions[currentIndex];
+                    if (q) q.lastFeedback = { type, message };
+                    renderFeedbackBox(q ? q.lastFeedback : null);
+                }
+
+                function renderFeedbackBox(fb) {
+                    if (!fb) {
+                        feedbackBox.classList.add("hidden");
+                        return;
+                    }
+                    feedbackBox.classList.remove(
+                        "hidden",
+                        "bg-emerald-50", "border-emerald-400", "text-emerald-900",
+                        "bg-green-50", "border-green-300", "text-green-900",
+                        "bg-amber-50", "border-amber-300", "text-amber-900",
+                        "bg-blue-50", "border-blue-300", "text-blue-900",
+                        "bg-red-50", "border-red-300", "text-red-900"
+                    );
+
+                    if (fb.type === "solved") {
+                        feedbackBox.classList.add("bg-emerald-50", "border-emerald-400", "text-emerald-900");
+                        feedbackBox.innerHTML = `<span class="font-extrabold">★ ${fb.message}</span>`;
+                    } else if (fb.type === "step") {
+                        feedbackBox.classList.add("bg-green-50", "border-green-300", "text-green-900");
+                        feedbackBox.innerHTML = `<span class="font-bold">✓ ${fb.message}</span>`;
+                    } else if (fb.type === "warning") {
+                        feedbackBox.classList.add("bg-amber-50", "border-amber-300", "text-amber-900");
+                        feedbackBox.innerHTML = `<span class="font-bold">! ${fb.message}</span>`;
+                    } else if (fb.type === "info") {
+                        feedbackBox.classList.add("bg-blue-50", "border-blue-300", "text-blue-900");
+                        feedbackBox.textContent = fb.message;
+                    } else {
+                        feedbackBox.classList.add("bg-red-50", "border-red-300", "text-red-900");
+                        feedbackBox.innerHTML = `<span class="font-bold">✕ ${fb.message}</span>`;
+                    }
+                }
+
+                // Schermtoetsenbord (iPad) inklappen
+                function hideVirtualKeyboard() {
+                    try { if (window.mathVirtualKeyboard) window.mathVirtualKeyboard.hide(); } catch (e) {}
+                    try { formulaInput.blur(); } catch (e) {}
+                }
+                let lastRenderedIndex = -1;
+
+                function renderCurrentQuestion() {
+                    const q = questions[currentIndex];
+                    if (!q) return;
+                    if (lastRenderedIndex !== currentIndex) { hideVirtualKeyboard(); lastRenderedIndex = currentIndex; }
+
+                    const total = questions.length;
+                    const solvedCount = questions.filter(item => item.solved).length;
+
+                    questionCounter.textContent = `Vraag ${currentIndex + 1} / ${total}`;
+                    solvedCounter.textContent = `${solvedCount}/${total} opgelost`;
+                    levelBadge.textContent = q.problem.category;
+                    nextStepLabel.textContent = `Stap ${q.steps.length + 1}`;
+
+                    if (q.solved) questionStatusBadge.classList.remove("hidden");
+                    else questionStatusBadge.classList.add("hidden");
+
+                    currentEquationDisplay.value = q.problem.equationLatex;
+
+                    if (activeAnimProblem !== q.problem) {
+                        const syncStep = q.solved ? 3 : Math.min(2, q.steps.length);
+                        loadProblemIntoAnimation(q.problem, syncStep, true);
+                    }
+
+                    questionNavPills.innerHTML = "";
+                    questions.forEach((item, idx) => {
+                        const pill = document.createElement("button");
+                        pill.type = "button";
+                        pill.textContent = item.solved ? `${idx + 1}✓` : `${idx + 1}`;
+                        pill.title = `Ga naar vraag ${idx + 1}`;
+
+                        let classes = "px-2 py-0.5 rounded text-xs font-bold border transition-all ";
+                        if (idx === currentIndex) {
+                            classes += item.solved
+                                ? "bg-green-600 text-white border-green-600 ring-2 ring-blue-300"
+                                : "bg-blue-600 text-white border-blue-600 ring-2 ring-blue-200";
+                        } else if (item.solved) {
+                            classes += "bg-green-50 text-green-800 border-green-300 hover:bg-green-100";
+                        } else if (item.steps.length > 0) {
+                            classes += "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100";
+                        } else {
+                            classes += "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100";
+                        }
+
+                        pill.className = classes;
+                        pill.addEventListener("click", () => {
+                            currentIndex = idx;
+                            renderCurrentQuestion();
+                        });
+                        questionNavPills.appendChild(pill);
+                    });
+
+                    stepsContainer.innerHTML = "";
+                    q.steps.forEach((step, idx) => {
+                        const isLast = idx === q.steps.length - 1;
+                        const row = document.createElement("div");
+                        row.className = step.isSolution
+                            ? "px-4 py-1.5 bg-emerald-50/80 flex items-center justify-between gap-2"
+                            : "px-4 py-1.5 bg-white hover:bg-slate-50/70 flex items-center justify-between gap-2";
+
+                        const leftSide = document.createElement("div");
+                        leftSide.className = "flex items-center gap-3 min-w-0";
+
+                        const lbl = document.createElement("span");
+                        lbl.className = "w-16 shrink-0 text-xs font-bold text-slate-400 uppercase";
+                        lbl.textContent = `Stap ${idx + 1}`;
+
+                        const mathEl = document.createElement("math-field");
+                        mathEl.setAttribute("read-only", "");
+                        mathEl.className = "math-display font-semibold text-slate-900";
+                        mathEl.value = step.latex;
+
+                        leftSide.appendChild(lbl);
+                        leftSide.appendChild(mathEl);
+
+                        const rightSide = document.createElement("div");
+                        rightSide.className = "flex items-center gap-2 shrink-0";
+
+                        const badge = document.createElement("span");
+                        badge.className = step.isSolution
+                            ? "px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white"
+                            : "px-2 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800";
+                        badge.textContent = step.isSolution ? `★ ${step.note}` : `✓ ${step.note}`;
+                        rightSide.appendChild(badge);
+
+                        if (isLast) {
+                            const undoBtn = document.createElement("button");
+                            undoBtn.type = "button";
+                            undoBtn.title = "Laatste stap verwijderen";
+                            undoBtn.className = "text-xs text-slate-400 hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-slate-100 transition-colors";
+                            undoBtn.textContent = "↩";
+                            undoBtn.addEventListener("click", () => {
+                                q.steps.pop();
+                                q.solved = q.steps.some(s => s.isSolution);
+                                q.lastFeedback = { type: "info", message: "Laatste stap verwijderd." };
+                                loadProblemIntoAnimation(q.problem, Math.min(2, q.steps.length), true);
+                                renderCurrentQuestion();
+                            });
+                            rightSide.appendChild(undoBtn);
+                        }
+
+                        row.appendChild(leftSide);
+                        row.appendChild(rightSide);
+                        stepsContainer.appendChild(row);
+                    });
+
+                    stepsContainer.scrollTop = stepsContainer.scrollHeight;
+                    formulaInput.value = q.currentInput || "";
+                    renderFeedbackBox(q.lastFeedback);
+
+                    prevBtn.disabled = currentIndex === 0;
+                    nextBtn.textContent = currentIndex === total - 1 ? "Eindoverzicht →" : "Volgende vraag →";
+
+                    // Opgelost: geen nieuwe stap meer vragen
+                    inputParts.forEach(el => el.classList.toggle("hidden", q.solved));
+                    solvedBar.classList.toggle("hidden", !q.solved);
+                    if (q.solved) {
+                        feedbackBox.classList.add("hidden");
+                        solvedText.textContent = `★ Opgelost in ${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"}! Dit is het juiste antwoord.`;
+                        solvedNextBtn.textContent = nextBtn.textContent;
+                        hideVirtualKeyboard();
+                    }
+
+                    if (!q.solved && activeScreenMode === "practice") {
+                        formulaInput.focus();
+                    }
+                }
+
+                function showSummary() {
+                    switchToScreen("summary");
+                    const total = questions.length;
+                    const solvedCount = questions.filter(q => q.solved).length;
+                    summaryScoreText.textContent = `Je hebt ${solvedCount} van de ${total} opgaven opgelost.`;
+
+                    summaryList.innerHTML = "";
+                    questions.forEach((q, idx) => {
+                        const row = document.createElement("div");
+                        row.className = "px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white hover:bg-slate-50";
+
+                        const left = document.createElement("div");
+                        left.className = "flex items-center gap-3";
+
+                        const num = document.createElement("span");
+                        num.className = "font-bold text-slate-500 text-sm";
+                        num.textContent = `Vraag ${idx + 1}:`;
+
+                        const eq = document.createElement("math-field");
+                        eq.setAttribute("read-only", "");
+                        eq.className = "math-display font-semibold text-slate-900";
+                        eq.value = q.problem.equationLatex;
+
+                        left.appendChild(num);
+                        left.appendChild(eq);
+
+                        const right = document.createElement("div");
+                        right.className = "flex items-center gap-3";
+
+                        const status = document.createElement("span");
+                        if (q.solved) {
+                            status.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-800";
+                            status.textContent = `✓ Opgelost (${q.steps.length} ${q.steps.length === 1 ? "stap" : "stappen"})`;
+                        } else {
+                            status.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+                            status.textContent = "Nog niet opgelost";
+                        }
+
+                        const viewBtn = document.createElement("button");
+                        viewBtn.type = "button";
+                        viewBtn.className = "text-xs font-semibold text-blue-600 hover:underline";
+                        viewBtn.textContent = "Bekijk";
+                        viewBtn.addEventListener("click", () => {
+                            currentIndex = idx;
+                            switchToScreen("practice");
+                        });
+
+                        right.appendChild(status);
+                        right.appendChild(viewBtn);
+
+                        row.appendChild(left);
+                        row.appendChild(right);
+                        summaryList.appendChild(row);
+                    });
+                }
+
+                // Initialiseer met het instelscherm
+                loadProblemIntoAnimation(EXAMPLES[0], 0, true);
+                switchToScreen("setup");
+            });
+        })();
+    </script>
+</body>
+</html>
