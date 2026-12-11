@@ -11,7 +11,7 @@ Lees dit eerst als je verder bouwt, bijvoorbeeld aan een nieuw hoofdstuk.
 ## Bestanden (in de root van de repo)
 | Bestand | Inhoud |
 |---|---|
-| `eLab.html` | Differentiëren met e-machten (ketting- en productregel). Dit is ook de **bron** van de engine: layout, animatiepodium en formatter. |
+| `eLab.html` | Losse oefenapp: differentiëren met e-machten (ketting- en productregel). Wordt sinds v1.7.2 **niet** meer door `build.py` gebruikt en mag dus vrij aangepast worden. |
 | `kansLab91.html` | §9.1: Laplace, zonder terugleggen, kansverdeling (tabel), verwachtingswaarde, spellen |
 | `binomiaalLab92.html` | §9.2: binomiale verdeling |
 | `normaalLab93.html` | §9.3: normale verdeling |
@@ -66,8 +66,12 @@ Bewerk nooit de html in de root. Bewerk de bronnen in `kanslab-src/` en bouw daa
 ```
 cd kanslab-src && python3 build.py
 ```
-- `build.py` haalt delen uit `eLab.html` en plakt ze aan elkaar met `rep()`. `rep()` controleert hoe vaak een ankertekst voorkomt; als een anker niet klopt, stopt de build met een melding.
-  - Let op: de formatter in `eLab.html` bevat onzichtbare tekens (``), en sommige ankers ook.
+- `build.py` haalt delen uit `kanslab-src/basisLab.html` en plakt ze aan elkaar met `rep()`. `rep()` controleert hoe vaak een ankertekst voorkomt; als een anker niet klopt, stopt de build met een melding.
+  - Let op: de formatter in `basisLab.html` bevat onzichtbare tekens (``), en sommige ankers ook.
+- **`basisLab.html`** (in `kanslab-src/`) is een kopie van eLab **zonder wiskunde**: de layout en achtergrond, de stappenbalk, het animatiepodium, het vergrootglas, het schermtoetsenbord, de oefen- en verkenmodus en het eindoverzicht. Het bestand opent los in de browser als een lege lab met voorbeeldopgaven ("Hier komt opgave …").
+  - De plekken voor de wiskunde zijn gemarkeerd met **HIER INVULLEN**: sectie 3 (opgaven, `generatePracticeProblem`, `checkStudentStep`) en sectie 5 (`parseCustomProblem`).
+  - Een nieuwe lab maak je normaal níet door dit bestand te kopiëren, maar met een `app-*.js` plus een regel in `APPS` (zie hierboven): `build.py` zet de motor uit `basisLab.html` er dan omheen.
+  - Pas je de layout aan in `basisLab.html`, dan veranderen na `python3 build.py` alle labs mee. Ankerteksten die `build.py` vervangt (titel, `§`-logo, `Klas · paragraaf`, sectiekoppen, enzovoort) moeten dan blijven bestaan.
 - `stats.js` is de gedeelde rekenkern:
   - de parser voor `P(...)`, `E(X)`, binompdf/binomcdf/normcdf/normcdfrange/invnorm/binomial;
   - de controles (notatie, stappen, afronding, "X is aantal …" met tolerantie voor typfouten);
