@@ -1,6 +1,6 @@
 # CADLab: leerpad 3D-ontwerpen met SolidCraft (concept)
 
-Status: **concept, nog niets gebouwd.** Eerst bespreken en bevestigen, dan bouwen.
+Status: **concept, nog niets gebouwd.** Keuzes van de docent verwerkt (zie §11). Wacht op het nabouwen van tutorial 1 (volumes).
 
 ## 1. Context
 - Vak: **informatica**, 5 havo/vwo. Leerlingen werken op **laptops**.
@@ -26,7 +26,9 @@ Er is geen boek, dus geen hoofdstukvolgorde. Het leerpad is een **kaart van CAD-
 | Communiceren | 2D-technische tekening, aanzichten, maatvoering |
 | Maken | export STL, printeisen, slicen, printen |
 
-Op de startpagina (`cadKaart.html`) ziet de leerling de kaart, met per vaardigheid een status: dicht, open, bezig of **solid** (beheerst, ook bij een herhaalvraag later).
+**Besloten: vaste volgorde.** De tutorials staan in een vaste route. De kaart laat zien welke vaardigheden elke tutorial oplevert en hoe ver de leerling is. De leerling kiest niet zelf. Volgende tutorials zijn wel zichtbaar, maar gemarkeerd als "nog niet aan de beurt".
+
+Op de startpagina (`cadKaart.html`) ziet de leerling de route, met per vaardigheid een status: open, bezig of **solid** (beheerst, ook bij een herhaalvraag later).
 
 ## 4. Vier fases per tutorial (vervangt de vijf niveaus)
 De fases gaan niet over moeilijkheid, maar over **hoeveel steun** er is.
@@ -48,7 +50,7 @@ Bovenin: titel, badge "Informatica · CAD · NN", versienummer, klas.
   - **Tool**: de naam zoals in SolidCraft (Engels), met een Nederlandse uitleg.
   - **Nieuw begrip**: kort uitgelegd, met een tooltip.
   - **Controle**: invulvak "Volume na deze stap (mm³)".
-- De volgende stap gaat pas open na een goed volume (of na drie pogingen met de melding "vraag je docent").
+- **Besloten: doorgaan met een waarschuwing.** Na een fout volume mag de leerling toch verder. De stap wordt oranje ("volume klopt niet"). Dat komt ook in de resultaatcode, zodat de docent ziet waar het misging. Na drie foute pogingen verschijnt een hint uit de foutengalerij.
 - Onderaan: de **foutengalerij** met de drie fouten die iedereen maakt bij deze tutorial.
 
 **Tab Namaken**: de tekening, de 3D-weergave, de hintladder en alleen het eindvolume.
@@ -60,7 +62,7 @@ Bovenin: titel, badge "Informatica · CAD · NN", versienummer, klas.
 - "Wat gebeurt er als…?": bijvoorbeeld eerst shell en dan fillet.
 - Schetspuzzel: is de schets volledig bepaald?
 
-**Klaar**: een resultaatcode met een controlecode, voor Forms en het docentoverzicht. Dit is dezelfde route als bij wiskunde.
+**Klaar**: een resultaatcode met een controlecode, voor Forms en het **eigen CAD-docentoverzicht** (`cadDocent.html`).
 
 ## 6. Nakijken via het volume
 - SolidCraft geeft het volume van een body (Inspect). Een goed model heeft precies één volume. Een andere maat, een vergeten fillet of een verkeerde richting geeft een ander getal.
@@ -116,28 +118,36 @@ const LAB = {
 ```
 
 ## 9. 3D-printen (fase 4)
+- **Printer**: Bambu Lab, bed **256 × 256 mm** (25 cm).
 - **Checklist printeisen**:
-  - past op het printbed (maximaal … mm, nog na te vragen);
+  - past op het printbed (maximaal 256 × 256 mm; hoogte nog na te gaan per model);
   - wanddikte ≥ 1,2 mm;
   - overhang ≤ 45° of met support;
   - een plat grondvlak;
   - tolerantie bij passende delen ±0,2 mm.
-- **Eerste opdracht**: tutorial 1 is ~205 mm hoog. Schaal het naar maximaal 100 mm met parameters, en controleer of de ring zonder support kan.
+- **Eerste opdracht**: tutorial 1 is ~205 mm hoog. Dat past op de printer, maar kost veel tijd en filament. Schaal het naar maximaal 100 mm hoog met parameters. Laat de leerling eerst de printtijd en het filament voorspellen in de slicer (Bambu Studio), op ware grootte en geschaald. Controleer ook of de ring zonder support kan.
 - **Inleveren**: STL plus een screenshot plus een korte toelichting. Wat leveren leerlingen precies in, en waar? Dat is nog te bepalen.
 - **Mogelijk eindproject**: een onderdeel voor de schooldrone (beschermring, houder of beugel).
 
 ## 10. Techniek
 - Eén html per lab, gebouwd met `build.py` uit een gedeelde engine (`cad-engine.js`) plus `lab-NN.js`. Dat is hetzelfde patroon als de wiskundelabs.
 - De YouTube IFrame Player API voor fragmenten. Er is geen eigen server nodig.
-- Voortgang lokaal in de browser (localStorage). Resultaat via een code naar Forms, en dan naar `docentLab.html`. Het overzicht herkent CAD als eigen "vak" of hoofdstuk.
+- Voortgang lokaal in de browser (localStorage). Resultaat via een code naar Forms, en dan naar een **eigen docentoverzicht `cadDocent.html`**: leerling × tutorial, per stap groen of oranje, met de stappen waar de klas het vaakst vastloopt. Het hergebruikt de ideeën van `docentLab.html`, maar staat los van wiskunde.
 - Een 3D-weergave (fase 2) met three.js via CDN, die een STL inleest die de docent aanlevert.
 
-## 11. Open punten (te beslissen met de docent)
-1. Mag de vaardighedenkaart vrij kiezen, of is er een vaste volgorde voor de eerste tutorials?
-2. Moet een stap echt op slot tot het volume goed is, of mag je doorgaan met een waarschuwing?
-3. Welke printer(s), en hoe groot is het printbed?
-4. Komt CAD in hetzelfde docentoverzicht als wiskunde, of in een eigen overzicht?
-5. Hoeveel tutorials in het eerste blok, en welke? (Een voorstel volgt zodra de afspeellijst bekend is.)
+## 11. Besluiten en open punten
+Besloten (14 december 2026):
+- **Vaste volgorde** van de tutorials.
+- Bij een fout volume **doorgaan met een waarschuwing**, geen slot.
+- **Eigen docentoverzicht** voor CAD (`cadDocent.html`).
+- Printer: **Bambu Lab, bed 256 × 256 mm**.
+- **Eerste tutorial**: Taper angle en offset plane (`0fw01gRK810`).
+- Het project staat in een **eigen map**: `cadlab/`.
+
+Nog open:
+1. Welke tutorials komen daarna, en in welke volgorde? (Een voorstel volgt zodra de afspeellijst bekend is.)
+2. Wat leveren leerlingen in bij fase 4, en waar (STL, 3MF, screenshot)?
+3. Welk Bambu-model? Daarvan hangt de maximale printhoogte af.
 
 ## 12. Eerste tutorial: Taper angle en offset plane (`0fw01gRK810`)
 Controlevragen bij het transcript, te beantwoorden bij het nabouwen:
